@@ -56,12 +56,21 @@ void main() {
   );
 
   const testStanding = LearnerStanding(
-    totalXp: 500,
+    totalXp: 543,
     highestTrophyId: 'bronze',
     highestTrophyTitle: 'Bronze',
     nextTrophyId: 'silver',
     nextTrophyTitle: 'Silver',
     trophyProgressFraction: 0.5,
+  );
+
+  const adminStanding = LearnerStanding(
+    totalXp: 98765,
+    highestTrophyId: 'diamond',
+    highestTrophyTitle: 'Diamond',
+    nextTrophyId: null,
+    nextTrophyTitle: 'Max',
+    trophyProgressFraction: 1.0,
   );
 
   test('UserDashboardParams equality distinguishes custom start/end dates', () {
@@ -111,6 +120,9 @@ void main() {
             userStandingFutureProvider.overrideWith((ref, userId) async {
               return testStanding;
             }),
+            learnerStandingProvider.overrideWith(
+              () => _MockAdminStandingNotifier(adminStanding),
+            ),
           ],
           child: MaterialApp(
             home: Scaffold(
@@ -121,9 +133,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Default 30d load, Review button hidden in Admin dialog
+      // Default 30d load, Review button hidden in Admin dialog, inspected user's standing shown (not admin's)
       expect(tester.takeException(), isNull);
       expect(capturedParams.last.timeRange, '30d');
+      expect(find.text('543'), findsOneWidget);
+      expect(find.text('98,765'), findsNothing);
       expect(find.text('Concepts to Review'), findsOneWidget);
       expect(find.text('Review'), findsNothing);
       expect(find.text('Custom'), findsOneWidget);
@@ -143,4 +157,12 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+}
+
+class _MockAdminStandingNotifier extends LearnerStandingNotifier {
+  final LearnerStanding _standing;
+  _MockAdminStandingNotifier(this._standing);
+
+  @override
+  Future<LearnerStanding> build() async => _standing;
 }

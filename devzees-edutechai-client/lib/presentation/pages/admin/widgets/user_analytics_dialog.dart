@@ -504,6 +504,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
         children: [
           // 1. All-Time Gamification Standing HUD
           LearnerStandingHud(
+            standingOverride: standingAsync,
             fallbackSummary: data.summary,
             fallbackAchievements: data.achievements,
           ),
@@ -518,7 +519,10 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
           const SizedBox(height: 20),
 
           // 4. Full-Width Topic Mastery Breakdown
-          TopicBreakdownCard(topicBreakdown: data.topicBreakdown),
+          TopicBreakdownCard(
+            topicBreakdown: data.topicBreakdown,
+            isReadOnly: true,
+          ),
           const SizedBox(height: 20),
 
           // 5. Learning Mode Distribution & Milestone Trophies

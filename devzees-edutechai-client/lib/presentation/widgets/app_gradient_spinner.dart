@@ -56,6 +56,8 @@ class _AppGradientSpinnerState extends State<AppGradientSpinner>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final colors = context.appColors;
     final gradientColors = widget.colors ??
         const [
           AppColors.accentPink,
@@ -127,7 +129,8 @@ class _AppGradientSpinnerState extends State<AppGradientSpinner>
                   height: iconContainerSize,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.surfaceDeep.withValues(alpha: 0.9),
+                    color: (isDark ? const Color(0xFF0B0C14) : colors.surface)
+                        .withValues(alpha: 0.9),
                     border: Border.all(
                       color: AppColors.purple.withValues(
                         alpha: 0.35 + 0.2 * _pulseController.value,

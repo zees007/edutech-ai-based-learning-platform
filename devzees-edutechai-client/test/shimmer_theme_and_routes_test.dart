@@ -9,6 +9,7 @@ import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/admin_
 import 'package:devzees_edutechai_client/presentation/pages/auth/auth_page.dart';
 import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/workspace/video_curator_shimmer.dart';
 import 'package:devzees_edutechai_client/presentation/pages/subscription/subscription_page.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_app_shell.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_loading.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/theme_toggle_button.dart';
@@ -141,6 +142,15 @@ void main() {
           authScaffold.backgroundColor,
           AppColors.darkPalette.scaffoldBackground,
         );
+        final footerContainer = tester.widget<Container>(
+          find.ancestor(
+            of: find.textContaining('© 2025 EduTechAI Inc.'),
+            matching: find.byType(Container),
+          ).first,
+        );
+        final footerBorder =
+            (footerContainer.decoration as BoxDecoration).border as Border;
+        expect(footerBorder.top.color, AppColors.darkPalette.border);
         expect(tester.takeException(), isNull);
       },
     );
@@ -207,5 +217,36 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'AppGradientSpinner inside dark Theme uses dark center background even if static AppColors is light',
+      (tester) async {
+        AppColors.setBrightness(Brightness.light);
+        addTearDown(() => AppColors.setBrightness(Brightness.dark));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Theme(
+              data: AppTheme.darkTheme,
+              child: const Scaffold(
+                body: AppGradientSpinner(size: 64, showSparkle: true),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final centerCircle = tester.widget<Container>(
+          find.ancestor(
+            of: find.byIcon(Icons.auto_awesome),
+            matching: find.byType(Container),
+          ).first,
+        );
+        final decoration = centerCircle.decoration as BoxDecoration;
+        expect(decoration.color, const Color(0xFF0B0C14).withValues(alpha: 0.9));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

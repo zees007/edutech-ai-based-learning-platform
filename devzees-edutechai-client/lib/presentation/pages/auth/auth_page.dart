@@ -68,8 +68,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     return Theme(
       data: AppTheme.darkTheme,
       child: Builder(
-        builder: (context) {
-          final isDark = context.isDarkMode;
+        builder: (themedContext) {
+          final isDark = themedContext.isDarkMode;
 
           return Scaffold(
             backgroundColor: AppColors.darkPalette.scaffoldBackground,
@@ -103,30 +103,44 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             ),
                             child: Center(
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 1240),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1240,
+                                ),
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     AuthIntroHeader(isMobile: isMobile),
                                     SizedBox(height: isMobile ? 24 : 28),
                                     AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 280),
+                                      duration: const Duration(
+                                        milliseconds: 280,
+                                      ),
                                       switchInCurve: Curves.easeOut,
                                       switchOutCurve: Curves.easeIn,
                                       child: authState.isInitial
                                           ? _buildRefreshSkeleton(
+                                              themedContext,
                                               isMobile: isMobile,
                                               isDark: isDark,
                                             )
                                           : KeyedSubtree(
-                                              key: const ValueKey('auth_form_body'),
+                                              key: const ValueKey(
+                                                'auth_form_body',
+                                              ),
                                               child: isMobile
-                                                  ? _buildMobileLayout()
+                                                  ? _buildMobileLayout(
+                                                      themedContext,
+                                                    )
                                                   : _buildDesktopLayout(),
                                             ),
                                     ),
                                     const SizedBox(height: 48),
-                                    _buildSiteFooter(isMobile, isDark),
+                                    _buildSiteFooter(
+                                      themedContext,
+                                      isMobile: isMobile,
+                                      isDark: isDark,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -145,7 +159,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  Widget _buildRefreshSkeleton({required bool isMobile, required bool isDark}) {
+  Widget _buildRefreshSkeleton(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isDark,
+  }) {
     final colors = context.appColors;
     Widget buildCard({required double height}) {
       return Container(
@@ -223,7 +241,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  Widget _buildMobileLayout() {
+  Widget _buildMobileLayout(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -281,7 +299,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  Widget _buildSiteFooter(bool isMobile, bool isDark) {
+  Widget _buildSiteFooter(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isDark,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
