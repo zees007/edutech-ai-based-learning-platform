@@ -10,6 +10,7 @@ import 'package:devzees_edutechai_client/presentation/pages/auth/auth_page.dart'
 import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/workspace/video_curator_shimmer.dart';
 import 'package:devzees_edutechai_client/presentation/pages/subscription/subscription_page.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/glass_loader_overlay.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_app_shell.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_loading.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/theme_toggle_button.dart';
@@ -245,6 +246,64 @@ void main() {
         );
         final decoration = centerCircle.decoration as BoxDecoration;
         expect(decoration.color, const Color(0xFF0B0C14).withValues(alpha: 0.9));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'LearningWorkspaceSkeleton renders cleanly on desktop and mobile in light and dark modes',
+      (tester) async {
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        for (final size in [const Size(1280, 800), const Size(375, 812)]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+            await tester.pumpWidget(
+              _themedApp(
+                themeMode: themeMode,
+                home: const Scaffold(
+                  body: LearningWorkspaceSkeleton(),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(milliseconds: 250));
+            expect(find.byType(LearningWorkspaceSkeleton), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'GlassLoaderOverlay inside dark Theme renders title in white even if static AppColors is light',
+      (tester) async {
+        AppColors.setBrightness(Brightness.light);
+        addTearDown(() => AppColors.setBrightness(Brightness.dark));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Theme(
+              data: AppTheme.darkTheme,
+              child: const Scaffold(
+                body: GlassLoaderOverlay(
+                  isLoading: true,
+                  title: 'Authenticating',
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final titleText = tester.widget<Text>(find.text('Authenticating'));
+        expect(titleText.style?.color, AppColors.darkPalette.textPrimary);
         expect(tester.takeException(), isNull);
       },
     );

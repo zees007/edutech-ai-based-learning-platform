@@ -108,6 +108,7 @@ class GlassLoaderOverlay extends StatelessWidget {
           Text(
             title,
             style: AppTextStyles.h4.copyWith(
+              color: colors.textPrimary,
               letterSpacing: 0.5,
               fontWeight: FontWeight.w800,
             ),

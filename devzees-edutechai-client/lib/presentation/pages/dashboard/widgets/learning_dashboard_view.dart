@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/constants/responsive.dart';
+import '../../../../core/providers/active_session_provider.dart';
 import '../../../../core/providers/dashboard_provider.dart';
+import '../../../../data/models/dashboard/dashboard_response.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/theme_palette.dart';
@@ -29,6 +32,13 @@ class LearningDashboardView extends ConsumerStatefulWidget {
 
 class _LearningDashboardViewState extends ConsumerState<LearningDashboardView> {
   int _selectedMobileTab = 0;
+
+  void _openJourney(TopicBreakdownItem item) {
+    final sessionId = item.sessionId;
+    if (sessionId == null || sessionId.isEmpty) return;
+    ref.read(activeSessionProvider.notifier).loadSession(sessionId);
+    context.go('/learning');
+  }
 
   @override
   void initState() {
@@ -159,6 +169,7 @@ class _LearningDashboardViewState extends ConsumerState<LearningDashboardView> {
                                 // 4. Full-Width Topic Mastery Breakdown (2-col on Tablet/Desktop)
                                 TopicBreakdownCard(
                                   topicBreakdown: state.data!.topicBreakdown,
+                                  onJourneyTap: _openJourney,
                                 ),
                                 const SizedBox(height: 24),
 
@@ -381,7 +392,10 @@ class _LearningDashboardViewState extends ConsumerState<LearningDashboardView> {
           ],
         );
       case 2:
-        return TopicBreakdownCard(topicBreakdown: data.topicBreakdown);
+        return TopicBreakdownCard(
+          topicBreakdown: data.topicBreakdown,
+          onJourneyTap: _openJourney,
+        );
       case 3:
         return MilestoneAchievementsCard(achievements: data.achievements);
       case 0:

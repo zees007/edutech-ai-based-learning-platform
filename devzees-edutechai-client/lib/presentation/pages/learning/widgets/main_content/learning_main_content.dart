@@ -6,7 +6,7 @@ import '../../../../../core/theme/theme_palette.dart';
 import '../../../../../core/theme/text_styles.dart';
 import '../../../../../presentation/widgets/gradient_text.dart';
 import '../../../../../presentation/widgets/gradient_button.dart';
-import '../../../../../presentation/widgets/app_gradient_spinner.dart';
+import '../../../../../presentation/widgets/shimmer_app_shell.dart';
 import 'journey_prompt_card.dart';
 import '../../../../../core/providers/learning_provider.dart';
 import '../../../../../core/providers/active_session_provider.dart';
@@ -263,77 +263,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
 
     if (activeState.session != null || activeState.isLoading) {
       if (activeState.isLoading || _isConfirmationModalOpen || _isCancelling) {
-        // When switching session from learning history, display the theme gradient spinner in a card
+        // When loading a session from dashboard or learning history, display the workspace content shimmer
         if (!activeState.isSynthesizing && !_isConfirmationModalOpen) {
-          final isDark = context.isDarkMode;
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: (isDark ? AppColors.primary : AppColors.purple)
-                      .withValues(alpha: 0.45),
-                  width: 1.5,
-                ),
-                color: isMobile
-                    ? (isDark ? context.appColors.scaffoldBackground : Colors.white)
-                    : null,
-                gradient: isMobile ? null : (context.isDarkMode ? const LinearGradient(colors: [Color(0xF511121D), Color(0xEE0E0F18)], begin: Alignment.topLeft, end: Alignment.bottomRight) : const LinearGradient(colors: [Color(0xFAFFFFFF), Color(0xF5F9F9FB)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                boxShadow: [
-                  if (!isMobile) ...[
-                    BoxShadow(
-                      color: (isDark ? AppColors.primary : AppColors.purple)
-                          .withValues(alpha: 0.3),
-                      blurRadius: 40,
-                      spreadRadius: -10,
-                    ),
-                    BoxShadow(
-                      color: (isDark
-                          ? AppColors.primary.withValues(alpha: 0.2)
-                          : AppColors.accentPink.withValues(alpha: 0.2)),
-                      blurRadius: 30,
-                      spreadRadius: -5,
-                    ),
-                  ],
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppGradientSpinner(
-                    size: 56,
-                    strokeWidth: 3.5,
-                    showSparkle: true,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Loading Session',
-                    style: AppTextStyles.h4.copyWith(
-                      letterSpacing: 0.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Restoring your learning journey...',
-                    style: AppTextStyles.body2.copyWith(
-                      color: context.appColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-                ),
-              ),
-            ),
-          );
+          return const LearningWorkspaceSkeleton();
         }
 
         String title = "Initializing AI Compute Cluster";

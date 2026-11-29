@@ -344,16 +344,14 @@ class _WeakConceptsCardState extends ConsumerState<WeakConceptsCard> {
                 return InkWell(
                   onTap: !isEnabled
                       ? null
-                      : () async {
-                          await ref
+                      : () {
+                          ref
                               .read(activeSessionProvider.notifier)
-                              .loadSession(item.sessionId);
-                          if (context.mounted) {
-                            ref
-                                .read(activeSessionProvider.notifier)
-                                .setActiveStep(item.stepIndex);
-                            context.go('/learning');
-                          }
+                              .loadSession(
+                                item.sessionId,
+                                initialStepIndex: item.stepIndex,
+                              );
+                          context.go('/learning');
                         },
                   borderRadius: BorderRadius.circular(8),
                   child: Container(

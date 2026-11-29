@@ -948,6 +948,7 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
     String sessionId, {
     bool fromStepComplete = false,
     bool silent = false,
+    int? initialStepIndex,
   }) async {
     _apiFetchStopwatch.reset();
     _apiFetchStopwatch.start();
@@ -982,10 +983,12 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
       _apiFetchStopwatch.stop();
       _lastApiFetchMs = _apiFetchStopwatch.elapsedMilliseconds;
 
-      int stepIndex = response.currentStepIndex;
+      int stepIndex = initialStepIndex ?? response.currentStepIndex;
       // Safety check: ensure index is within bounds (stay on final milestone upon completion)
-      if (response.steps.isNotEmpty && stepIndex >= response.steps.length) {
-        stepIndex = response.steps.length - 1;
+      if (response.steps.isNotEmpty) {
+        stepIndex = stepIndex.clamp(0, response.steps.length - 1);
+      } else {
+        stepIndex = 0;
       }
 
       // Preserve quiz results from local state ONLY when reloading the EXACT SAME session
