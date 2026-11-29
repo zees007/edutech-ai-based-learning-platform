@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/center_toast.dart';
-import '../../../widgets/gradient_button.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:devzees_edutechai_client/core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 import '../../../../core/providers/admin_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../data/models/admin/user_response.dart';
+import '../../../widgets/center_toast.dart';
+import '../../../widgets/gradient_button.dart';
 import 'admin_data_table.dart';
 import 'admin_loading_skeleton.dart';
+import 'admin_ui_components.dart';
 import 'searchable_user_dropdown.dart';
 import 'tier_badge.dart';
 import 'user_analytics_dialog.dart';
-import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 
 /// User Directory & Role Assignment tab.
 /// Displays Manage User Role section first with a searchable user dropdown,
 /// followed by the full User Directory table below.
 class UserDirectoryTab extends ConsumerStatefulWidget {
-  const UserDirectoryTab({super.key});
+  final bool showHeader;
+
+  const UserDirectoryTab({super.key, this.showHeader = true});
 
   @override
   ConsumerState<UserDirectoryTab> createState() => _UserDirectoryTabState();
@@ -101,38 +104,38 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
     final usersState = ref.watch(adminUsersProvider);
     final rolesState = ref.watch(adminRolesProvider);
     final usersList = usersState.data?.items ?? [];
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
 
-    return SingleChildScrollView(
+    return AdminPageBody(
       controller: _scrollController,
-      padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header
-          Text(
-            'User Directory & Role Assignment',
-            style: AppTextStyles.h4.copyWith(color: context.appColors.textPrimary),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Assign system roles to users and manage platform directory accounts',
-            style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-          ),
-          const SizedBox(height: 24),
+          if (widget.showHeader) ...[
+            // Section Header
+            const AdminSectionHeader(
+              icon: Icons.people_outline_rounded,
+              title: 'User Directory & Role Assignment',
+              subtitle:
+                  'Assign system roles to users and manage platform directory accounts',
+            ),
+            SizedBox(height: isMobile ? 18 : 24),
+          ],
 
           // ─── 1. Manage User Roles Section (First) ─────────────────────────
-          _buildRoleAssignmentCard(usersList, rolesState),
-
-          const SizedBox(height: 32),
-
-          // Divider
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: context.appColors.border,
+          _buildRoleAssignmentCard(
+            usersList,
+            rolesState,
+            totalUsers: usersState.data?.total,
           ),
 
-          const SizedBox(height: 28),
+          SizedBox(height: isMobile ? 24 : 32),
+
+          // Divider
+          Container(width: double.infinity, height: 1, color: colors.border),
+
+          SizedBox(height: isMobile ? 20 : 28),
 
           // ─── 2. User Directory Table Section ──────────────────────────────
           Wrap(
@@ -146,15 +149,18 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                 children: [
                   Text(
                     'User Directory',
-                    style: AppTextStyles.h4.copyWith(
-                      color: context.appColors.textPrimary,
-                    ),
+                    style:
+                        (isMobile ? AppTextStyles.subtitle1 : AppTextStyles.h4)
+                            .copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Browse, filter, and inspect registered users across the platform',
                     style: AppTextStyles.body2.copyWith(
-                      color: context.appColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -166,14 +172,14 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceDeep.withValues(alpha: 0.6),
+                    color: colors.chipBackground,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: context.appColors.border),
+                    border: Border.all(color: colors.border),
                   ),
                   child: Text(
                     'Showing ${usersState.data!.items.length} of ${usersState.data!.total} users',
                     style: AppTextStyles.caption.copyWith(
-                      color: context.appColors.textSecondary,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ),
@@ -189,7 +195,10 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           if (usersState.isLoading && usersState.data == null)
             const AdminTableSkeleton(rowCount: 6)
           else if (usersState.error != null)
-            _buildErrorCard(usersState.error!)
+            AdminErrorCard(
+              message: usersState.error!,
+              onRetry: () => ref.read(adminUsersProvider.notifier).loadUsers(),
+            )
           else if (usersState.data != null)
             _buildUsersTable(usersState),
         ],
@@ -199,15 +208,15 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
 
   Widget _buildRoleAssignmentCard(
     List<AdminUserResponse> users,
-    AdminRolesState rolesState,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
+    AdminRolesState rolesState, {
+    int? totalUsers,
+  }) {
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
+    final accent = AppColors.primary;
+
+    return AdminSurfaceCard(
+      padding: EdgeInsets.all(isMobile ? 16 : 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -218,15 +227,13 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.purple.withValues(alpha: 0.15),
+                  color: accent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.purple.withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: accent.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.admin_panel_settings_rounded,
-                  color: AppColors.purple,
+                  color: accent,
                   size: 20,
                 ),
               ),
@@ -238,14 +245,14 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     Text(
                       'Manage User Roles',
                       style: AppTextStyles.h4.copyWith(
-                        color: context.appColors.textPrimary,
-                        fontSize: 18,
+                        color: colors.textPrimary,
+                        fontSize: isMobile ? 16 : 18,
                       ),
                     ),
                     Text(
                       'Select a user to review and update their assigned roles',
                       style: AppTextStyles.caption.copyWith(
-                        color: context.appColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],
@@ -258,7 +265,7 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           // User Selector Label
           Text(
             'Select User to Manage:',
-            style: AppTextStyles.label.copyWith(color: context.appColors.textSecondary),
+            style: AppTextStyles.label.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: 8),
 
@@ -266,15 +273,17 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           SearchableUserDropdown(
             users: users,
             selectedUser: _selectedUser,
+            initialTotalUsers: totalUsers,
             hintText: 'Search or select a user to update roles...',
             onUserSelected: _selectUser,
-            onSearchRemote: (query) async {
-              final service = ref.read(adminServiceProvider);
-              final result = await service.searchUsers(
-                lookupText: query,
-                size: 20,
-              );
-              return result.items;
+            onLoadPage: (query, page, size) {
+              return ref
+                  .read(adminServiceProvider)
+                  .searchUsers(
+                    page: page,
+                    size: size,
+                    lookupText: query.isEmpty ? null : query,
+                  );
             },
           ),
 
@@ -298,7 +307,7 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     Text(
                       'Assigned System Roles:',
                       style: AppTextStyles.label.copyWith(
-                        color: context.appColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     if (_hasUnsavedRoleChanges) ...[
@@ -309,16 +318,16 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.purple.withValues(alpha: 0.15),
+                          color: accent.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: AppColors.purple.withValues(alpha: 0.4),
+                            color: accent.withValues(alpha: 0.4),
                           ),
                         ),
                         child: Text(
                           'Unsaved changes',
                           style: AppTextStyles.caption.copyWith(
-                            color: AppColors.purple,
+                            color: accent,
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
@@ -327,7 +336,10 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     ],
                   ],
                 ),
-                SizedBox(width: 220, child: _buildRoleSearchBar()),
+                SizedBox(
+                  width: isMobile ? double.infinity : 220,
+                  child: _buildRoleSearchBar(),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -340,27 +352,30 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
 
             const SizedBox(height: 20),
 
-            // Actions Row
-            Row(
+            // Actions Row (wraps safely on mobile)
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 GradientButton(
                   height: 44,
+                  borderRadius: BorderRadius.circular(12),
                   isLoading: _isSavingRoles,
                   icon: Icons.check,
                   iconFirst: true,
                   text: 'Save Role Assignments',
                   onPressed: _saveRoleAssignment,
                 ),
-                if (_hasUnsavedRoleChanges) ...[
-                  const SizedBox(width: 12),
+                if (_hasUnsavedRoleChanges)
                   SizedBox(
                     height: 44,
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.undo, size: 16),
                       label: Text('Reset', style: AppTextStyles.button),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: context.appColors.textSecondary,
-                        side: BorderSide(color: context.appColors.border),
+                        foregroundColor: colors.textSecondary,
+                        side: BorderSide(color: colors.border),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -369,7 +384,6 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                       onPressed: _isSavingRoles ? null : _resetRoles,
                     ),
                   ),
-                ],
               ],
             ),
           ] else ...[
@@ -382,27 +396,30 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
   }
 
   Widget _buildSelectedUserDetails(AdminUserResponse user) {
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
+    final accent = AppColors.primary;
     final initials =
         '${user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : ''}${user.lastName.isNotEmpty ? user.lastName[0].toUpperCase() : ''}';
     final tier = user.subscription?.tier ?? 'free';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(isMobile ? 12 : 16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDeep.withValues(alpha: 0.6),
+        color: colors.surfaceSubtle,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border.withValues(alpha: 0.6)),
+        border: Border.all(color: colors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: AppColors.purple.withValues(alpha: 0.25),
+            backgroundColor: accent.withValues(alpha: 0.2),
             child: Text(
               initials.isEmpty ? 'U' : initials,
               style: AppTextStyles.body2.copyWith(
-                color: AppColors.purple,
+                color: accent,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -413,18 +430,18 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Text(
-                        '${user.firstName} ${user.lastName}',
-                        style: AppTextStyles.subtitle2.copyWith(
-                          color: context.appColors.textPrimary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                    Text(
+                      '${user.firstName} ${user.lastName}',
+                      style: AppTextStyles.subtitle2.copyWith(
+                        color: colors.textPrimary,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 7,
@@ -440,12 +457,13 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                         user.retired ? 'Retired' : 'Active',
                         style: AppTextStyles.badge.copyWith(
                           color: user.retired
-                              ? AppColors.rose
+                              ? AppColors.adaptiveRoseLight
                               : AppColors.accentGreen,
                           fontSize: 10,
                         ),
                       ),
                     ),
+                    if (isMobile) TierBadge(tier: tier),
                   ],
                 ),
                 const SizedBox(height: 3),
@@ -456,21 +474,21 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     Text(
                       user.email,
                       style: AppTextStyles.caption.copyWith(
-                        color: context.appColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                     ),
                     if (user.mobile != null && user.mobile!.isNotEmpty)
                       Text(
                         '• ${user.mobile}',
                         style: AppTextStyles.caption.copyWith(
-                          color: context.appColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     if (user.country != null && user.country!.isNotEmpty)
                       Text(
                         '• ${user.country}',
                         style: AppTextStyles.caption.copyWith(
-                          color: context.appColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                   ],
@@ -478,21 +496,23 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          TierBadge(tier: tier),
+          if (!isMobile) ...[const SizedBox(width: 12), TierBadge(tier: tier)],
         ],
       ),
     );
   }
 
   Widget _buildEmptyUserPrompt() {
+    final colors = context.appColors;
+    final accent = AppColors.primary;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDeep.withValues(alpha: 0.3),
+        color: colors.surfaceSubtle,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border.withValues(alpha: 0.4)),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -500,14 +520,12 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           Icon(
             Icons.person_search_outlined,
             size: 38,
-            color: AppColors.purple.withValues(alpha: 0.6),
+            color: accent.withValues(alpha: 0.7),
           ),
           const SizedBox(height: 10),
           Text(
             'No User Selected',
-            style: AppTextStyles.subtitle2.copyWith(
-              color: context.appColors.textSecondary,
-            ),
+            style: AppTextStyles.subtitle2.copyWith(color: colors.textPrimary),
           ),
           const SizedBox(height: 4),
           ConstrainedBox(
@@ -515,7 +533,9 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
             child: Text(
               'Search and choose a user from the dropdown above, or click "Manage" on any user in the directory table below to view and update their system roles.',
               textAlign: TextAlign.center,
-              style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
           ),
         ],
@@ -524,6 +544,8 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
   }
 
   Widget _buildRoleChips(List<dynamic> roles) {
+    final colors = context.appColors;
+    final accent = AppColors.primary;
     final query = _roleSearchQuery.trim().toLowerCase();
     final filteredRoles = roles.where((role) {
       if (query.isEmpty) return true;
@@ -535,7 +557,7 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Text(
           'No roles match "$_roleSearchQuery"',
-          style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+          style: AppTextStyles.caption.copyWith(color: colors.textSecondary),
         ),
       );
     }
@@ -557,16 +579,14 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
               }
             });
           },
-          selectedColor: AppColors.purple.withValues(alpha: 0.22),
-          checkmarkColor: AppColors.purple,
-          backgroundColor: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
+          selectedColor: accent.withValues(alpha: 0.18),
+          checkmarkColor: accent,
+          backgroundColor: colors.chipBackground,
           side: BorderSide(
-            color: isSelected
-                ? AppColors.purple.withValues(alpha: 0.6)
-                : context.appColors.border,
+            color: isSelected ? accent.withValues(alpha: 0.6) : colors.border,
           ),
           labelStyle: AppTextStyles.caption.copyWith(
-            color: isSelected ? context.appColors.textPrimary : context.appColors.textSecondary,
+            color: isSelected ? colors.textPrimary : colors.textSecondary,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
         );
@@ -575,73 +595,31 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
   }
 
   Widget _buildSearchBar() {
-    return Container(
-      height: 44,
-      decoration: BoxDecoration(
-        color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: TextField(
-        onChanged: (value) {
-          ref.read(adminUsersProvider.notifier).updateSearch(value);
-        },
-        style: AppTextStyles.body2.copyWith(color: context.appColors.textPrimary),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Search users by name, email, or mobile...',
-          hintStyle: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-          prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary, size: 20),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        ),
-      ),
+    return AdminSearchField(
+      hintText: 'Search users by name, email, or mobile...',
+      onChanged: (value) {
+        ref.read(adminUsersProvider.notifier).updateSearch(value);
+      },
     );
   }
 
   Widget _buildRoleSearchBar() {
-    return Container(
+    return AdminSearchField(
       height: 38,
-      decoration: BoxDecoration(
-        color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: TextField(
-        onChanged: (value) {
-          setState(() {
-            _roleSearchQuery = value;
-          });
-        },
-        style: AppTextStyles.body2.copyWith(color: context.appColors.textPrimary),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Search roles...',
-          hintStyle: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
-          prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary, size: 16),
-          suffixIcon: _roleSearchQuery.isNotEmpty
-              ? IconButton(
-                  icon: Icon(Icons.clear, size: 14, color: context.appColors.textSecondary),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  onPressed: () {
-                    setState(() {
-                      _roleSearchQuery = '';
-                    });
-                  },
-                )
-              : null,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: 10,
-            horizontal: 8,
-          ),
-        ),
-      ),
+      iconSize: 16,
+      borderRadius: 10,
+      hintText: 'Search roles...',
+      showClearButton: _roleSearchQuery.isNotEmpty,
+      onChanged: (value) {
+        setState(() {
+          _roleSearchQuery = value;
+        });
+      },
+      onClear: () {
+        setState(() {
+          _roleSearchQuery = '';
+        });
+      },
     );
   }
 
@@ -669,8 +647,13 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
       },
       currentPage: state.page,
       totalPages: state.data!.totalPages,
+      totalItems: state.data!.total,
+      pageSize: state.pageSize,
       onPageChanged: (newPage) {
         ref.read(adminUsersProvider.notifier).setPage(newPage);
+      },
+      onPageSizeChanged: (newSize) {
+        ref.read(adminUsersProvider.notifier).setPageSize(newSize);
       },
       rows: users.map<List<Widget>>((u) {
         final rolesStr = u.roles
@@ -679,12 +662,13 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
             .join(', ');
         final tier = u.subscription?.tier ?? 'free';
         final isSelected = _selectedUserId == u.id;
+        final rowAccent = AppColors.adaptiveBlueLight;
 
         return [
           Text(
             '${u.firstName} ${u.lastName}',
             style: AppTextStyles.body2.copyWith(
-              color: isSelected ? AppColors.purple : context.appColors.textPrimary,
+              color: isSelected ? rowAccent : context.appColors.textPrimary,
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             ),
             overflow: TextOverflow.ellipsis,
@@ -698,7 +682,9 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           ),
           Text(
             u.country ?? 'N/A',
-            style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+            style: AppTextStyles.caption.copyWith(
+              color: context.appColors.textSecondary,
+            ),
           ),
           TierBadge(tier: tier),
           Text(
@@ -725,13 +711,15 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
           ),
           Text(
             _formatDate(u.createdAt),
-            style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+            style: AppTextStyles.caption.copyWith(
+              color: context.appColors.textSecondary,
+            ),
           ),
           // Actions: Analytics Icon Button + Manage Roles button
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // 📊 View Learner Dashboard Button
+              // View Learner Dashboard Button
               Tooltip(
                 message: 'View ${u.firstName}\'s Dashboard & Analytics',
                 child: MouseRegion(
@@ -742,17 +730,17 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     child: Container(
                       padding: const EdgeInsets.all(5),
                       decoration: BoxDecoration(
-                        color: AppColors.purple.withValues(alpha: 0.12),
+                        color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: AppColors.purple.withValues(alpha: 0.3),
+                          color: AppColors.primary.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.insights_rounded,
                         size: 15,
-                        color: AppColors.purple,
+                        color: rowAccent,
                       ),
                     ),
                   ),
@@ -767,16 +755,12 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                   icon: Icon(
                     isSelected ? Icons.check : Icons.shield_outlined,
                     size: 14,
-                    color: isSelected
-                        ? AppColors.accentGreen
-                        : AppColors.purple,
+                    color: isSelected ? AppColors.accentGreen : rowAccent,
                   ),
                   label: Text(
                     isSelected ? 'Selected' : 'Manage',
                     style: AppTextStyles.caption.copyWith(
-                      color: isSelected
-                          ? AppColors.accentGreen
-                          : AppColors.purple,
+                      color: isSelected ? AppColors.accentGreen : rowAccent,
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                     ),
@@ -790,7 +774,7 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
                     side: BorderSide(
                       color: isSelected
                           ? AppColors.accentGreen.withValues(alpha: 0.6)
-                          : AppColors.purple.withValues(alpha: 0.4),
+                          : AppColors.primary.withValues(alpha: 0.4),
                     ),
                     backgroundColor: isSelected
                         ? AppColors.accentGreen.withValues(alpha: 0.1)
@@ -847,36 +831,6 @@ class _UserDirectoryTabState extends ConsumerState<UserDirectoryTab> {
     } finally {
       if (mounted) setState(() => _isSavingRoles = false);
     }
-  }
-
-  Widget _buildErrorCard(String error) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.rose.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: AppColors.rose),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              error,
-              style: AppTextStyles.body2.copyWith(color: AppColors.rose),
-            ),
-          ),
-          TextButton(
-            onPressed: () => ref.read(adminUsersProvider.notifier).loadUsers(),
-            child: Text(
-              'Retry',
-              style: AppTextStyles.button.copyWith(color: AppColors.rose),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   String _formatDate(DateTime dt) {

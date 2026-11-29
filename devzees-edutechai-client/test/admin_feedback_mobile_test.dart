@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/feedback_management_tab.dart';
 import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/admin_data_table.dart';
+import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/admin_ui_components.dart';
 import 'package:devzees_edutechai_client/core/providers/feedback_provider.dart';
 import 'package:devzees_edutechai_client/data/models/feedback/feedback_model.dart';
 
@@ -18,6 +19,7 @@ class MockAdminFeedbackNotifier extends AdminFeedbackNotifier {
     String? status,
     String? query,
     int? page,
+    int? pageSize,
   }) async {}
 
   @override
@@ -127,7 +129,7 @@ void main() {
 
         // Verify status filter chips are rendered
         expect(find.text('Pending'), findsWidgets);
-        expect(find.text('🌟 Featured'), findsOneWidget);
+        expect(find.text('Featured'), findsWidgets);
         expect(
           find.text('Archived'),
           findsNWidgets(2),
@@ -135,7 +137,13 @@ void main() {
         expect(find.text('All'), findsOneWidget);
 
         // Verify search input is present
-        expect(find.byType(TextField), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AdminSearchField),
+            matching: find.byType(TextField),
+          ),
+          findsOneWidget,
+        );
 
         // Verify AdminDataTable is rendered with horizontal swipe hint
         expect(find.byType(AdminDataTable), findsOneWidget);
@@ -206,20 +214,19 @@ void main() {
             (w.axisDirection == AxisDirection.down ||
                 w.axisDirection == AxisDirection.up),
       );
-      await tester.drag(verticalScrollables.first, const Offset(0, -350));
+      await tester.drag(verticalScrollables.first, const Offset(0, -520));
       await tester.pumpAndSettle();
 
       // Find horizontal scrollable inside AdminDataTable
-      final horizontalScrollables = find.byWidgetPredicate(
+      final horizontalTableScroll = find.byWidgetPredicate(
         (w) =>
-            w is Scrollable &&
-            (w.axisDirection == AxisDirection.right ||
-                w.axisDirection == AxisDirection.left),
+            w is SingleChildScrollView &&
+            w.scrollDirection == Axis.horizontal,
       );
-      expect(horizontalScrollables, findsWidgets);
+      expect(horizontalTableScroll, findsWidgets);
 
       // Drag horizontally to reveal rightmost columns
-      await tester.drag(horizontalScrollables.last, const Offset(-300, 0));
+      await tester.drag(horizontalTableScroll.last, const Offset(-300, 0));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -254,17 +261,16 @@ void main() {
             (w.axisDirection == AxisDirection.down ||
                 w.axisDirection == AxisDirection.up),
       );
-      await tester.drag(verticalScrollables.first, const Offset(0, -400));
+      await tester.drag(verticalScrollables.first, const Offset(0, -560));
       await tester.pumpAndSettle();
 
       // Scroll horizontally to reach actions column
-      final horizontalScrollables = find.byWidgetPredicate(
+      final horizontalTableScroll = find.byWidgetPredicate(
         (w) =>
-            w is Scrollable &&
-            (w.axisDirection == AxisDirection.right ||
-                w.axisDirection == AxisDirection.left),
+            w is SingleChildScrollView &&
+            w.scrollDirection == Axis.horizontal,
       );
-      await tester.drag(horizontalScrollables.last, const Offset(-700, 0));
+      await tester.drag(horizontalTableScroll.last, const Offset(-700, 0));
       await tester.pumpAndSettle();
 
       // Tap the View Details icon button on the first row

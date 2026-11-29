@@ -60,7 +60,7 @@ async def create_user(
 )
 async def search_users(
     page: Annotated[int, Query(ge=0, description="Page number (0-indexed)")] = 0,
-    size: Annotated[int, Query(ge=1, le=100, description="Page size")] = 10,
+    size: Annotated[int, Query(ge=1, le=1000, description="Page size")] = 25,
     sortBy: Annotated[str | None, Query(alias="sortBy", description="Sort field name")] = None,
     sort_by: Annotated[str | None, Query(alias="sort_by")] = None,
     isDesc: Annotated[bool | None, Query(alias="isDesc", description="Sort descending")] = None,

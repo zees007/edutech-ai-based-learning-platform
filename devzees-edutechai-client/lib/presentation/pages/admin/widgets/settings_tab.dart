@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/center_toast.dart';
-import '../../../widgets/gradient_button.dart';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 import '../../../../core/providers/admin_provider.dart';
+import '../../../../core/services/subscription_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../data/models/admin/system_setting_model.dart';
-import '../../../../core/services/subscription_service.dart';
+import '../../../widgets/center_toast.dart';
+import '../../../widgets/gradient_button.dart';
 import 'admin_loading_skeleton.dart';
-import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
+import 'admin_ui_components.dart';
 
 enum SettingCategory {
   all('All', Icons.grid_view),
@@ -27,7 +27,9 @@ enum SettingCategory {
 
 /// System Settings Master-Detail configuration tab.
 class SettingsTab extends ConsumerStatefulWidget {
-  const SettingsTab({super.key});
+  final bool showHeader;
+
+  const SettingsTab({super.key, this.showHeader = true});
 
   @override
   ConsumerState<SettingsTab> createState() => _SettingsTabState();
@@ -70,24 +72,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
   SettingCategory _getCategory(String code) {
     final upper = code.toUpperCase();
-    if (upper.contains('MODEL') || upper.contains('LLM')) return SettingCategory.models;
-    if (upper.contains('LIMIT')) return SettingCategory.limits;
-    if (upper.contains('COUPON') || upper.contains('PROMO')) return SettingCategory.coupons;
+    if (upper.contains('MODEL') || upper.contains('LLM')) {
+      return SettingCategory.models;
+    }
+    if (upper.contains('LIMIT')) {
+      return SettingCategory.limits;
+    }
+    if (upper.contains('COUPON') || upper.contains('PROMO')) {
+      return SettingCategory.coupons;
+    }
     return SettingCategory.other;
   }
 
   Color _getCategoryColor(SettingCategory cat) {
-    switch (cat) {
-      case SettingCategory.models:
-        return AppColors.purpleLight;
-      case SettingCategory.limits:
-        return AppColors.accentCyan;
-      case SettingCategory.coupons:
-        return AppColors.accentPink;
-      case SettingCategory.other:
-      case SettingCategory.all:
-        return AppColors.blueLight;
-    }
+    return AppColors.adaptiveBlueLight;
   }
 
   String _getSettingDescription(String code) {
@@ -141,10 +139,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     }
   }
 
-  List<SystemSettingModel> _filterItems(List<SystemSettingModel> items, String query) {
+  List<SystemSettingModel> _filterItems(
+    List<SystemSettingModel> items,
+    String query,
+  ) {
     var list = items;
     if (_selectedCategory != SettingCategory.all) {
-      list = list.where((item) => _getCategory(item.code) == _selectedCategory).toList();
+      list = list
+          .where((item) => _getCategory(item.code) == _selectedCategory)
+          .toList();
     }
     if (query.trim().isNotEmpty) {
       final q = query.toLowerCase().trim();
@@ -166,7 +169,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
     // Listen for success/error messages
     ref.listen<AdminSettingsState>(adminSettingsProvider, (prev, next) {
-      if (next.successMessage != null && next.successMessage != prev?.successMessage) {
+      if (next.successMessage != null &&
+          next.successMessage != prev?.successMessage) {
         CenterToast.showSuccess(
           context,
           next.successMessage!,
@@ -174,132 +178,137 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         );
       }
       if (next.error != null && next.error != prev?.error) {
-        CenterToast.showError(
-          context,
-          next.error!,
-          title: 'Settings Error',
-        );
+        CenterToast.showError(context, next.error!, title: 'Settings Error');
       }
     });
 
     final filteredList = _filterItems(state.items, state.searchQuery);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+    return AdminPageBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
-          _buildHeader(state),
-          const SizedBox(height: 24),
+          if (widget.showHeader) ...[
+            // Header
+            _buildHeader(state),
+            SizedBox(height: isMobile ? 18 : 24),
+          ],
 
           // Content body
           if (state.isLoading && state.items.isEmpty)
             const AdminTableSkeleton(rowCount: 6)
           else if (state.error != null && state.items.isEmpty)
             _buildErrorState(state.error!)
-          else if (isMobile)
-            _buildMobileLayout(state, filteredList)
           else
-            _buildDesktopLayout(state, filteredList),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final bool useCompactFlow =
+                    isMobile || constraints.maxWidth < 760;
+                return useCompactFlow
+                    ? _buildMobileLayout(state, filteredList)
+                    : _buildDesktopLayout(state, filteredList);
+              },
+            ),
         ],
       ),
     );
   }
 
   Widget _buildHeader(AdminSettingsState state) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'System Settings & Parameters',
-                style: AppTextStyles.h4.copyWith(color: context.appColors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Configure platform runtime parameters, AI LLM models, system limits, and promotional coupons.',
-                style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-              ),
-            ],
+    final colors = context.appColors;
+    return AdminSectionHeader(
+      icon: Icons.tune_outlined,
+      title: 'System Settings & Parameters',
+      subtitle:
+          'Configure platform runtime parameters, AI LLM models, system limits, and promotional coupons.',
+      trailing: IconButton(
+        tooltip: 'Refresh Settings',
+        onPressed: state.isLoading
+            ? null
+            : () => ref.read(adminSettingsProvider.notifier).loadSettings(),
+        icon: state.isLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              )
+            : Icon(Icons.refresh, color: colors.textSecondary),
+        style: IconButton.styleFrom(
+          backgroundColor: colors.surfaceSubtle,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: colors.border),
           ),
         ),
-        const SizedBox(width: 16),
-        IconButton(
-          tooltip: 'Refresh Settings',
-          onPressed: state.isLoading
-              ? null
-              : () => ref.read(adminSettingsProvider.notifier).loadSettings(),
-          icon: state.isLoading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(Icons.refresh, color: context.appColors.textSecondary),
-          style: IconButton.styleFrom(
-            backgroundColor: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: context.appColors.border),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
   Widget _buildErrorState(String error) {
-    return Container(
+    final colors = context.appColors;
+    return AdminSurfaceCard(
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: context.appColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.accentRose.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        children: [
-          const Icon(Icons.error_outline, color: AppColors.accentRose, size: 48),
-          const SizedBox(height: 12),
-          Text('Failed to load system settings', style: AppTextStyles.subtitle1),
-          const SizedBox(height: 6),
-          Text(error, style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary), textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          GradientButton(
-            height: 40,
-            icon: Icons.refresh,
-            iconFirst: true,
-            text: 'Try Again',
-            onPressed: () => ref.read(adminSettingsProvider.notifier).loadSettings(),
-          ),
-        ],
+      borderColor: AppColors.accentRose.withValues(alpha: 0.3),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(
+              Icons.error_outline,
+              color: AppColors.adaptiveRoseLight,
+              size: 48,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Failed to load system settings',
+              style: AppTextStyles.subtitle1.copyWith(
+                color: colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              error,
+              style: AppTextStyles.body2.copyWith(color: colors.textSecondary),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            GradientButton(
+              height: 40,
+              borderRadius: BorderRadius.circular(12),
+              icon: Icons.refresh,
+              iconFirst: true,
+              text: 'Try Again',
+              onPressed: () =>
+                  ref.read(adminSettingsProvider.notifier).loadSettings(),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildDesktopLayout(AdminSettingsState state, List<SystemSettingModel> filteredList) {
+  Widget _buildDesktopLayout(
+    AdminSettingsState state,
+    List<SystemSettingModel> filteredList,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Left Column: Master Settings List
-        Expanded(
-          flex: 5,
-          child: _buildMasterList(state, filteredList),
-        ),
+        Expanded(flex: 5, child: _buildMasterList(state, filteredList)),
         const SizedBox(width: 24),
         // Right Column: Detail / Edit Form
-        Expanded(
-          flex: 6,
-          child: _buildDetailForm(state),
-        ),
+        Expanded(flex: 6, child: _buildDetailForm(state)),
       ],
     );
   }
 
-  Widget _buildMobileLayout(AdminSettingsState state, List<SystemSettingModel> filteredList) {
+  Widget _buildMobileLayout(
+    AdminSettingsState state,
+    List<SystemSettingModel> filteredList,
+  ) {
     if (_showMobileDetail && state.selectedSetting != null) {
       return Column(
         children: [
@@ -309,7 +318,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               onPressed: () => setState(() => _showMobileDetail = false),
               icon: const Icon(Icons.arrow_back, size: 18),
               label: const Text('Back to Settings List'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.accentViolet),
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
             ),
           ),
           const SizedBox(height: 12),
@@ -325,80 +334,103 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     List<SystemSettingModel> filteredList, {
     bool isMobile = false,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.appColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
-      padding: const EdgeInsets.all(20),
+    final colors = context.appColors;
+    final accentViolet = AppColors.primary;
+
+    return AdminSurfaceCard(
+      padding: EdgeInsets.all(isMobile ? 16 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Search & Count Bar
           Row(
             children: [
-              Text(
-                'Configurations',
-                style: AppTextStyles.subtitle1.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: context.appColors.textPrimary,
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Configurations',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.subtitle1.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentViolet.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: accentViolet.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        '${state.items.length}',
+                        style: AppTextStyles.caption.copyWith(
+                          color: accentViolet,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.accentViolet.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.accentViolet.withValues(alpha: 0.3)),
-                ),
-                child: Text(
-                  '${state.items.length}',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.accentViolet,
-                    fontWeight: FontWeight.w700,
+              if (!widget.showHeader) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Refresh Settings',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
                   ),
+                  onPressed: state.isLoading
+                      ? null
+                      : () => ref
+                          .read(adminSettingsProvider.notifier)
+                          .loadSettings(),
+                  icon: state.isLoading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
+                        )
+                      : Icon(
+                          Icons.refresh_rounded,
+                          size: 18,
+                          color: colors.textSecondary,
+                        ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 16),
 
           // Search Field
-          Container(
+          AdminSearchField(
+            controller: _searchController,
             height: 42,
-            decoration: BoxDecoration(
-              color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.appColors.border),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                ref.read(adminSettingsProvider.notifier).updateSearch(val);
-              },
-              style: AppTextStyles.body2.copyWith(color: context.appColors.textPrimary),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: 'Search setting by code or value...',
-                hintStyle: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-                prefixIcon: Icon(Icons.search, color: context.appColors.textSecondary, size: 18),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(Icons.clear, color: context.appColors.textSecondary, size: 16),
-                        onPressed: () {
-                          _searchController.clear();
-                          ref.read(adminSettingsProvider.notifier).updateSearch('');
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
+            hintText: 'Search setting by code or value...',
+            showClearButton: _searchController.text.isNotEmpty,
+            onChanged: (val) {
+              ref.read(adminSettingsProvider.notifier).updateSearch(val);
+            },
+            onClear: () {
+              _searchController.clear();
+              ref.read(adminSettingsProvider.notifier).updateSearch('');
+            },
           ),
           const SizedBox(height: 16),
 
@@ -419,21 +451,26 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     avatar: Icon(
                       cat.icon,
                       size: 14,
-                      color: isSelected ? Colors.white : context.appColors.textSecondary,
+                      color: isSelected ? Colors.white : colors.textSecondary,
                     ),
                     labelStyle: AppTextStyles.caption.copyWith(
-                      color: isSelected ? Colors.white : context.appColors.textSecondary,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelected ? Colors.white : colors.textSecondary,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                     ),
-                    backgroundColor: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-                    selectedColor: AppColors.accentViolet,
+                    backgroundColor: colors.surfaceSubtle,
+                    selectedColor: accentViolet,
                     checkmarkColor: Colors.white,
                     showCheckmark: false,
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                       side: BorderSide(
-                        color: isSelected ? AppColors.accentViolet : context.appColors.border,
+                        color: isSelected ? accentViolet : colors.border,
                       ),
                     ),
                   ),
@@ -450,11 +487,13 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               alignment: Alignment.center,
               child: Column(
                 children: [
-                  Icon(Icons.search_off, color: context.appColors.textSecondary, size: 36),
+                  Icon(Icons.search_off, color: colors.textSecondary, size: 36),
                   const SizedBox(height: 8),
                   Text(
                     'No settings match your filter',
-                    style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
+                    style: AppTextStyles.body2.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ],
               ),
@@ -473,7 +512,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
                 return InkWell(
                   onTap: () {
-                    ref.read(adminSettingsProvider.notifier).selectSetting(item);
+                    ref
+                        .read(adminSettingsProvider.notifier)
+                        .selectSetting(item);
                     _lastLoadedCode = item.code;
                     _valueController.text = item.value;
                     _orderController.text = item.orderNumber.toString();
@@ -486,13 +527,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppColors.accentViolet.withValues(alpha: 0.12)
-                          : (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
+                          ? accentViolet.withValues(alpha: 0.12)
+                          : colors.surfaceSubtle,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected
-                            ? AppColors.accentViolet
-                            : context.appColors.border,
+                        color: isSelected ? accentViolet : colors.border,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -504,9 +543,11 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             // Order number chip
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.trackNeutral,
+                                color: colors.chipBackground,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -514,7 +555,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                                 style: AppTextStyles.caption.copyWith(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: context.appColors.textSecondary,
+                                  color: colors.textSecondary,
                                 ),
                               ),
                             ),
@@ -523,13 +564,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             Expanded(
                               child: Text(
                                 item.code,
-                                style: AppTextStyles.subtitle2.copyWith(
-                                  fontFamily: 'monospace',
+                                style: AppTextStyles.code.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   color: isSelected
-                                      ? AppColors.accentViolet
-                                      : context.appColors.textPrimary,
+                                      ? AppColors.adaptiveBlueLight
+                                      : colors.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -538,12 +578,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                             // Category Badge
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: catColor.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                    color: catColor.withValues(alpha: 0.3)),
+                                  color: catColor.withValues(alpha: 0.3),
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -568,18 +611,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppColors.surfaceDeep.withValues(alpha: 0.5),
+                            color: colors.surface,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                                color: context.appColors.border.withValues(alpha: 0.5)),
+                            border: Border.all(color: colors.border),
                           ),
                           child: Text(
                             item.value,
-                            style: AppTextStyles.caption.copyWith(
-                              fontFamily: 'monospace',
-                              color: context.appColors.textSecondary,
+                            style: AppTextStyles.code.copyWith(
+                              fontSize: 12,
+                              color: colors.textSecondary,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -597,31 +641,39 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   }
 
   Widget _buildDetailForm(AdminSettingsState state) {
+    final colors = context.appColors;
     final setting = state.selectedSetting;
     if (setting == null) {
-      return Container(
-        height: 350,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.appColors.cardBackground,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.appColors.border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.touch_app_outlined, size: 48, color: context.appColors.textSecondary),
-            const SizedBox(height: 12),
-            Text(
-              'Select a Setting to Edit',
-              style: AppTextStyles.subtitle1.copyWith(color: context.appColors.textPrimary),
+      return AdminSurfaceCard(
+        child: SizedBox(
+          height: 310,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.touch_app_outlined,
+                  size: 48,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Select a Setting to Edit',
+                  style: AppTextStyles.subtitle1.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Choose any configuration item on the left to edit its value directly.',
+                  style: AppTextStyles.body2.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Choose any configuration item on the left to edit its value directly.',
-              style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-            ),
-          ],
+          ),
         ),
       );
     }
@@ -630,13 +682,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final catColor = _getCategoryColor(cat);
     final description = _getSettingDescription(setting.code);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: context.appColors.cardBackground,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
-      padding: const EdgeInsets.all(24),
+    return AdminSurfaceCard(
+      padding: EdgeInsets.all(Responsive.isMobile(context) ? 18 : 24),
       child: Form(
         key: _formKey,
         child: Column(
@@ -657,12 +704,15 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: catColor.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                  color: catColor.withValues(alpha: 0.3)),
+                                color: catColor.withValues(alpha: 0.3),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -679,19 +729,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
-                              color: AppColors.trackNeutral,
+                              color: colors.chipBackground,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               'Order #${setting.orderNumber}',
                               style: AppTextStyles.caption.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: context.appColors.textSecondary,
+                                color: colors.textSecondary,
                               ),
                             ),
                           ),
@@ -700,10 +751,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       const SizedBox(height: 10),
                       SelectableText(
                         setting.code,
-                        style: AppTextStyles.h4.copyWith(
-                          fontFamily: 'monospace',
-                          fontSize: 18,
-                          color: context.appColors.textPrimary,
+                        style: AppTextStyles.code.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: colors.textPrimary,
                         ),
                       ),
                     ],
@@ -712,7 +763,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                 IconButton(
                   tooltip: 'Copy Setting Code',
                   icon: const Icon(Icons.copy, size: 18),
-                  color: context.appColors.textSecondary,
+                  color: colors.textSecondary,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: setting.code));
                     CenterToast.showInfo(
@@ -731,20 +782,20 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
+                color: colors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: context.appColors.border),
+                border: Border.all(color: colors.border),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 16, color: AppColors.accentViolet),
+                  Icon(Icons.info_outline, size: 16, color: AppColors.primary),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       description,
                       style: AppTextStyles.body2.copyWith(
-                        color: context.appColors.textSecondary,
+                        color: colors.textSecondary,
                         fontSize: 13,
                         height: 1.4,
                       ),
@@ -759,29 +810,31 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             Text(
               'Configuration Value (String)',
               style: AppTextStyles.label.copyWith(
-                color: context.appColors.textPrimary,
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Direct string value. For LLMs, enter the exact model name. For limits, enter an integer. For promos, enter text.',
-              style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
+                color: colors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.appColors.border),
+                border: Border.all(color: colors.border),
               ),
               child: TextFormField(
                 controller: _valueController,
                 maxLines: setting.code.contains('COUPON') ? 5 : 2,
                 minLines: 1,
-                style: AppTextStyles.body2.copyWith(
-                  fontFamily: 'monospace',
-                  color: context.appColors.textPrimary,
+                style: AppTextStyles.code.copyWith(
+                  fontSize: 13,
+                  color: colors.textPrimary,
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
@@ -790,12 +843,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   return null;
                 },
                 decoration: InputDecoration(
+                  filled: false,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                   contentPadding: const EdgeInsets.all(14),
                   hintText: 'Enter setting value...',
-                  hintStyle: AppTextStyles.body2.copyWith(
-                    fontFamily: 'monospace',
-                    color: context.appColors.textSecondary,
+                  hintStyle: AppTextStyles.code.copyWith(
+                    color: colors.textSecondary,
                   ),
                 ),
               ),
@@ -806,28 +861,30 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             Text(
               'Display Order Number',
               style: AppTextStyles.label.copyWith(
-                color: context.appColors.textPrimary,
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Sorting index used when listing settings in UI and queries.',
-              style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
             const SizedBox(height: 8),
             Container(
               width: 180,
               decoration: BoxDecoration(
-                color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
+                color: colors.surfaceSubtle,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: context.appColors.border),
+                border: Border.all(color: colors.border),
               ),
               child: TextFormField(
                 controller: _orderController,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: AppTextStyles.body2.copyWith(color: context.appColors.textPrimary),
+                style: AppTextStyles.body2.copyWith(color: colors.textPrimary),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
                     return 'Required';
@@ -838,8 +895,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                   return null;
                 },
                 decoration: const InputDecoration(
+                  filled: false,
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   hintText: '10',
                 ),
               ),
@@ -849,12 +912,14 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             // Timestamps Metadata
             Row(
               children: [
-                Icon(Icons.history, size: 14, color: context.appColors.textSecondary),
+                Icon(Icons.history, size: 14, color: colors.textSecondary),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Created: ${_formatDateTime(setting.createdAt)}   •   Last Updated: ${_formatDateTime(setting.updatedAt)}',
-                    style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+                    style: AppTextStyles.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -871,21 +936,25 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
                       ? null
                       : () {
                           _valueController.text = setting.value;
-                          _orderController.text = setting.orderNumber.toString();
+                          _orderController.text = setting.orderNumber
+                              .toString();
                         },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: context.appColors.textSecondary,
-                    side: BorderSide(color: context.appColors.border),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    foregroundColor: colors.textSecondary,
+                    side: BorderSide(color: colors.border),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 14,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: const Text('Reset'),
                 ),
-                const SizedBox(width: 12),
                 GradientButton(
                   height: 44,
+                  borderRadius: BorderRadius.circular(12),
                   isLoading: state.isSaving,
                   icon: Icons.save_outlined,
                   iconFirst: true,
@@ -904,13 +973,12 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     if (!_formKey.currentState!.validate()) return;
 
     final newValue = _valueController.text.trim();
-    final newOrder = int.tryParse(_orderController.text.trim()) ?? current.orderNumber;
+    final newOrder =
+        int.tryParse(_orderController.text.trim()) ?? current.orderNumber;
 
-    final success = await ref.read(adminSettingsProvider.notifier).updateSetting(
-          current.code,
-          newValue,
-          newOrder,
-        );
+    final success = await ref
+        .read(adminSettingsProvider.notifier)
+        .updateSetting(current.code, newValue, newOrder);
 
     if (success) {
       ref.invalidate(pricingCatalogProvider);

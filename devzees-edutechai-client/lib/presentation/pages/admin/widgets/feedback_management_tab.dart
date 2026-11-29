@@ -4,17 +4,20 @@ import '../../../../core/constants/responsive.dart';
 import '../../../../core/providers/feedback_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
+import '../../../../core/theme/theme_palette.dart';
 import '../../../../data/models/feedback/feedback_model.dart';
 import '../../../widgets/center_toast.dart';
 import '../../../widgets/gradient_button.dart';
 import 'admin_data_table.dart';
 import 'admin_loading_skeleton.dart';
-import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
+import 'admin_ui_components.dart';
 
 /// Admin Tab for moderating student feedback, selecting featured homepage testimonials,
 /// and recording internal administrative moderation notes.
 class FeedbackManagementTab extends ConsumerStatefulWidget {
-  const FeedbackManagementTab({super.key});
+  final bool showHeader;
+
+  const FeedbackManagementTab({super.key, this.showHeader = true});
 
   @override
   ConsumerState<FeedbackManagementTab> createState() =>
@@ -69,37 +72,29 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
   Widget build(BuildContext context) {
     final state = ref.watch(adminFeedbackProvider);
     final metrics = state.metrics;
+    final colors = context.appColors;
     final isMobile = Responsive.isMobile(context);
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 16 : 24),
+    return AdminPageBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Header
-          Text(
-            'Feedback & Testimonials Moderation',
-            style: (isMobile ? AppTextStyles.subtitle1 : AppTextStyles.h4).copyWith(
-              color: context.appColors.textPrimary,
-              fontWeight: FontWeight.bold,
+          if (widget.showHeader) ...[
+            // Section Header
+            const AdminSectionHeader(
+              icon: Icons.rate_review_rounded,
+              title: 'Feedback & Testimonials Moderation',
+              subtitle:
+                  'Review feedback submitted by learners upon session completion, manage homepage featured testimonials, and maintain internal notes.',
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Review feedback submitted by learners upon session completion, manage homepage featured testimonials, and maintain internal notes.',
-            style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
-          ),
-          SizedBox(height: isMobile ? 16 : 24),
+            SizedBox(height: isMobile ? 16 : 24),
+          ],
 
           // KPI Cards
-          _buildMetricsRow(metrics, isMobile),
+          _buildMetricsRow(context, metrics, isMobile),
           SizedBox(height: isMobile ? 20 : 32),
 
-          Container(
-            width: double.infinity,
-            height: 1,
-            color: context.appColors.border,
-          ),
+          Container(width: double.infinity, height: 1, color: colors.border),
           SizedBox(height: isMobile ? 16 : 24),
 
           // Filter bar & Search box
@@ -108,14 +103,16 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
 
           // Background re-fetch subtle indicator
           if (state.isLoading && state.items.isNotEmpty)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
               child: ClipRRect(
-                borderRadius: BorderRadius.all(Radius.circular(2)),
+                borderRadius: const BorderRadius.all(Radius.circular(2)),
                 child: LinearProgressIndicator(
                   minHeight: 2,
                   backgroundColor: Colors.transparent,
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.purpleLight),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primary,
+                  ),
                 ),
               ),
             )
@@ -126,7 +123,11 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           if (state.isLoading && state.items.isEmpty)
             const AdminTableSkeleton(rowCount: 5)
           else if (state.errorMessage != null && state.items.isEmpty)
-            _buildErrorCard(state.errorMessage!)
+            AdminErrorCard(
+              message: state.errorMessage!,
+              onRetry: () =>
+                  ref.read(adminFeedbackProvider.notifier).loadFeedbacks(),
+            )
           else
             _buildFeedbackTable(state, isMobile),
         ],
@@ -134,51 +135,90 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
     );
   }
 
-  Widget _buildMetricsRow(AdminFeedbackSummaryMetrics? metrics, bool isMobile) {
+  Widget _buildMetricsRow(
+    BuildContext context,
+    AdminFeedbackSummaryMetrics? metrics,
+    bool isMobile,
+  ) {
+    final total = metrics?.totalCount ?? 0;
+    String pctLabel(int count) {
+      if (total <= 0) return '0%';
+      return '${((count / total) * 100).round()}%';
+    }
+
+    double shareFraction(int count) {
+      if (total <= 0) return 0.0;
+      return (count / total).clamp(0.0, 1.0);
+    }
+
+    final avgRating = metrics?.averageRating ?? 0.0;
+
     final cards = [
-      _MetricCardData(
+      (
         label: 'Total Reviews',
         value: metrics != null ? '${metrics.totalCount}' : '0',
         icon: Icons.rate_review_rounded,
-        iconColor: AppColors.purple,
+        iconColor: AppColors.primary,
+        badgeText: '100% Pool',
+        progress: total > 0 ? 1.0 : 0.0,
+        statusId: 'all',
       ),
-      _MetricCardData(
+      (
         label: 'Pending Review',
         value: metrics != null ? '${metrics.pendingCount}' : '0',
         icon: Icons.hourglass_top_rounded,
         iconColor: AppColors.accentAmber,
+        badgeText: pctLabel(metrics?.pendingCount ?? 0),
+        progress: shareFraction(metrics?.pendingCount ?? 0),
+        statusId: 'pending',
       ),
-      _MetricCardData(
+      (
         label: 'Featured on Homepage',
         value: metrics != null ? '${metrics.featuredCount}' : '0',
         icon: Icons.star_rounded,
         iconColor: AppColors.accentGreen,
+        badgeText: pctLabel(metrics?.featuredCount ?? 0),
+        progress: shareFraction(metrics?.featuredCount ?? 0),
+        statusId: 'featured',
       ),
-      _MetricCardData(
+      (
         label: 'Archived',
         value: metrics != null ? '${metrics.archivedCount}' : '0',
         icon: Icons.archive_outlined,
         iconColor: AppColors.slate400,
+        badgeText: pctLabel(metrics?.archivedCount ?? 0),
+        progress: shareFraction(metrics?.archivedCount ?? 0),
+        statusId: 'archived',
       ),
-      _MetricCardData(
+      (
         label: 'Average Rating',
         value: metrics != null
             ? '${metrics.averageRating.toStringAsFixed(1)} ★'
             : '0.0 ★',
         icon: Icons.grade_rounded,
         iconColor: AppColors.accentAmber,
+        badgeText: '${((avgRating / 5.0) * 100).round()}% Score',
+        progress: (avgRating / 5.0).clamp(0.0, 1.0),
+        statusId: null,
       ),
     ];
 
+    final isDesktopOrLarge =
+        Responsive.isDesktop(context) || Responsive.isLargeDesktop(context);
+    final isTablet = Responsive.isTablet(context);
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = constraints.maxWidth > 1100
-            ? 5
-            : constraints.maxWidth > 680
-                ? 3
-                : constraints.maxWidth > 340
-                    ? 2
-                    : 1;
+        final int crossAxisCount;
+        if (constraints.maxWidth < 340) {
+          crossAxisCount = 1;
+        } else if (isMobile) {
+          crossAxisCount = 2;
+        } else if (isTablet || !isDesktopOrLarge) {
+          crossAxisCount = 3;
+        } else {
+          crossAxisCount = 5;
+        }
         final spacing = isMobile ? 12.0 : 16.0;
         final width =
             (constraints.maxWidth - (crossAxisCount - 1) * spacing) /
@@ -188,9 +228,22 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           spacing: spacing,
           runSpacing: spacing,
           children: cards.map((card) {
+            final bool isSelected =
+                card.statusId != null && _selectedStatus == card.statusId;
             return SizedBox(
               width: width,
-              child: _MetricCard(data: card, isMobile: isMobile),
+              child: AdminKpiCard(
+                label: card.label,
+                value: card.value,
+                icon: card.icon,
+                iconColor: card.iconColor,
+                badgeText: card.badgeText,
+                progress: card.progress,
+                isSelected: isSelected,
+                onTap: card.statusId != null
+                    ? () => _onStatusFilterChanged(card.statusId!)
+                    : null,
+              ),
             );
           }).toList(),
         );
@@ -200,6 +253,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
 
   Widget _buildFilterAndSearchRow(AdminFeedbackState state, bool isMobile) {
     final metrics = state.metrics;
+    final colors = context.appColors;
 
     final chipsList = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -216,7 +270,8 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           const SizedBox(width: 8),
           _buildStatusChip(
             id: 'featured',
-            label: '🌟 Featured',
+            label: 'Featured',
+            icon: Icons.star_rounded,
             count: metrics?.featuredCount,
             badgeColor: AppColors.accentGreen,
           ),
@@ -232,52 +287,24 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
             id: 'all',
             label: 'All',
             count: metrics?.totalCount,
-            badgeColor: AppColors.purple,
+            badgeColor: AppColors.primary,
           ),
         ],
       ),
     );
 
-    final searchBox = Container(
+    final searchBox = AdminSearchField(
+      controller: _searchController,
       height: 40,
-      decoration: BoxDecoration(
-        color: (context.isDarkMode ? const Color(0x0DFFFFFF) : const Color(0x0A000000)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: TextField(
-        controller: _searchController,
-        onSubmitted: _onSearchSubmitted,
-        style: AppTextStyles.body2.copyWith(
-          color: context.appColors.textPrimary,
-        ),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: 'Search quote, student, topic...',
-          hintStyle: AppTextStyles.body2.copyWith(
-            color: context.appColors.textSecondary,
-          ),
-          prefixIcon: Icon(
-            Icons.search,
-            color: context.appColors.textSecondary,
-            size: 18,
-          ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear, size: 16),
-                  color: context.appColors.textSecondary,
-                  onPressed: _clearSearch,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-      ),
+      hintText: 'Search quote, student, topic...',
+      onSubmitted: _onSearchSubmitted,
+      showClearButton: _searchController.text.isNotEmpty,
+      onClear: _clearSearch,
     );
 
     final refreshButton = IconButton(
       tooltip: 'Refresh Feedbacks',
-      icon: Icon(Icons.refresh_rounded, color: context.appColors.textSecondary),
+      icon: Icon(Icons.refresh_rounded, color: colors.textSecondary),
       onPressed: () {
         ref.read(adminFeedbackProvider.notifier).loadFeedbacks();
       },
@@ -300,32 +327,55 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
       );
     }
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        chipsList,
-        Row(
-          mainAxisSize: MainAxisSize.min,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool canFitSingleRow = constraints.maxWidth >= 760;
+        if (canFitSingleRow) {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(child: chipsList),
+              const SizedBox(width: 12),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(width: 260, child: searchBox),
+                  const SizedBox(width: 8),
+                  refreshButton,
+                ],
+              ),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 280,
-              child: searchBox,
+            chipsList,
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(child: searchBox),
+                const SizedBox(width: 8),
+                refreshButton,
+              ],
             ),
-            const SizedBox(width: 12),
-            refreshButton,
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 
   Widget _buildStatusChip({
     required String id,
     required String label,
+    IconData? icon,
     int? count,
     required Color badgeColor,
   }) {
     final isSelected = _selectedStatus == id;
+    final colors = context.appColors;
+    final isDark = context.isDarkMode;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       opaque: true,
@@ -338,36 +388,49 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           decoration: BoxDecoration(
             color: isSelected
                 ? badgeColor.withValues(alpha: 0.16)
-                : AppColors.surfaceDark.withValues(alpha: 0.4),
+                : colors.surfaceSubtle,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? badgeColor : context.appColors.border,
+              color: isSelected ? badgeColor : colors.border,
               width: isSelected ? 1.4 : 1.0,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (icon != null) ...[
+                Icon(
+                  icon,
+                  size: 14,
+                  color: isSelected ? badgeColor : colors.textSecondary,
+                ),
+                const SizedBox(width: 5),
+              ],
               Text(
                 label,
                 style: AppTextStyles.captionBold.copyWith(
-                  color: isSelected ? badgeColor : context.appColors.textSecondary,
+                  color: isSelected ? badgeColor : colors.textSecondary,
                 ),
               ),
               if (count != null) ...[
                 const SizedBox(width: 6),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected ? badgeColor : AppColors.slate700,
+                    color: isSelected
+                        ? badgeColor
+                        : (isDark ? AppColors.slate700 : colors.border),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     '$count',
-                    style: TextStyle(
+                    style: AppTextStyles.badge.copyWith(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.black : Colors.white,
+                      color: isSelected ? Colors.white : colors.textPrimary,
                     ),
                   ),
                 ),
@@ -380,32 +443,39 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
   }
 
   Widget _buildFeedbackTable(AdminFeedbackState state, bool isMobile) {
+    final colors = context.appColors;
+    final adaptivePurple = AppColors.adaptiveBlueLight;
+
     if (state.items.isEmpty) {
-      return Container(
-        height: 240,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceDark.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.appColors.border),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.inbox_outlined, size: 48, color: context.appColors.textSecondary),
-            const SizedBox(height: 12),
-            Text(
-              'No feedback records found',
-              style: AppTextStyles.subtitle2.copyWith(
-                color: context.appColors.textPrimary,
-              ),
+      return AdminSurfaceCard(
+        child: SizedBox(
+          height: 220,
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.inbox_outlined,
+                  size: 48,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'No feedback records found',
+                  style: AppTextStyles.subtitle2.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Try adjusting your search query or filter criteria',
+                  style: AppTextStyles.caption.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Try adjusting your search query or filter criteria',
-              style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
-            ),
-          ],
+          ),
         ),
       );
     }
@@ -427,8 +497,13 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
       columnWidths: const [1.5, 1.2, 0.8, 1.2, 2.2, 1.3, 1.3, 1.5],
       currentPage: state.page,
       totalPages: totalPages,
+      totalItems: state.total,
+      pageSize: state.pageSize,
       onPageChanged: (newPage) {
         ref.read(adminFeedbackProvider.notifier).loadFeedbacks(page: newPage);
+      },
+      onPageSizeChanged: (newSize) {
+        ref.read(adminFeedbackProvider.notifier).setPageSize(newSize);
       },
       rows: state.items.map<List<Widget>>((item) {
         return [
@@ -507,16 +582,16 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.purple.withValues(alpha: 0.12),
+                color: adaptivePurple.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
-                  color: AppColors.purple.withValues(alpha: 0.25),
+                  color: adaptivePurple.withValues(alpha: 0.28),
                 ),
               ),
               child: Text(
                 item.topicTag,
-                style: TextStyle(
-                  color: AppColors.purpleLight,
+                style: AppTextStyles.badge.copyWith(
+                  color: adaptivePurple,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -532,7 +607,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
             child: Text(
               '"${item.quote}"',
               style: AppTextStyles.caption.copyWith(
-                color: context.appColors.textSecondary,
+                color: colors.textSecondary,
                 fontStyle: FontStyle.italic,
               ),
               maxLines: 2,
@@ -550,17 +625,13 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.notes_rounded,
-                    size: 14,
-                    color: AppColors.purpleLight,
-                  ),
+                  Icon(Icons.notes_rounded, size: 14, color: adaptivePurple),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       item.adminNotes!,
                       style: AppTextStyles.caption.copyWith(
-                        color: AppColors.purpleLight,
+                        color: adaptivePurple,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -572,7 +643,9 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           else
             Text(
               '—',
-              style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(
+                color: colors.textSecondary,
+              ),
             ),
 
           // Actions
@@ -641,9 +714,9 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                   minimumSize: const Size(28, 28),
                   padding: EdgeInsets.zero,
                 ),
-                icon: const Icon(
+                icon: Icon(
                   Icons.edit_note_rounded,
-                  color: AppColors.purple,
+                  color: AppColors.adaptiveBlueLight,
                   size: 18,
                 ),
                 onPressed: () => _showModerationDialog(item),
@@ -675,6 +748,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
   }
 
   Widget _buildStatusBadge(String status) {
+    final isDark = context.isDarkMode;
     Color bg;
     Color fg;
     String label;
@@ -688,8 +762,10 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
         icon = Icons.star_rounded;
         break;
       case 'archived':
-        bg = AppColors.slate700.withValues(alpha: 0.35);
-        fg = AppColors.slate400;
+        bg = (isDark ? AppColors.slate700 : AppColors.slate300).withValues(
+          alpha: 0.35,
+        );
+        fg = isDark ? AppColors.slate400 : AppColors.slate600;
         label = 'Archived';
         icon = Icons.archive_outlined;
         break;
@@ -717,44 +793,13 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
           Flexible(
             child: Text(
               label,
-              style: TextStyle(
+              style: AppTextStyles.badge.copyWith(
                 color: fg,
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorCard(String error) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.rose.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: AppColors.rose),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              error,
-              style: AppTextStyles.body2.copyWith(color: AppColors.rose),
-            ),
-          ),
-          TextButton(
-            onPressed: () =>
-                ref.read(adminFeedbackProvider.notifier).loadFeedbacks(),
-            child: Text(
-              'Retry',
-              style: AppTextStyles.button.copyWith(color: AppColors.rose),
             ),
           ),
         ],
@@ -779,9 +824,11 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
         CenterToast.showSuccess(
           context,
           newStatus == 'featured'
-              ? '⭐ Feedback is now featured on the homepage!'
+              ? 'Feedback is now featured on the homepage!'
               : 'Feedback status updated to $newStatus',
-          title: newStatus == 'featured' ? 'Featured Testimonial' : 'Status Updated',
+          title: newStatus == 'featured'
+              ? 'Featured Testimonial'
+              : 'Status Updated',
         );
       } else {
         CenterToast.showError(
@@ -800,25 +847,34 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
     showDialog(
       context: context,
       builder: (dialogContext) {
+        final colors = context.appColors;
+        final isDark = context.isDarkMode;
+        final isMobile = Responsive.isMobile(context);
+        final adaptivePurple = AppColors.adaptiveBlueLight;
+
         return StatefulBuilder(
           builder: (modalContext, setDialogState) {
             return AlertDialog(
-              backgroundColor: AppColors.surfaceMid,
+              backgroundColor: colors.popoverBackground,
+              insetPadding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 16 : 32,
+                vertical: 24,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(18),
-                side: BorderSide(color: context.appColors.border),
+                side: BorderSide(color: colors.border),
               ),
               title: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.purple.withValues(alpha: 0.15),
+                      color: adaptivePurple.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.rate_review_rounded,
-                      color: AppColors.purple,
+                      color: adaptivePurple,
                       size: 20,
                     ),
                   ),
@@ -830,14 +886,14 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                         Text(
                           'Moderation & Admin Notes',
                           style: AppTextStyles.subtitle1.copyWith(
-                            color: context.appColors.textPrimary,
+                            color: colors.textPrimary,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           'ID: ${item.feedbackId.substring(0, item.feedbackId.length > 8 ? 8 : item.feedbackId.length)}... • Session: ${item.sessionId.isNotEmpty ? item.sessionId : 'N/A (External / Seed)'}',
                           style: AppTextStyles.caption.copyWith(
-                            color: context.appColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -856,9 +912,9 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceDark.withValues(alpha: 0.5),
+                          color: colors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: context.appColors.border),
+                          border: Border.all(color: colors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -876,7 +932,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                       child: Text(
                                         item.userName,
                                         style: AppTextStyles.body1.copyWith(
-                                          color: context.appColors.textPrimary,
+                                          color: colors.textPrimary,
                                           fontWeight: FontWeight.w700,
                                         ),
                                         overflow: TextOverflow.ellipsis,
@@ -886,7 +942,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                     Text(
                                       '(${item.educationLevel})',
                                       style: AppTextStyles.caption.copyWith(
-                                        color: context.appColors.textSecondary,
+                                        color: colors.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -920,7 +976,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                     Icon(
                                       Icons.location_on_outlined,
                                       size: 14,
-                                      color: context.appColors.textSecondary,
+                                      color: colors.textSecondary,
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
@@ -930,7 +986,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                             ? item.country!
                                             : 'Country not provided',
                                         style: AppTextStyles.caption.copyWith(
-                                          color: context.appColors.textSecondary,
+                                          color: colors.textSecondary,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -943,17 +999,19 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                     Icon(
                                       Icons.school_outlined,
                                       size: 14,
-                                      color: context.appColors.textSecondary,
+                                      color: colors.textSecondary,
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Tooltip(
                                         message: item.topicTag,
-                                        waitDuration: const Duration(milliseconds: 200),
+                                        waitDuration: const Duration(
+                                          milliseconds: 200,
+                                        ),
                                         child: Text(
                                           item.topicTag,
                                           style: AppTextStyles.caption.copyWith(
-                                            color: AppColors.purpleLight,
+                                            color: adaptivePurple,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                           maxLines: 2,
@@ -968,15 +1026,13 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                             Container(
                               width: double.infinity,
                               height: 1,
-                              color: context.appColors.border.withValues(
-                                alpha: 0.5,
-                              ),
+                              color: colors.border.withValues(alpha: 0.7),
                             ),
                             const SizedBox(height: 12),
                             Text(
                               '"${item.quote}"',
                               style: AppTextStyles.body2.copyWith(
-                                color: context.appColors.textSecondary,
+                                color: colors.textSecondary,
                                 fontStyle: FontStyle.italic,
                                 height: 1.45,
                               ),
@@ -990,7 +1046,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                       Text(
                         'Publication Status',
                         style: AppTextStyles.captionBold.copyWith(
-                          color: context.appColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -1006,7 +1062,8 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                 setDialogState(() => currentStatus = 'pending'),
                           ),
                           _buildStatusSelectButton(
-                            label: '⭐ Featured',
+                            label: 'Featured',
+                            icon: Icons.star_rounded,
                             active: currentStatus == 'featured',
                             color: AppColors.accentGreen,
                             onTap: () => setDialogState(
@@ -1016,7 +1073,9 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                           _buildStatusSelectButton(
                             label: 'Archived',
                             active: currentStatus == 'archived',
-                            color: AppColors.slate400,
+                            color: isDark
+                                ? AppColors.slate400
+                                : AppColors.slate600,
                             onTap: () => setDialogState(
                               () => currentStatus = 'archived',
                             ),
@@ -1033,7 +1092,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                             child: Text(
                               'Internal Administrative Notes',
                               style: AppTextStyles.captionBold.copyWith(
-                                color: context.appColors.textPrimary,
+                                color: colors.textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1047,7 +1106,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                                 style: AppTextStyles.caption.copyWith(
                                   color: val.text.length > 255
                                       ? AppColors.rose
-                                      : context.appColors.textSecondary,
+                                      : colors.textSecondary,
                                 ),
                               );
                             },
@@ -1067,35 +1126,27 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                               maxLength,
                             }) => null,
                         style: AppTextStyles.body2.copyWith(
-                          color: context.appColors.textPrimary,
+                          color: colors.textPrimary,
                         ),
                         decoration: InputDecoration(
                           hintText:
                               'Add internal moderation note (private, never visible to student)...',
                           hintStyle: AppTextStyles.caption.copyWith(
-                            color: context.appColors.textSecondary,
+                            color: colors.textSecondary,
                           ),
                           filled: true,
-                          fillColor: AppColors.surfaceDark.withValues(
-                            alpha: 0.6,
-                          ),
+                          fillColor: colors.surfaceSubtle,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide(
-                              color: context.appColors.border,
-                            ),
+                            borderSide: BorderSide(color: colors.border),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: BorderSide(
-                              color: context.appColors.border,
-                            ),
+                            borderSide: BorderSide(color: colors.border),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(
-                              color: AppColors.purple,
-                            ),
+                            borderSide: const BorderSide(color: AppColors.primary),
                           ),
                           contentPadding: const EdgeInsets.all(12),
                         ),
@@ -1109,11 +1160,14 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
                   onPressed: () => Navigator.of(dialogContext).pop(),
                   child: Text(
                     'Cancel',
-                    style: TextStyle(color: context.appColors.textSecondary),
+                    style: AppTextStyles.button.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
                 GradientButton(
                   height: 38,
+                  borderRadius: BorderRadius.circular(10),
                   text: 'Save Moderation',
                   onPressed: () async {
                     Navigator.of(dialogContext).pop();
@@ -1153,6 +1207,7 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
 
   Widget _buildStatusSelectButton({
     required String label,
+    IconData? icon,
     required bool active,
     required Color color,
     required VoidCallback onTap,
@@ -1163,82 +1218,34 @@ class _FeedbackManagementTabState extends ConsumerState<FeedbackManagementTab> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? color.withValues(alpha: 0.2) : Colors.transparent,
+          color: active ? color.withValues(alpha: 0.18) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: active ? color : context.appColors.border,
             width: active ? 1.5 : 1.0,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: active ? color : context.appColors.textSecondary,
-            fontSize: 12,
-            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 14,
+                color: active ? color : context.appColors.textSecondary,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: AppTextStyles.captionBold.copyWith(
+                color: active ? color : context.appColors.textSecondary,
+                fontSize: 12,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
-      ),
-    );
-  }
-}
-
-class _MetricCardData {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color iconColor;
-
-  const _MetricCardData({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.iconColor,
-  });
-}
-
-class _MetricCard extends StatelessWidget {
-  final _MetricCardData data;
-  final bool isMobile;
-  const _MetricCard({required this.data, this.isMobile = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(isMobile ? 12 : 18),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: isMobile ? 32 : 36,
-            height: isMobile ? 32 : 36,
-            decoration: BoxDecoration(
-              color: data.iconColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(data.icon, color: data.iconColor, size: isMobile ? 18 : 20),
-          ),
-          SizedBox(height: isMobile ? 8 : 12),
-          Text(
-            data.value,
-            style: (isMobile ? AppTextStyles.subtitle1 : AppTextStyles.h4).copyWith(
-              color: context.appColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            data.label,
-            style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
       ),
     );
   }

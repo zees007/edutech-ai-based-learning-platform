@@ -26,6 +26,7 @@ class AdminUsersState {
   final String? error;
   final String searchQuery;
   final int page;
+  final int pageSize;
   final String? sortBy;
   final bool isDesc;
 
@@ -35,6 +36,7 @@ class AdminUsersState {
     this.error,
     this.searchQuery = '',
     this.page = 0,
+    this.pageSize = 25,
     this.sortBy,
     this.isDesc = false,
   });
@@ -45,6 +47,7 @@ class AdminUsersState {
     String? error,
     String? searchQuery,
     int? page,
+    int? pageSize,
     String? sortBy,
     bool? isDesc,
   }) {
@@ -54,6 +57,7 @@ class AdminUsersState {
       error: error,
       searchQuery: searchQuery ?? this.searchQuery,
       page: page ?? this.page,
+      pageSize: pageSize ?? this.pageSize,
       sortBy: sortBy ?? this.sortBy,
       isDesc: isDesc ?? this.isDesc,
     );
@@ -72,13 +76,18 @@ class AdminUsersNotifier extends Notifier<AdminUsersState> {
     return AdminUsersState();
   }
 
-  Future<void> loadUsers({int size = 50}) async {
-    state = state.copyWith(isLoading: true, error: null);
+  Future<void> loadUsers({int? size}) async {
+    final effectiveSize = size ?? state.pageSize;
+    state = state.copyWith(
+      isLoading: true,
+      error: null,
+      pageSize: effectiveSize,
+    );
     try {
       final service = ref.read(adminServiceProvider);
       final result = await service.searchUsers(
         page: state.page,
-        size: size,
+        size: effectiveSize,
         lookupText: state.searchQuery.isEmpty ? null : state.searchQuery,
         sortBy: state.sortBy,
         isDesc: state.isDesc,
@@ -105,6 +114,11 @@ class AdminUsersNotifier extends Notifier<AdminUsersState> {
     loadUsers();
   }
 
+  void setPageSize(int newSize) {
+    state = state.copyWith(pageSize: newSize, page: 0);
+    loadUsers(size: newSize);
+  }
+
   void setSort(String field) {
     if (state.sortBy == field) {
       // Toggle desc if same field
@@ -129,8 +143,8 @@ class AdminUsersNotifier extends Notifier<AdminUsersState> {
 
 final adminUsersProvider =
     NotifierProvider<AdminUsersNotifier, AdminUsersState>(() {
-  return AdminUsersNotifier();
-});
+      return AdminUsersNotifier();
+    });
 
 // ─── Role Management State ────────────────────────────────────────
 
@@ -140,15 +154,17 @@ class AdminRolesState {
   final String? error;
   final String searchQuery;
   final int page;
+  final int pageSize;
   final String? sortBy;
   final bool isDesc;
 
   AdminRolesState({
-    this.data, 
-    this.isLoading = false, 
+    this.data,
+    this.isLoading = false,
     this.error,
     this.searchQuery = '',
     this.page = 0,
+    this.pageSize = 25,
     this.sortBy,
     this.isDesc = false,
   });
@@ -159,6 +175,7 @@ class AdminRolesState {
     String? error,
     String? searchQuery,
     int? page,
+    int? pageSize,
     String? sortBy,
     bool? isDesc,
   }) {
@@ -168,6 +185,7 @@ class AdminRolesState {
       error: error,
       searchQuery: searchQuery ?? this.searchQuery,
       page: page ?? this.page,
+      pageSize: pageSize ?? this.pageSize,
       sortBy: sortBy ?? this.sortBy,
       isDesc: isDesc ?? this.isDesc,
     );
@@ -186,13 +204,18 @@ class AdminRolesNotifier extends Notifier<AdminRolesState> {
     return AdminRolesState();
   }
 
-  Future<void> loadRoles({int size = 50}) async {
-    state = state.copyWith(isLoading: true, error: null);
+  Future<void> loadRoles({int? size}) async {
+    final effectiveSize = size ?? state.pageSize;
+    state = state.copyWith(
+      isLoading: true,
+      error: null,
+      pageSize: effectiveSize,
+    );
     try {
       final service = ref.read(adminServiceProvider);
       final result = await service.searchRoles(
-        page: state.page, 
-        size: size,
+        page: state.page,
+        size: effectiveSize,
         lookupText: state.searchQuery.isEmpty ? null : state.searchQuery,
         sortBy: state.sortBy,
         isDesc: state.isDesc,
@@ -217,6 +240,11 @@ class AdminRolesNotifier extends Notifier<AdminRolesState> {
   void setPage(int newPage) {
     state = state.copyWith(page: newPage);
     loadRoles();
+  }
+
+  void setPageSize(int newSize) {
+    state = state.copyWith(pageSize: newSize, page: 0);
+    loadRoles(size: newSize);
   }
 
   void setSort(String field) {
@@ -251,13 +279,14 @@ class AdminRolesNotifier extends Notifier<AdminRolesState> {
 
 final adminRolesProvider =
     NotifierProvider<AdminRolesNotifier, AdminRolesState>(() {
-  return AdminRolesNotifier();
-});
+      return AdminRolesNotifier();
+    });
 
 // ─── Privileges Provider ──────────────────────────────────────────
 
-final adminPrivilegesProvider =
-    FutureProvider<List<PrivilegeResponse>>((ref) async {
+final adminPrivilegesProvider = FutureProvider<List<PrivilegeResponse>>((
+  ref,
+) async {
   final service = ref.read(adminServiceProvider);
   return await service.getAllPrivileges();
 });
@@ -288,11 +317,19 @@ class AdminMetrics {
     final pro = (json['pro_count'] ?? json['proCount']) as int? ?? 0;
     final ultra = (json['ultra_count'] ?? json['ultraCount']) as int? ?? 0;
 
-    final rawTierCounts = (json['tier_counts'] ?? json['tierCounts']) as Map<String, dynamic>? ?? {};
-    final tierCounts = rawTierCounts.map((k, v) => MapEntry(k.toString().toLowerCase(), (v as num).toInt()));
+    final rawTierCounts =
+        (json['tier_counts'] ?? json['tierCounts']) as Map<String, dynamic>? ??
+        {};
+    final tierCounts = rawTierCounts.map(
+      (k, v) => MapEntry(k.toString().toLowerCase(), (v as num).toInt()),
+    );
 
-    final rawTierNames = (json['tier_names'] ?? json['tierNames']) as Map<String, dynamic>? ?? {};
-    final tierNames = rawTierNames.map((k, v) => MapEntry(k.toString().toLowerCase(), v.toString()));
+    final rawTierNames =
+        (json['tier_names'] ?? json['tierNames']) as Map<String, dynamic>? ??
+        {};
+    final tierNames = rawTierNames.map(
+      (k, v) => MapEntry(k.toString().toLowerCase(), v.toString()),
+    );
 
     // Fallback if tier_counts wasn't sent
     if (tierCounts.isEmpty) {
@@ -372,7 +409,9 @@ class AdminSettingsState {
       isSaving: isSaving ?? this.isSaving,
       error: error,
       successMessage: successMessage,
-      selectedSetting: clearSelected ? null : (selectedSetting ?? this.selectedSetting),
+      selectedSetting: clearSelected
+          ? null
+          : (selectedSetting ?? this.selectedSetting),
       searchQuery: searchQuery ?? this.searchQuery,
     );
   }
@@ -401,7 +440,7 @@ class AdminSettingsNotifier extends Notifier<AdminSettingsState> {
     try {
       final service = ref.read(adminServiceProvider);
       final items = await service.getAllSettings();
-      
+
       SystemSettingModel? nextSelected;
       if (state.selectedSetting != null) {
         nextSelected = items.firstWhere(
@@ -437,7 +476,11 @@ class AdminSettingsNotifier extends Notifier<AdminSettingsState> {
     state = state.copyWith(searchQuery: query);
   }
 
-  Future<bool> updateSetting(String code, String value, int? orderNumber) async {
+  Future<bool> updateSetting(
+    String code,
+    String value,
+    int? orderNumber,
+  ) async {
     state = state.copyWith(isSaving: true, error: null, successMessage: null);
     try {
       final service = ref.read(adminServiceProvider);
@@ -462,7 +505,9 @@ class AdminSettingsNotifier extends Notifier<AdminSettingsState> {
           upper.contains('PRICE') ||
           upper.contains('MONTHLY') ||
           upper.contains('ANNUALLY') ||
-          upper.contains('YEARLY') || upper.contains('PROMO') || upper.contains('COUPON')) {
+          upper.contains('YEARLY') ||
+          upper.contains('PROMO') ||
+          upper.contains('COUPON')) {
         ref.invalidate(pricingCatalogProvider);
       }
       return true;
@@ -478,8 +523,8 @@ class AdminSettingsNotifier extends Notifier<AdminSettingsState> {
 
 final adminSettingsProvider =
     NotifierProvider<AdminSettingsNotifier, AdminSettingsState>(() {
-  return AdminSettingsNotifier();
-});
+      return AdminSettingsNotifier();
+    });
 
 // ─── Dynamic Subscription Tiers State & Notifier ────────────────────
 
@@ -537,14 +582,17 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final service = ref.read(adminServiceProvider);
-      final tiers = await service.getSubscriptionTiers(includeRetired: includeRetired);
+      final tiers = await service.getSubscriptionTiers(
+        includeRetired: includeRetired,
+      );
       state = state.copyWith(
         tiers: tiers,
         isLoading: false,
         selectedTier: state.selectedTier != null
             ? tiers.firstWhere(
                 (t) => t.id == state.selectedTier!.id,
-                orElse: () => tiers.isNotEmpty ? tiers.first : state.selectedTier!,
+                orElse: () =>
+                    tiers.isNotEmpty ? tiers.first : state.selectedTier!,
               )
             : (tiers.isNotEmpty ? tiers.first : null),
       );
@@ -566,7 +614,8 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
         tiers: updatedList,
         selectedTier: newTier,
         isSaving: false,
-        successMessage: "Subscription tier '${newTier.name}' created successfully!",
+        successMessage:
+            "Subscription tier '${newTier.name}' created successfully!",
       );
       ref.invalidate(pricingCatalogProvider);
       return true;
@@ -584,12 +633,15 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
     try {
       final service = ref.read(adminServiceProvider);
       final updated = await service.updateSubscriptionTierDetails(tierId, data);
-      final updatedList = state.tiers.map((t) => t.id == tierId ? updated : t).toList();
+      final updatedList = state.tiers
+          .map((t) => t.id == tierId ? updated : t)
+          .toList();
       state = state.copyWith(
         tiers: updatedList,
         selectedTier: updated,
         isSaving: false,
-        successMessage: "Subscription tier '${updated.name}' updated successfully!",
+        successMessage:
+            "Subscription tier '${updated.name}' updated successfully!",
       );
       ref.invalidate(pricingCatalogProvider);
       return true;
@@ -628,6 +680,5 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
 
 final adminTiersProvider =
     NotifierProvider<AdminTiersNotifier, AdminTiersState>(() {
-  return AdminTiersNotifier();
-});
-
+      return AdminTiersNotifier();
+    });

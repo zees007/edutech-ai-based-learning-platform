@@ -1,13 +1,16 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/constants/responsive.dart';
 import '../../../../core/providers/dashboard_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../data/models/admin/user_response.dart';
 import '../../../../data/models/dashboard/dashboard_response.dart';
+import '../../../widgets/app_gradient_spinner.dart';
 import '../../../widgets/date_range_filter_dropdown.dart';
+import '../../../widgets/gradient_button.dart';
 import '../../dashboard/widgets/daily_activity_heatmap_card.dart';
 import '../../dashboard/widgets/dashboard_kpi_cards.dart';
 import '../../dashboard/widgets/learner_standing_hud.dart';
@@ -91,7 +94,8 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDarkMode;
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
     final user = widget.user;
     final tier = user.subscription?.tier ?? 'free';
     final params = _buildParams();
@@ -101,53 +105,46 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     return Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
-            width: 1140,
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.92,
-            ),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceDeep : Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: isDark
-                    ? context.appColors.border
-                    : const Color(0xFFE2E8F0),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.12),
-                  blurRadius: 32,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 20,
+        vertical: isMobile ? 16 : 24,
+      ),
+      child: Container(
+        width: isMobile ? double.maxFinite : 1140,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.92,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(isMobile ? 18 : 24),
+          border: Border.all(
+            color: colors.border,
+            width: 1.2,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(isMobile ? 17 : 23),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // ─── DIALOG HEADER ──────────────────────────────────────────
-                _buildHeader(context, isDark, user, tier, standingAsync),
+                _buildHeader(context, user, tier, standingAsync),
 
-                const Divider(height: 1, color: Color(0x1FFFFFFF)),
+                Divider(height: 1, color: colors.border),
 
                 // ─── DIALOG BODY ────────────────────────────────────────────
                 Expanded(
                   child: dashboardAsync.when(
                     data: (data) => _buildDashboardContent(
                       context,
-                      isDark,
                       data,
                       standingAsync,
                     ),
-                    loading: () => _buildLoadingSkeleton(context, isDark),
+                    loading: () => _buildLoadingSkeleton(),
                     error: (err, _) =>
-                        _buildErrorView(context, isDark, err.toString()),
+                        _buildErrorView(context, err.toString()),
                   ),
                 ),
               ],
@@ -160,11 +157,12 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
 
   Widget _buildHeader(
     BuildContext context,
-    bool isDark,
     AdminUserResponse user,
     String tier,
     AsyncValue<LearnerStanding> standingAsync,
   ) {
+    final colors = context.appColors;
+
     final refreshButton = IconButton(
       tooltip: 'Refresh Analytics',
       padding: EdgeInsets.zero,
@@ -173,9 +171,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       icon: Icon(
         Icons.refresh_rounded,
         size: 20,
-        color: isDark
-            ? context.appColors.textSecondary
-            : const Color(0xFF64748B),
+        color: colors.textSecondary,
       ),
       onPressed: () {
         final params = _buildParams();
@@ -191,9 +187,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       icon: Icon(
         Icons.close_rounded,
         size: 20,
-        color: isDark
-            ? context.appColors.textSecondary
-            : const Color(0xFF64748B),
+        color: colors.textSecondary,
       ),
       onPressed: () => Navigator.of(context).pop(),
     );
@@ -213,9 +207,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 style: AppTextStyles.h4.copyWith(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: isDark
-                      ? context.appColors.textPrimary
-                      : const Color(0xFF0F172A),
+                  color: colors.textPrimary,
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -231,9 +223,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                       ? '${user.email} • ${user.country}'
                       : user.email,
                   style: AppTextStyles.caption.copyWith(
-                    color: isDark
-                        ? context.appColors.textSecondary
-                        : const Color(0xFF64748B),
+                    color: colors.textSecondary,
                     fontSize: 12,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -249,15 +239,11 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: colors.primaryGradient,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withValues(alpha: 0.3),
+            color: AppColors.primary.withValues(alpha: 0.28),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -267,7 +253,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
         child: Text(
           '${user.firstName.isNotEmpty ? user.firstName[0] : ""}${user.lastName.isNotEmpty ? user.lastName[0] : ""}'
               .toUpperCase(),
-          style: const TextStyle(
+          style: AppTextStyles.subtitle2.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w800,
             fontSize: 16,
@@ -278,7 +264,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 700;
+        final isWide = constraints.maxWidth >= Responsive.mobileBreakpoint;
 
         return Container(
           padding: EdgeInsets.symmetric(
@@ -286,9 +272,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
             vertical: isWide ? 16 : 14,
           ),
           decoration: BoxDecoration(
-            color: isDark
-                ? context.appColors.cardBackground.withValues(alpha: 0.7)
-                : const Color(0xFFF8FAFC),
+            color: colors.topBarBackground,
           ),
           child: isWide
               ? Row(
@@ -342,12 +326,16 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
 
   Widget _buildDashboardContent(
     BuildContext context,
-    bool isDark,
     dynamic data,
     AsyncValue<LearnerStanding> standingAsync,
   ) {
+    final isMobile = Responsive.isMobile(context);
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 14 : 24,
+        vertical: isMobile ? 16 : 20,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -377,7 +365,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
           // 5. Learning Mode Distribution & Milestone Trophies
           LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 700;
+              final isWide = constraints.maxWidth >= Responsive.mobileBreakpoint;
               if (isWide) {
                 return IntrinsicHeight(
                   child: Row(
@@ -387,7 +375,8 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                         flex: 4,
                         child: LearningModeDistributionCard(
                           modeDistribution: data.modeDistribution,
-                          isCompact: constraints.maxWidth < 1100,
+                          isCompact:
+                              constraints.maxWidth < Responsive.tabletBreakpoint,
                           stretchHeight: true,
                         ),
                       ),
@@ -396,7 +385,10 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                         flex: 8,
                         child: MilestoneAchievementsCard(
                           achievements: data.achievements,
-                          crossAxisCount: constraints.maxWidth >= 900 ? 3 : 2,
+                          crossAxisCount:
+                              constraints.maxWidth >= Responsive.tabletBreakpoint
+                              ? 3
+                              : 2,
                         ),
                       ),
                     ],
@@ -420,7 +412,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
           // 6. Daily Activity Log & Weak Concepts (Exact Same Height on Wide)
           LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 700;
+              final isWide = constraints.maxWidth >= Responsive.mobileBreakpoint;
               if (isWide) {
                 return IntrinsicHeight(
                   child: Row(
@@ -468,41 +460,32 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     );
   }
 
-  Widget _buildLoadingSkeleton(BuildContext context, bool isDark) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircularProgressIndicator(strokeWidth: 3, color: AppColors.purple),
-          const SizedBox(height: 16),
-          Text(
-            'Loading learner analytics...',
-            style: AppTextStyles.body2.copyWith(
-              color: isDark
-                  ? context.appColors.textSecondary
-                  : const Color(0xFF64748B),
-            ),
-          ),
-        ],
+  Widget _buildLoadingSkeleton() {
+    return const Center(
+      child: AppGradientSpinner(
+        label: 'Loading learner analytics...',
       ),
     );
   }
 
-  Widget _buildErrorView(BuildContext context, bool isDark, String errorMsg) {
+  Widget _buildErrorView(BuildContext context, String errorMsg) {
+    final colors = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline_rounded, size: 44, color: AppColors.rose),
+            Icon(
+              Icons.error_outline_rounded,
+              size: 44,
+              color: AppColors.adaptiveRoseLight,
+            ),
             const SizedBox(height: 12),
             Text(
               'Failed to Load Learner Analytics',
               style: AppTextStyles.h4.copyWith(
-                color: isDark
-                    ? context.appColors.textPrimary
-                    : const Color(0xFF0F172A),
+                color: colors.textPrimary,
               ),
             ),
             const SizedBox(height: 6),
@@ -510,19 +493,16 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
               errorMsg,
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(
-                color: isDark
-                    ? context.appColors.textSecondary
-                    : const Color(0xFF64748B),
+                color: colors.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.purple,
-                foregroundColor: Colors.white,
-              ),
+            GradientButton(
+              height: 40,
+              borderRadius: BorderRadius.circular(12),
+              icon: Icons.refresh_rounded,
+              iconFirst: true,
+              text: 'Try Again',
               onPressed: () {
                 final params = _buildParams();
                 ref.invalidate(userDashboardFutureProvider(params));
