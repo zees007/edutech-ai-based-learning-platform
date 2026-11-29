@@ -230,11 +230,11 @@ void main() {
       final refreshRect = tester.getRect(find.byIcon(Icons.refresh_rounded));
       final closeRect = tester.getRect(find.byIcon(Icons.close_rounded));
 
-      // All three header controls sit on the same horizontal row with matching vertical center
+      // Date filter and refresh sit on the same horizontal row; close sits at top-right aligned with refresh
       expect((dropdownRect.center.dy - refreshRect.center.dy).abs(), lessThan(1.0));
-      expect((dropdownRect.center.dy - closeRect.center.dy).abs(), lessThan(1.0));
       expect(dropdownRect.right, lessThan(refreshRect.left));
-      expect(refreshRect.right, lessThan(closeRect.left));
+      expect(closeRect.top, lessThan(dropdownRect.top));
+      expect((closeRect.center.dx - refreshRect.center.dx).abs(), lessThan(1.0));
     },
   );
 }

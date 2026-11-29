@@ -399,7 +399,15 @@ class _QuizTrendCardState extends State<QuizTrendCard> {
     });
   }
 
-  Widget _buildViewModeToggle(BuildContext context, bool isDark) {
+  Widget _buildViewModeToggle(
+    BuildContext context,
+    bool isDark, {
+    bool? isWeekly,
+    ValueChanged<bool>? onChanged,
+  }) {
+    final activeWeekly = isWeekly ?? _showWeeklyTrend;
+    final handleToggle = onChanged ?? _setWeeklyTrend;
+
     return Container(
       decoration: BoxDecoration(
         color: isDark
@@ -411,15 +419,15 @@ class _QuizTrendCardState extends State<QuizTrendCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildToggleOption(
-            label: 'All Dots',
-            isSelected: !_showWeeklyTrend,
-            onTap: () => _setWeeklyTrend(false),
+            label: 'Per Quiz',
+            isSelected: !activeWeekly,
+            onTap: () => handleToggle(false),
             isDark: isDark,
           ),
           _buildToggleOption(
             label: 'Weekly',
-            isSelected: _showWeeklyTrend,
-            onTap: () => _setWeeklyTrend(true),
+            isSelected: activeWeekly,
+            onTap: () => handleToggle(true),
             isDark: isDark,
           ),
         ],
@@ -1027,32 +1035,12 @@ class _QuizTrendCardState extends State<QuizTrendCard> {
                         ),
                         if (rawTrend.length >= 3) ...[
                           const SizedBox(width: 8),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.06)
-                                  : Colors.black.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildToggleOption(
-                                  label: 'All Dots',
-                                  isSelected: !modalWeekly,
-                                  onTap: () =>
-                                      setModalState(() => modalWeekly = false),
-                                  isDark: isDark,
-                                ),
-                                _buildToggleOption(
-                                  label: 'Weekly',
-                                  isSelected: modalWeekly,
-                                  onTap: () =>
-                                      setModalState(() => modalWeekly = true),
-                                  isDark: isDark,
-                                ),
-                              ],
-                            ),
+                          _buildViewModeToggle(
+                            dialogContext,
+                            isDark,
+                            isWeekly: modalWeekly,
+                            onChanged: (val) =>
+                                setModalState(() => modalWeekly = val),
                           ),
                         ],
                         const SizedBox(width: 6),

@@ -310,11 +310,13 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         avatar,
                         const SizedBox(width: 12),
                         userIdentity,
+                        const SizedBox(width: 8),
+                        closeButton,
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -329,8 +331,6 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                         ),
                         const SizedBox(width: 8),
                         refreshButton,
-                        const SizedBox(width: 4),
-                        closeButton,
                       ],
                     ),
                   ],
