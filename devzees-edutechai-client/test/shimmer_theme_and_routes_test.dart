@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:devzees_edutechai_client/core/providers/auth_provider.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/app_theme.dart';
 import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/admin_loading_skeleton.dart';
 import 'package:devzees_edutechai_client/presentation/pages/auth/auth_page.dart';
@@ -10,6 +11,7 @@ import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/wor
 import 'package:devzees_edutechai_client/presentation/pages/subscription/subscription_page.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_app_shell.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_loading.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/theme_toggle_button.dart';
 
 class _MockAuthNotifier extends AuthNotifier {
   final AuthState initialState;
@@ -133,6 +135,12 @@ void main() {
 
         expect(find.byKey(const ValueKey('auth_form_body')), findsOneWidget);
         expect(find.byKey(const ValueKey('auth_refresh_skeleton_desktop')), findsNothing);
+        expect(find.byType(ThemeToggleButton), findsNothing);
+        final authScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(
+          authScaffold.backgroundColor,
+          AppColors.darkPalette.scaffoldBackground,
+        );
         expect(tester.takeException(), isNull);
       },
     );

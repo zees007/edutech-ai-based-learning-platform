@@ -39,7 +39,7 @@ class GlassLoaderOverlay extends StatelessWidget {
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                 child: Container(
-                  color: AppColors.surfaceDark.withValues(alpha: 0.6),
+                  color: context.appColors.surface.withValues(alpha: 0.6),
                   child: Center(
                     child: _buildGlassLoaderBox(context),
                   ),
