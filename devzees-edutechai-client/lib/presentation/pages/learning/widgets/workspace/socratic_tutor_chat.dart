@@ -1047,15 +1047,17 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
               children: [
                 Text('💡', style: GoogleFonts.inter(fontSize: 13)),
                 const SizedBox(width: 6),
-                Text(
-                  'Suggested follow up questions',
-                  style: GoogleFonts.inter(
-                    color: context.isDarkMode
-                        ? context.appColors.textSecondary
-                        : const Color(0xFF64748B),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
+                Expanded(
+                  child: Text(
+                    'Suggested follow up questions',
+                    style: GoogleFonts.inter(
+                      color: context.isDarkMode
+                          ? context.appColors.textSecondary
+                          : const Color(0xFF64748B),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ],
