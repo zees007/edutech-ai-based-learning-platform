@@ -518,8 +518,13 @@ class ShimmerAppShell extends StatelessWidget {
 /// `LearningMainContent` while loading a session from the dashboard or sidebar.
 class LearningWorkspaceSkeleton extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
+  final bool showCommandHubHeader;
 
-  const LearningWorkspaceSkeleton({super.key, this.padding});
+  const LearningWorkspaceSkeleton({
+    super.key,
+    this.padding,
+    this.showCommandHubHeader = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -529,10 +534,13 @@ class LearningWorkspaceSkeleton extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 520;
-        final isStacked = constraints.maxWidth < 700;
+        final isMobileSplit = constraints.maxWidth < 800;
+        final isMobileHeader =
+            MediaQuery.sizeOf(context).width < 650 ||
+            constraints.maxWidth < 650;
         final effectivePadding = padding ?? EdgeInsets.all(isCompact ? 16 : 24);
 
-        return SingleChildScrollView(
+        final bodyContent = SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           padding: effectivePadding,
           child: Column(
@@ -555,9 +563,37 @@ class LearningWorkspaceSkeleton extends StatelessWidget {
               else
                 const _StepperSkeletonCard(),
               SizedBox(height: isCompact ? 16 : 20),
-              if (isStacked)
-                const _ActiveLessonCardSkeleton()
-              else
+              if (isMobileSplit) ...[
+                // Mirrors MobileTabbedWorkspace 4-tab bar (Tutor, Videos, Papers, Quiz)
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: ShimmerLoading(
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < 4; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          const Expanded(
+                            child: ShimmerBox(
+                              width: double.infinity,
+                              height: 30,
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const _ActiveLessonCardSkeleton(),
+              ] else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -580,12 +616,12 @@ class LearningWorkspaceSkeleton extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
                                 children: const [
                                   ShimmerBox(width: 84, height: 28),
-                                  SizedBox(width: 8),
                                   ShimmerBox(width: 84, height: 28),
-                                  SizedBox(width: 8),
                                   ShimmerBox(width: 72, height: 28),
                                 ],
                               ),
@@ -619,7 +655,110 @@ class LearningWorkspaceSkeleton extends StatelessWidget {
             ],
           ),
         );
+
+        if (!showCommandHubHeader || isMobileHeader) {
+          return bodyContent;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CommandHubHeaderSkeleton(maxWidth: constraints.maxWidth),
+            Expanded(child: bodyContent),
+          ],
+        );
       },
+    );
+  }
+}
+
+/// Mirrors `UnifiedLearningCommandHub` Tier 1 (Mode/Level pills + HUD pills + Goal row).
+class _CommandHubHeaderSkeleton extends StatelessWidget {
+  final double maxWidth;
+
+  const _CommandHubHeaderSkeleton({required this.maxWidth});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final showExtendedHud = maxWidth >= 900;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.topBarBackground,
+        border: Border(bottom: BorderSide(color: colors.border, width: 1.0)),
+      ),
+      child: ShimmerLoading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const ShimmerBox(
+                  width: 96,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 8),
+                const ShimmerBox(
+                  width: 112,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const Spacer(),
+                if (showExtendedHud) ...[
+                  const ShimmerBox(
+                    width: 76,
+                    height: 28,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  const SizedBox(width: 8),
+                  const ShimmerBox(
+                    width: 76,
+                    height: 28,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                const ShimmerBox(
+                  width: 84,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 8),
+                const ShimmerBox(
+                  width: 84,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 10),
+                const ShimmerBox(width: 30, height: 30, shape: BoxShape.circle),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: const [
+                ShimmerBox(
+                  width: 76,
+                  height: 16,
+                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.65,
+                    child: ShimmerBox(width: double.infinity, height: 14),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

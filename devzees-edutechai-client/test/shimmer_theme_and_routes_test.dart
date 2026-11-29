@@ -258,7 +258,11 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        for (final size in [const Size(1280, 800), const Size(375, 812)]) {
+        for (final size in [
+          const Size(1280, 800),
+          const Size(820, 800),
+          const Size(375, 812),
+        ]) {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1.0;
 
@@ -267,7 +271,7 @@ void main() {
               _themedApp(
                 themeMode: themeMode,
                 home: const Scaffold(
-                  body: LearningWorkspaceSkeleton(),
+                  body: LearningWorkspaceSkeleton(showCommandHubHeader: true),
                 ),
               ),
             );
