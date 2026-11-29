@@ -29,9 +29,10 @@ class LearnerStandingNotifier extends AsyncNotifier<LearnerStanding> {
   }
 }
 
-final learnerStandingProvider = AsyncNotifierProvider<LearnerStandingNotifier, LearnerStanding>(() {
-  return LearnerStandingNotifier();
-});
+final learnerStandingProvider =
+    AsyncNotifierProvider<LearnerStandingNotifier, LearnerStanding>(() {
+      return LearnerStandingNotifier();
+    });
 
 // ── 2. Performance Filter & Analytics Providers ───────────────────────
 class PerformanceFilterState {
@@ -75,20 +76,29 @@ class PerformanceFilterNotifier extends Notifier<PerformanceFilterState> {
   }
 
   void setRangeKey(String rangeKey) {
-    state = state.copyWith(rangeKey: rangeKey, clearCustomDates: rangeKey != 'custom');
+    state = state.copyWith(
+      rangeKey: rangeKey,
+      clearCustomDates: rangeKey != 'custom',
+    );
   }
 
   void setCustomRange(DateTime start, DateTime end) {
-    state = PerformanceFilterState(rangeKey: 'custom', customStart: start, customEnd: end);
+    state = PerformanceFilterState(
+      rangeKey: 'custom',
+      customStart: start,
+      customEnd: end,
+    );
   }
 }
 
 final performanceFilterProvider =
     NotifierProvider<PerformanceFilterNotifier, PerformanceFilterState>(() {
-  return PerformanceFilterNotifier();
-});
+      return PerformanceFilterNotifier();
+    });
 
-final performanceAnalyticsProvider = FutureProvider<PeriodPerformance>((ref) async {
+final performanceAnalyticsProvider = FutureProvider<PeriodPerformance>((
+  ref,
+) async {
   // Re-fetch when user identity changes
   ref.watch(currentUserIdProvider);
   final filter = ref.watch(performanceFilterProvider);
@@ -145,14 +155,11 @@ class DashboardNotifier extends Notifier<DashboardState> {
   DashboardState build() {
     _service = ref.watch(dashboardServiceProvider);
     // Reset cached dashboard data when the active user changes or logs out
-    ref.listen<String?>(
-      currentUserIdProvider,
-      (prev, next) {
-        if (prev != next) {
-          state = const DashboardState(isLoading: true);
-        }
-      },
-    );
+    ref.listen<String?>(currentUserIdProvider, (prev, next) {
+      if (prev != next) {
+        state = const DashboardState(isLoading: true);
+      }
+    });
     return const DashboardState(isLoading: true);
   }
 
@@ -186,16 +193,13 @@ class DashboardNotifier extends Notifier<DashboardState> {
   }
 
   Future<void> setTimeRange(String newRange) async {
-    if (state.timeRange == newRange && newRange != 'custom' && !state.isLoading) return;
+    if (state.timeRange == newRange && newRange != 'custom' && !state.isLoading)
+      return;
     await loadDashboard(timeRange: newRange);
   }
 
   Future<void> setCustomDateRange(DateTime start, DateTime end) async {
-    await loadDashboard(
-      timeRange: 'custom',
-      startDate: start,
-      endDate: end,
-    );
+    await loadDashboard(timeRange: 'custom', startDate: start, endDate: end);
   }
 
   Future<void> refresh() async {
@@ -207,18 +211,24 @@ class DashboardNotifier extends Notifier<DashboardState> {
   }
 }
 
-final dashboardProvider = NotifierProvider<DashboardNotifier, DashboardState>(() {
-  return DashboardNotifier();
-});
+final dashboardProvider = NotifierProvider<DashboardNotifier, DashboardState>(
+  () {
+    return DashboardNotifier();
+  },
+);
 
 // ── 4. Admin User Dashboard Provider (For inspecting any user) ────────
 class UserDashboardParams {
   final String userId;
   final String timeRange;
+  final DateTime? startDate;
+  final DateTime? endDate;
 
   const UserDashboardParams({
     required this.userId,
     this.timeRange = '30d',
+    this.startDate,
+    this.endDate,
   });
 
   @override
@@ -227,20 +237,30 @@ class UserDashboardParams {
       other is UserDashboardParams &&
           runtimeType == other.runtimeType &&
           userId == other.userId &&
-          timeRange == other.timeRange;
+          timeRange == other.timeRange &&
+          startDate == other.startDate &&
+          endDate == other.endDate;
 
   @override
-  int get hashCode => userId.hashCode ^ timeRange.hashCode;
+  int get hashCode => Object.hash(userId, timeRange, startDate, endDate);
 }
 
 final userDashboardFutureProvider =
-    FutureProvider.family<DashboardResponse, UserDashboardParams>((ref, params) async {
-  final service = ref.watch(dashboardServiceProvider);
-  return service.fetchDashboard(userId: params.userId, timeRange: params.timeRange);
-});
+    FutureProvider.family<DashboardResponse, UserDashboardParams>((
+      ref,
+      params,
+    ) async {
+      final service = ref.watch(dashboardServiceProvider);
+      return service.fetchDashboard(
+        userId: params.userId,
+        timeRange: params.timeRange,
+        startDate: params.startDate,
+        endDate: params.endDate,
+      );
+    });
 
 final userStandingFutureProvider =
     FutureProvider.family<LearnerStanding, String>((ref, userId) async {
-  final service = ref.watch(dashboardServiceProvider);
-  return service.fetchStanding(userId: userId);
-});
+      final service = ref.watch(dashboardServiceProvider);
+      return service.fetchStanding(userId: userId);
+    });

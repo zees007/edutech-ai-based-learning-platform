@@ -34,11 +34,14 @@ class UserAnalyticsDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<UserAnalyticsDialog> createState() => _UserAnalyticsDialogState();
+  ConsumerState<UserAnalyticsDialog> createState() =>
+      _UserAnalyticsDialogState();
 }
 
 class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
   String _selectedTimeRange = '30d';
+  DateTime? _customStartDate;
+  DateTime? _customEndDate;
 
   final List<Map<String, String>> _timeRanges = const [
     {'key': '7d', 'label': '7 Days'},
@@ -46,14 +49,100 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     {'key': '90d', 'label': '90 Days'},
     {'key': '1y', 'label': '1 Year'},
     {'key': 'all', 'label': 'All Time'},
+    {'key': 'custom', 'label': 'Custom'},
   ];
+
+  UserDashboardParams _buildParams() {
+    return UserDashboardParams(
+      userId: widget.user.id,
+      timeRange: _selectedTimeRange,
+      startDate: _selectedTimeRange == 'custom' ? _customStartDate : null,
+      endDate: _selectedTimeRange == 'custom' ? _customEndDate : null,
+    );
+  }
+
+  String _formatShortDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}';
+  }
+
+  Future<void> _selectCustomDateRange() async {
+    final now = DateTime.now();
+    final twoYearsAgo = now.subtract(const Duration(days: 730));
+
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: twoYearsAgo,
+      lastDate: now,
+      initialDateRange: DateTimeRange(
+        start: _customStartDate ?? now.subtract(const Duration(days: 30)),
+        end: _customEndDate ?? now,
+      ),
+      helpText: 'Select Learner Analytics Range (Max 2 Years)',
+      builder: (context, child) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: isDark
+                ? const ColorScheme.dark(
+                    primary: AppColors.purple,
+                    onPrimary: Colors.white,
+                    surface: Color(0xFF1E293B),
+                    onSurface: Colors.white,
+                  )
+                : const ColorScheme.light(
+                    primary: AppColors.purple,
+                    onPrimary: Colors.white,
+                    surface: Colors.white,
+                    onSurface: Color(0xFF0F172A),
+                  ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+
+    if (picked == null || !mounted) return;
+
+    final daysDiff = picked.end.difference(picked.start).inDays;
+    if (daysDiff > 730) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Date range cannot exceed 2 years (730 days). Please select a narrower period.',
+          ),
+          backgroundColor: Color(0xFFEF4444),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _selectedTimeRange = 'custom';
+      _customStartDate = picked.start;
+      _customEndDate = picked.end;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
     final user = widget.user;
     final tier = user.subscription?.tier ?? 'free';
-    final params = UserDashboardParams(userId: user.id, timeRange: _selectedTimeRange);
+    final params = _buildParams();
     final dashboardAsync = ref.watch(userDashboardFutureProvider(params));
     final standingAsync = ref.watch(userStandingFutureProvider(user.id));
 
@@ -74,7 +163,9 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
               color: isDark ? AppColors.surfaceDeep : Colors.white,
               borderRadius: BorderRadius.circular(24),
               border: Border.all(
-                color: isDark ? context.appColors.border : const Color(0xFFE2E8F0),
+                color: isDark
+                    ? context.appColors.border
+                    : const Color(0xFFE2E8F0),
                 width: 1.2,
               ),
               boxShadow: [
@@ -96,9 +187,15 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 // ─── DIALOG BODY ────────────────────────────────────────────
                 Expanded(
                   child: dashboardAsync.when(
-                    data: (data) => _buildDashboardContent(context, isDark, data, standingAsync),
+                    data: (data) => _buildDashboardContent(
+                      context,
+                      isDark,
+                      data,
+                      standingAsync,
+                    ),
                     loading: () => _buildLoadingSkeleton(context, isDark),
-                    error: (err, _) => _buildErrorView(context, isDark, err.toString()),
+                    error: (err, _) =>
+                        _buildErrorView(context, isDark, err.toString()),
                   ),
                 ),
               ],
@@ -116,6 +213,143 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     String tier,
     AsyncValue<LearnerStanding> standingAsync,
   ) {
+    final timeRangeSegment = _buildTimeRangeSegment(isDark);
+    final refreshButton = IconButton(
+      tooltip: 'Refresh Analytics',
+      icon: Icon(
+        Icons.refresh_rounded,
+        size: 20,
+        color: isDark
+            ? context.appColors.textSecondary
+            : const Color(0xFF64748B),
+      ),
+      onPressed: () {
+        final params = _buildParams();
+        ref.invalidate(userDashboardFutureProvider(params));
+        ref.invalidate(userStandingFutureProvider(user.id));
+      },
+    );
+    final closeButton = IconButton(
+      tooltip: 'Close',
+      icon: Icon(
+        Icons.close_rounded,
+        size: 22,
+        color: isDark
+            ? context.appColors.textSecondary
+            : const Color(0xFF64748B),
+      ),
+      onPressed: () => Navigator.of(context).pop(),
+    );
+
+    final userIdentity = Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  '${user.firstName} ${user.lastName}',
+                  style: AppTextStyles.h4.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: isDark
+                        ? context.appColors.textPrimary
+                        : const Color(0xFF0F172A),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TierBadge(tier: tier),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.purple.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.purple.withValues(alpha: 0.3),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.admin_panel_settings_rounded,
+                      size: 12,
+                      color: AppColors.purple,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Admin Inspection',
+                      style: TextStyle(
+                        color: AppColors.purple,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  user.country != null && user.country!.isNotEmpty
+                      ? '${user.email} • ${user.country}'
+                      : user.email,
+                  style: AppTextStyles.caption.copyWith(
+                    color: isDark
+                        ? context.appColors.textSecondary
+                        : const Color(0xFF64748B),
+                    fontSize: 12,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final avatar = Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6366F1).withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Text(
+          '${user.firstName.isNotEmpty ? user.firstName[0] : ""}${user.lastName.isNotEmpty ? user.lastName[0] : ""}'
+              .toUpperCase(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+          ),
+        ),
+      ),
+    );
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
@@ -123,196 +357,131 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
             ? context.appColors.cardBackground.withValues(alpha: 0.7)
             : const Color(0xFFF8FAFC),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // User Initials Avatar
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF6366F1).withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                '${user.firstName.isNotEmpty ? user.firstName[0] : ""}${user.lastName.isNotEmpty ? user.lastName[0] : ""}'.toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-
-          // User Name, Email, Tier
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 900;
+          if (isWide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '${user.firstName} ${user.lastName}',
-                        style: AppTextStyles.h4.copyWith(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: isDark ? context.appColors.textPrimary : const Color(0xFF0F172A),
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TierBadge(tier: tier),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.purple.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppColors.purple.withValues(alpha: 0.3),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.admin_panel_settings_rounded, size: 12, color: AppColors.purple),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Admin Inspection',
-                            style: TextStyle(
-                              color: AppColors.purple,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Text(
-                      user.email,
-                      style: AppTextStyles.caption.copyWith(
-                        color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
-                        fontSize: 12,
-                      ),
-                    ),
-                    if (user.country != null && user.country!.isNotEmpty) ...[
-                      Text(
-                        ' • ${user.country}',
-                        style: AppTextStyles.caption.copyWith(
-                          color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                avatar,
+                const SizedBox(width: 14),
+                userIdentity,
+                const SizedBox(width: 16),
+                timeRangeSegment,
+                const SizedBox(width: 12),
+                refreshButton,
+                const SizedBox(width: 4),
+                closeButton,
               ],
-            ),
-          ),
-          const SizedBox(width: 16),
+            );
+          }
 
-          // Time Range Filter Segment
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: _timeRanges.map((tr) {
-                final isSelected = _selectedTimeRange == tr['key'];
-                return GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedTimeRange = tr['key']!;
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? (isDark ? AppColors.purple : Colors.white)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 4,
-                                offset: const Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      tr['label']!,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                        color: isSelected
-                            ? Colors.white
-                            : (isDark ? context.appColors.textSecondary : const Color(0xFF475569)),
-                      ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  avatar,
+                  const SizedBox(width: 14),
+                  userIdentity,
+                  const SizedBox(width: 8),
+                  refreshButton,
+                  closeButton,
+                ],
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: timeRangeSegment,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTimeRangeSegment(bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.black.withValues(alpha: 0.3)
+            : const Color(0xFFE2E8F0),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: _timeRanges.map((tr) {
+          final key = tr['key']!;
+          final isSelected = _selectedTimeRange == key;
+          final isCustomWithDates =
+              key == 'custom' &&
+              isSelected &&
+              _customStartDate != null &&
+              _customEndDate != null;
+          final label = isCustomWithDates
+              ? '${_formatShortDate(_customStartDate!)} – ${_formatShortDate(_customEndDate!)}'
+              : tr['label']!;
+          final textColor = isSelected
+              ? (isDark ? Colors.white : AppColors.purple)
+              : (isDark
+                    ? context.appColors.textSecondary
+                    : const Color(0xFF475569));
+
+          return GestureDetector(
+            onTap: () {
+              if (key == 'custom') {
+                _selectCustomDateRange();
+              } else {
+                setState(() {
+                  _selectedTimeRange = key;
+                });
+              }
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? (isDark ? AppColors.purple : Colors.white)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(9),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (key == 'custom') ...[
+                    Icon(Icons.date_range_rounded, size: 13, color: textColor),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: textColor,
                     ),
                   ),
-                );
-              }).toList(),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-
-          // Refresh Button
-          IconButton(
-            tooltip: 'Refresh Analytics',
-            icon: Icon(
-              Icons.refresh_rounded,
-              size: 20,
-              color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
-            ),
-            onPressed: () {
-              final params = UserDashboardParams(userId: user.id, timeRange: _selectedTimeRange);
-              ref.invalidate(userDashboardFutureProvider(params));
-              ref.invalidate(userStandingFutureProvider(user.id));
-            },
-          ),
-          const SizedBox(width: 4),
-
-          // Close Button
-          IconButton(
-            tooltip: 'Close',
-            icon: Icon(
-              Icons.close_rounded,
-              size: 22,
-              color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
-            ),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
+          );
+        }).toList(),
       ),
     );
   }
@@ -344,9 +513,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
           const SizedBox(height: 20),
 
           // 4. Full-Width Topic Mastery Breakdown
-          TopicBreakdownCard(
-            topicBreakdown: data.topicBreakdown,
-          ),
+          TopicBreakdownCard(topicBreakdown: data.topicBreakdown),
           const SizedBox(height: 20),
 
           // 5. Learning Mode Distribution & Milestone Trophies
@@ -384,9 +551,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                       modeDistribution: data.modeDistribution,
                     ),
                     const SizedBox(height: 16),
-                    MilestoneAchievementsCard(
-                      achievements: data.achievements,
-                    ),
+                    MilestoneAchievementsCard(achievements: data.achievements),
                   ],
                 );
               }
@@ -417,6 +582,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                           weakConcepts:
                               data.quizMetrics.conceptsNeedingReinforcement,
                           stretchHeight: true,
+                          showReviewButton: false,
                         ),
                       ),
                     ],
@@ -432,6 +598,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                     WeakConceptsCard(
                       weakConcepts:
                           data.quizMetrics.conceptsNeedingReinforcement,
+                      showReviewButton: false,
                     ),
                   ],
                 );
@@ -448,15 +615,14 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(
-            strokeWidth: 3,
-            color: AppColors.purple,
-          ),
+          CircularProgressIndicator(strokeWidth: 3, color: AppColors.purple),
           const SizedBox(height: 16),
           Text(
             'Loading learner analytics...',
             style: AppTextStyles.body2.copyWith(
-              color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
+              color: isDark
+                  ? context.appColors.textSecondary
+                  : const Color(0xFF64748B),
             ),
           ),
         ],
@@ -476,7 +642,9 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
             Text(
               'Failed to Load Learner Analytics',
               style: AppTextStyles.h4.copyWith(
-                color: isDark ? context.appColors.textPrimary : const Color(0xFF0F172A),
+                color: isDark
+                    ? context.appColors.textPrimary
+                    : const Color(0xFF0F172A),
               ),
             ),
             const SizedBox(height: 6),
@@ -484,7 +652,9 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
               errorMsg,
               textAlign: TextAlign.center,
               style: AppTextStyles.caption.copyWith(
-                color: isDark ? context.appColors.textSecondary : const Color(0xFF64748B),
+                color: isDark
+                    ? context.appColors.textSecondary
+                    : const Color(0xFF64748B),
               ),
             ),
             const SizedBox(height: 16),
@@ -496,7 +666,10 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
-                final params = UserDashboardParams(userId: widget.user.id, timeRange: _selectedTimeRange);
+                final params = UserDashboardParams(
+                  userId: widget.user.id,
+                  timeRange: _selectedTimeRange,
+                );
                 ref.invalidate(userDashboardFutureProvider(params));
                 ref.invalidate(userStandingFutureProvider(widget.user.id));
               },
