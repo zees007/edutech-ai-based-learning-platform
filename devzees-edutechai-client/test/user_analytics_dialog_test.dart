@@ -48,7 +48,7 @@ void main() {
         ),
       ],
     ),
-    modeDistribution: const ModeDistribution(
+    modeDistribution: ModeDistribution(
       visual: 2,
       deepDive: 1,
       biteSized: 1,
@@ -122,6 +122,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Default 30d load, Review button hidden in Admin dialog
+      expect(tester.takeException(), isNull);
       expect(capturedParams.last.timeRange, '30d');
       expect(find.text('Concepts to Review'), findsOneWidget);
       expect(find.text('Review'), findsNothing);
@@ -130,6 +131,7 @@ void main() {
       // Tap Custom to open date range picker, then confirm default initialDateRange
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
 
       expect(find.byType(DateRangePickerDialog), findsOneWidget);
       await tester.tap(find.text('Save'));

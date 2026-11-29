@@ -246,24 +246,23 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Flexible(
-                child: Text(
-                  '${user.firstName} ${user.lastName}',
-                  style: AppTextStyles.h4.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: isDark
-                        ? context.appColors.textPrimary
-                        : const Color(0xFF0F172A),
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                '${user.firstName} ${user.lastName}',
+                style: AppTextStyles.h4.copyWith(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: isDark
+                      ? context.appColors.textPrimary
+                      : const Color(0xFF0F172A),
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: 8),
               TierBadge(tier: tier),
-              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
@@ -359,7 +358,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 900;
+          final isWide = constraints.maxWidth >= 960;
           if (isWide) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -368,7 +367,13 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 const SizedBox(width: 14),
                 userIdentity,
                 const SizedBox(width: 16),
-                timeRangeSegment,
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.52),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: timeRangeSegment,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 refreshButton,
                 const SizedBox(width: 4),
