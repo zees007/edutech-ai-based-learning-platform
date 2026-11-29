@@ -55,100 +55,128 @@ class MobileLearningTopBar extends ConsumerWidget
           children: [
             SizedBox(
               height: kToolbarHeight,
-              child: Row(
-                children: [
-                  // 1. Left: Hamburger Menu Icon
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Builder(
-                      builder: (ctx) => IconButton(
-                        icon: Icon(
-                          Icons.menu_rounded,
-                          color: context.appColors.textSecondary,
-                          size: 21,
-                        ),
-                        onPressed: () => Scaffold.of(ctx).openDrawer(),
-                        tooltip: 'Open menu',
-                        constraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
-                        ),
-                        padding: const EdgeInsets.all(6),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth <= 0) {
+                    return const SizedBox.shrink();
+                  }
 
-                  // 2. Center / Left Content:
-                  // On Dashboard: Show Web-matching Accent Icon Box + "Growth & Mastery Analytics" gradient text
-                  // In Learning Session: Show EduTech AI logo + Centered Learning Capsule
-                  // Otherwise: Show EduTech AI logo + Spacer
-                  if (isDashboard) ...[
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        gradient: AppColors.primaryGradient,
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withValues(alpha: 0.28),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+                  final Widget row = Row(
+                    children: [
+                      // 1. Left: Hamburger Menu Icon
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Builder(
+                          builder: (ctx) => IconButton(
+                            icon: Icon(
+                              Icons.menu_rounded,
+                              color: context.appColors.textSecondary,
+                              size: 21,
+                            ),
+                            onPressed: () => Scaffold.of(ctx).openDrawer(),
+                            tooltip: 'Open menu',
+                            constraints: const BoxConstraints(
+                              minWidth: 36,
+                              minHeight: 36,
+                            ),
+                            padding: const EdgeInsets.all(6),
                           ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.leaderboard_rounded,
-                        color: Colors.white,
-                        size: 15,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: GradientText(
-                        'Growth & Mastery Analytics',
-                        gradient: AppColors.primaryGradient,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.h4.copyWith(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
                         ),
                       ),
-                    ),
-                  ]
-                  else ...[
-                    _buildAppLogo(isCompact: hasSession),
-                    if (hasSession)
-                      Expanded(
-                        child: Center(
-                          child: _buildUnifiedCommandHubCapsule(context),
-                        ),
-                      )
-                    else
-                      const Spacer(),
-                  ],
+                      const SizedBox(width: 4),
 
-                  // 3. Right Actions:
-                  // On Dashboard: Date Filter Icon + Refresh Icon + Theme Toggle
-                  // Otherwise: Theme Toggle Button
-                  if (isDashboard) ...[
-                    _buildDateFilterIcon(context, ref, isDark),
-                    _buildRefreshIcon(context, ref, isDark),
-                    const SizedBox(width: 2),
-                    const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: ThemeToggleButton(size: 30),
-                    ),
-                  ] else
-                    const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: ThemeToggleButton(size: 30),
-                    ),
-                ],
+                      // 2. Center / Left Content:
+                      // On Dashboard: Show Web-matching Accent Icon Box + "Growth & Mastery Analytics" gradient text
+                      // In Learning Session: Show EduTech AI logo + Centered Learning Capsule
+                      // Otherwise: Show EduTech AI logo + Spacer
+                      if (isDashboard) ...[
+                        Container(
+                          width: 28,
+                          height: 28,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.primaryGradient,
+                            borderRadius: BorderRadius.circular(8),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.28),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.leaderboard_rounded,
+                            color: Colors.white,
+                            size: 15,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: GradientText(
+                            'Growth & Mastery Analytics',
+                            gradient: AppColors.primaryGradient,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.h4.copyWith(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        _buildAppLogo(isCompact: hasSession),
+                        if (hasSession)
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _buildUnifiedCommandHubCapsule(context),
+                              ),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                      ],
+
+                      // 3. Right Actions:
+                      // On Dashboard: Date Filter Icon + Refresh Icon + Theme Toggle
+                      // Otherwise: Theme Toggle Button
+                      if (isDashboard) ...[
+                        _buildDateFilterIcon(context, ref, isDark),
+                        _buildRefreshIcon(context, ref, isDark),
+                        const SizedBox(width: 2),
+                        const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: ThemeToggleButton(size: 30),
+                        ),
+                      ] else
+                        const Padding(
+                          padding: EdgeInsets.only(right: 8),
+                          child: ThemeToggleButton(size: 30),
+                        ),
+                    ],
+                  );
+
+                  final double textScale = MediaQuery.textScalerOf(
+                    context,
+                  ).scale(1.0).clamp(1.0, 2.0);
+                  final double minRowWidth = 140.0 + 120.0 * textScale;
+                  if (constraints.maxWidth < minRowWidth) {
+                    return FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: minRowWidth,
+                        height: kToolbarHeight,
+                        child: row,
+                      ),
+                    );
+                  }
+
+                  return row;
+                },
               ),
             ),
             Container(color: context.appColors.border, height: 1.0),

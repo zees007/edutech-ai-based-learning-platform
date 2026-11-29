@@ -1,5 +1,8 @@
+import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../../core/constants/responsive.dart';
 import '../../../../../data/models/learning/session_response.dart';
 import '../../../../../core/providers/gamification_provider.dart';
 import '../../../../../core/utils/learning_metadata_utils.dart';
@@ -46,8 +49,15 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 650;
-        final isCompactDesktop = constraints.maxWidth < 1320;
+        final bool isMobile = Responsive.isMobile(context);
+        final bool isNarrowHub = constraints.maxWidth < 700;
+        final double horizontalPadding =
+            isMobile ? 12.0 : (isNarrowHub ? 16.0 : 24.0);
+        final bool isCompactDesktop = constraints.maxWidth < 1320;
+        final double textScale =
+            MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+        final bool useSingleRowMetrics =
+            constraints.maxWidth >= 1070.0 * textScale;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -57,8 +67,8 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
             if (!isMobile)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
@@ -77,6 +87,7 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
                   topicPct: topicPct,
                   totalSteps: totalSteps,
                   isCompact: isCompactDesktop,
+                  useSingleRowMetrics: useSingleRowMetrics,
                 ),
               ),
 
@@ -84,9 +95,9 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
             if (session.steps.isNotEmpty)
               Container(
                 padding: EdgeInsets.fromLTRB(
-                  isMobile ? 12 : 24,
+                  horizontalPadding,
                   10,
-                  isMobile ? 12 : 24,
+                  horizontalPadding,
                   12,
                 ),
                 decoration: BoxDecoration(
@@ -118,9 +129,11 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
     );
   }
 
-  // ─── TIER 1: Unified Two-Row Command Bar ────────────────────────────────────
-  // Row 1: Mode & Education Level Pills (Left) & 5 HUD Metrics + Theme Switcher (Right)
-  // Row 2: "YOUR GOAL" with Target Icon + Full-Width Topic Details Text
+  // ─── TIER 1: Unified Command Bar ────────────────────────────────────────────
+  // Wide desktop: Unified Mode & Level Pill (Left) + 5 HUD Metrics + Theme Switcher (Right)
+  // Small desktop / Tablet: Single-row dashboard-style HUD strip (auto-gliding on overflow)
+  //   with pinned Export + Theme Switcher on the right
+  // Bottom row: "YOUR GOAL" with Target Icon + Full-Width Topic Details Text
   Widget _buildTier1Header({
     required SessionResponse session,
     required Map<String, dynamic> levelData,
@@ -128,55 +141,96 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
     required double topicPct,
     required int totalSteps,
     required bool isCompact,
+    required bool useSingleRowMetrics,
   }) {
+    final Widget modeAndLevelPill = _buildModeAndLevelPill(
+      session.learningMode,
+      session.studentLevel,
+    );
+
+    final List<Widget> scrollableStripPills = [
+      modeAndLevelPill,
+      _buildLevelPill(levelData, isCompact: isCompact),
+      _buildXpStreakPill(session.xpEarned, isCompact: isCompact),
+      _buildLevelProgressPill(levelData, lvlPct),
+      _buildTopicProgressPill(session.stepsCompleted, totalSteps, topicPct),
+    ];
+
+    final List<Widget> wideRightPills = [
+      _buildLevelPill(levelData, isCompact: isCompact),
+      _buildXpStreakPill(session.xpEarned, isCompact: isCompact),
+      _buildLevelProgressPill(levelData, lvlPct),
+      _buildTopicProgressPill(session.stepsCompleted, totalSteps, topicPct),
+      _buildExportButton(session, totalSteps),
+    ];
+
+    List<Widget> withGap(List<Widget> items, double gap) {
+      final spaced = <Widget>[];
+      for (int i = 0; i < items.length; i++) {
+        if (i > 0) spaced.add(SizedBox(width: gap));
+        spaced.add(items[i]);
+      }
+      return spaced;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // ─── ROW 1: Mode & Education Level (Left) + All 5 HUD Metrics + Theme Toggle (Right) ──
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Left: Learning Mode & Education Level (same pill size as other 5 HUD pills)
-            _buildModePill(session.learningMode),
-            const SizedBox(width: 8),
-            _buildEducationLevelPill(session.studentLevel),
-            const SizedBox(width: 12),
-            // Right: All 5 Metric Pills (Horizontally scrollable if tight)
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.hardEdge,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildLevelPill(levelData, isCompact: isCompact),
-                      const SizedBox(width: 8),
-                      _buildXpStreakPill(session.xpEarned, isCompact: isCompact),
-                      const SizedBox(width: 8),
-                      _buildLevelProgressPill(levelData, lvlPct),
-                      const SizedBox(width: 8),
-                      _buildTopicProgressPill(session.stepsCompleted, totalSteps, topicPct),
-                      const SizedBox(width: 8),
-                      _buildExportButton(session, totalSteps),
-                    ],
+        if (useSingleRowMetrics)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              modeAndLevelPill,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: withGap(wideRightPills, 8),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            // Dedicated vertical separator & pinned Theme Toggle
-            Container(
-              height: 20,
-              width: 1,
-              color: context.appColors.border,
-            ),
-            const SizedBox(width: 12),
-            const ThemeToggleButton(size: 30),
-          ],
-        ),
+              const SizedBox(width: 12),
+              Container(
+                height: 20,
+                width: 1,
+                color: context.appColors.border,
+              ),
+              const SizedBox(width: 12),
+              const ThemeToggleButton(size: 30),
+            ],
+          )
+        else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: _AutoScrollingHudRow(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: withGap(scrollableStripPills, 8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildExportButton(session, totalSteps),
+              const SizedBox(width: 8),
+              Container(
+                height: 20,
+                width: 1,
+                color: context.appColors.border,
+              ),
+              const SizedBox(width: 8),
+              const ThemeToggleButton(size: 30),
+            ],
+          ),
         const SizedBox(height: 10),
         // ─── ROW 2: "YOUR GOAL" with Icon + Full-Width Topic Details Text ─────
         _buildGoalTopicRow(session),
@@ -195,60 +249,67 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
     );
   }
 
-  // ─── MODE PILL (Full-sized HUD pill matching the other 5 pills) ─────────────
-  Widget _buildModePill(String mode) {
-    final Color textColor = context.isDarkMode ? const Color(0xFFC084FC) : const Color(0xFF7C3AED);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: _buildPillDecoration(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            LearningMetadataUtils.getModeIcon(mode),
-            color: textColor,
-            size: 15,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            LearningMetadataUtils.formatBadgeLabel(mode),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: textColor,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // ─── UNIFIED MODE & EDUCATION LEVEL PILL ────────────────────────────────────
+  Widget _buildModeAndLevelPill(String mode, String level) {
+    final bool isDark = context.isDarkMode;
+    final Color modeColor =
+        isDark ? const Color(0xFFC084FC) : const Color(0xFF7C3AED);
+    final Color levelColor =
+        isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
+    final Color dividerColor =
+        isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
+    final String formattedMode = LearningMetadataUtils.formatBadgeLabel(mode);
+    final String formattedLevel = LearningMetadataUtils.formatBadgeLabel(level);
 
-  // ─── EDUCATION LEVEL PILL (Full-sized HUD pill matching the other 5 pills) ──
-  Widget _buildEducationLevelPill(String level) {
-    final Color textColor = context.isDarkMode ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: _buildPillDecoration(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            LearningMetadataUtils.getLevelIcon(level),
-            color: textColor,
-            size: 15,
-          ),
-          const SizedBox(width: 5),
-          Text(
-            LearningMetadataUtils.formatBadgeLabel(level),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: textColor,
-              letterSpacing: 0.3,
+    return Tooltip(
+      message: '$formattedMode • $formattedLevel',
+      waitDuration: const Duration(milliseconds: 350),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: _buildPillDecoration(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              LearningMetadataUtils.getModeIcon(mode),
+              color: modeColor,
+              size: 14,
             ),
-          ),
-        ],
+            const SizedBox(width: 4),
+            Text(
+              formattedMode,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: modeColor,
+                letterSpacing: 0.25,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              child: Container(
+                width: 1,
+                height: 12,
+                color: dividerColor,
+              ),
+            ),
+            Icon(
+              LearningMetadataUtils.getLevelIcon(level),
+              color: levelColor,
+              size: 14,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              formattedLevel,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: levelColor,
+                letterSpacing: 0.25,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -310,6 +371,7 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
         final textPainter = TextPainter(
           text: TextSpan(text: session.topic, style: textStyle),
           maxLines: 1,
+          textScaler: MediaQuery.textScalerOf(context),
           textDirection: Directionality.of(context),
         )..layout(maxWidth: constraints.maxWidth);
         final bool overflowsSingleLine = textPainter.didExceedMaxLines;
@@ -675,6 +737,214 @@ class _UnifiedLearningCommandHubState extends ConsumerState<UnifiedLearningComma
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Sleek auto-scrolling horizontal HUD strip for small desktop and tablet widths.
+///
+/// Mirrors the Dashboard HUD top bar pattern: when pills exceed the available
+/// width, applies a subtle edge fade and smoothly ping-pong scrolls so every
+/// badge is discoverable without splitting Row 1 into multiple rows.
+/// Immediately pauses on hover, touch, or manual scroll interaction.
+class _AutoScrollingHudRow extends StatefulWidget {
+  final Widget child;
+
+  const _AutoScrollingHudRow({required this.child});
+
+  @override
+  State<_AutoScrollingHudRow> createState() => _AutoScrollingHudRowState();
+}
+
+class _AutoScrollingHudRowState extends State<_AutoScrollingHudRow> {
+  final ScrollController _scrollController = ScrollController();
+  Timer? _startDelayTimer;
+  Timer? _pauseTimer;
+  Timer? _resumeTimer;
+  Timer? _tickTimer;
+
+  bool _isUserHovered = false;
+  bool _isUserTouching = false;
+  bool _isUserScrolling = false;
+  bool _scrollingForward = true;
+  bool _isPausedAtEdge = false;
+  bool _hasOverflow = false;
+
+  bool get _isPausedByUser =>
+      _isUserHovered || _isUserTouching || _isUserScrolling;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateOverflowState());
+    _startDelayTimer = Timer(const Duration(milliseconds: 1200), _beginScroll);
+  }
+
+  void _updateOverflowState() {
+    if (!mounted || !_scrollController.hasClients) return;
+    final hasOverflow = _scrollController.position.maxScrollExtent > 1.0;
+    if (hasOverflow != _hasOverflow) {
+      setState(() => _hasOverflow = hasOverflow);
+    }
+  }
+
+  void _beginScroll() {
+    if (!mounted || _isPausedByUser) return;
+    if (!_scrollController.hasClients) return;
+    _updateOverflowState();
+    if (_scrollController.position.maxScrollExtent <= 1.0) return;
+
+    _tickTimer?.cancel();
+    _tickTimer = Timer.periodic(const Duration(milliseconds: 24), (_) {
+      if (!mounted || _isPausedByUser || _isPausedAtEdge) return;
+      if (!_scrollController.hasClients) return;
+
+      final position = _scrollController.position;
+      final maxExtent = position.maxScrollExtent;
+      if (maxExtent <= 1.0) {
+        _pauseAutoScroll();
+        return;
+      }
+
+      const double step = 0.65;
+      final current = _scrollController.offset;
+
+      if (_scrollingForward) {
+        final next = current + step;
+        if (next >= maxExtent) {
+          _scrollController.jumpTo(maxExtent);
+          _pauseAndFlip(forward: false);
+        } else {
+          _scrollController.jumpTo(next);
+        }
+      } else {
+        final next = current - step;
+        if (next <= 0) {
+          _scrollController.jumpTo(0);
+          _pauseAndFlip(forward: true);
+        } else {
+          _scrollController.jumpTo(next);
+        }
+      }
+    });
+  }
+
+  void _pauseAndFlip({required bool forward}) {
+    _isPausedAtEdge = true;
+    _pauseTimer?.cancel();
+    _pauseTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (!mounted || _isPausedByUser) return;
+      _scrollingForward = forward;
+      _isPausedAtEdge = false;
+    });
+  }
+
+  void _pauseAutoScroll() {
+    _startDelayTimer?.cancel();
+    _pauseTimer?.cancel();
+    _resumeTimer?.cancel();
+    _tickTimer?.cancel();
+    _isPausedAtEdge = false;
+  }
+
+  void _scheduleResume() {
+    if (!mounted || _isPausedByUser) return;
+    _resumeTimer?.cancel();
+    _resumeTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (!mounted || _isPausedByUser) return;
+      _beginScroll();
+    });
+  }
+
+  @override
+  void dispose() {
+    _startDelayTimer?.cancel();
+    _pauseTimer?.cancel();
+    _resumeTimer?.cancel();
+    _tickTimer?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scrollView = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(
+        dragDevices: const {
+          PointerDeviceKind.touch,
+          PointerDeviceKind.mouse,
+          PointerDeviceKind.trackpad,
+        },
+      ),
+      child: SingleChildScrollView(
+        controller: _scrollController,
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: widget.child,
+      ),
+    );
+
+    return MouseRegion(
+      onEnter: (_) {
+        _isUserHovered = true;
+        _pauseAutoScroll();
+      },
+      onExit: (_) {
+        _isUserHovered = false;
+        _scheduleResume();
+      },
+      child: Listener(
+        onPointerDown: (_) {
+          _isUserTouching = true;
+          _pauseAutoScroll();
+        },
+        onPointerUp: (_) {
+          _isUserTouching = false;
+          _scheduleResume();
+        },
+        onPointerCancel: (_) {
+          _isUserTouching = false;
+          _scheduleResume();
+        },
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification is ScrollMetricsNotification) {
+              WidgetsBinding.instance.addPostFrameCallback(
+                (_) => _updateOverflowState(),
+              );
+            } else if (notification is ScrollStartNotification &&
+                notification.dragDetails != null) {
+              _isUserScrolling = true;
+              _pauseAutoScroll();
+            } else if (notification is ScrollEndNotification) {
+              if (_isUserScrolling) {
+                _isUserScrolling = false;
+                _scheduleResume();
+              }
+            }
+            return false;
+          },
+          child: _hasOverflow
+              ? ShaderMask(
+                  shaderCallback: (Rect bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.white,
+                        Colors.white,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.03, 0.97, 1.0],
+                    ).createShader(bounds);
+                  },
+                  blendMode: BlendMode.dstIn,
+                  child: scrollView,
+                )
+              : scrollView,
+        ),
+      ),
     );
   }
 }

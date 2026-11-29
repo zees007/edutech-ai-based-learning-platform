@@ -480,6 +480,53 @@ void main() {
       // Theme toggle is present
       expect(find.byType(ThemeToggleButton), findsOneWidget);
     });
+
+    testWidgets('MobileLearningTopBar renders without RenderFlex overflow on narrow 320px and 180px widths', (tester) async {
+      final session = SessionResponse(
+        sessionId: 'test-session-narrow',
+        topic: 'Distributed Consensus Algorithms and Paxos',
+        learningMode: 'interactive',
+        studentLevel: 'intermediate',
+        createdAt: DateTime.now(),
+        steps: List.generate(
+          12,
+          (i) => MilestoneStep(
+            index: i,
+            title: 'Step ${i + 1}',
+            description: 'Desc ${i + 1}',
+            status: i == 0 ? 'complete' : 'pending',
+          ),
+        ),
+        currentStepIndex: 9,
+        xpEarned: 12450,
+        stepsCompleted: 9,
+      );
+
+      for (final size in [const Size(360, 800), const Size(320, 640), const Size(180, 640)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                appBar: MobileLearningTopBar(
+                  session: session,
+                  activeStepIndex: 9,
+                  onOpenCommandHub: () {},
+                ),
+                body: const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byType(ThemeToggleButton), findsOneWidget);
+      }
+    });
   });
 }
 
