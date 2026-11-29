@@ -6,6 +6,7 @@ import 'package:devzees_edutechai_client/core/providers/dashboard_provider.dart'
 import 'package:devzees_edutechai_client/data/models/admin/user_response.dart';
 import 'package:devzees_edutechai_client/data/models/dashboard/dashboard_response.dart';
 import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/user_analytics_dialog.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/date_range_filter_dropdown.dart';
 
 void main() {
   setUpAll(() {
@@ -140,10 +141,15 @@ void main() {
       expect(find.text('98,765'), findsNothing);
       expect(find.text('Concepts to Review'), findsOneWidget);
       expect(find.text('Review'), findsNothing);
-      expect(find.text('Custom'), findsOneWidget);
+      expect(find.byType(DateRangeFilterDropdown), findsOneWidget);
+      expect(find.text('Last 30 Days'), findsOneWidget);
 
-      // Tap Custom to open date range picker, then confirm default initialDateRange
-      await tester.tap(find.text('Custom'));
+      // Open the unified date dropdown, then tap 'Custom Range...' to open date range picker
+      await tester.tap(find.text('Last 30 Days'));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom Range...'), findsOneWidget);
+
+      await tester.tap(find.text('Custom Range...'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
@@ -154,7 +160,81 @@ void main() {
       expect(capturedParams.last.timeRange, 'custom');
       expect(capturedParams.last.startDate, isNotNull);
       expect(capturedParams.last.endDate, isNotNull);
+
+      // Open dropdown again and test 'Reset to 30 Days'
+      await tester.tap(find.byType(DateRangeFilterDropdown));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset to 30 Days'), findsOneWidget);
+
+      await tester.tap(find.text('Reset to 30 Days'));
+      await tester.pumpAndSettle();
+
+      final resetDropdown = tester.widget<DateRangeFilterDropdown>(
+        find.byType(DateRangeFilterDropdown),
+      );
+      expect(resetDropdown.activeRange, '30d');
+      expect(resetDropdown.customStart, isNull);
+      expect(resetDropdown.customEnd, isNull);
+      expect(find.text('Last 30 Days'), findsOneWidget);
+
+      // Select 'Last 7 Days' and verify a new 7d request is issued
+      await tester.tap(find.byType(DateRangeFilterDropdown));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Last 7 Days'));
+      await tester.pumpAndSettle();
+
+      expect(capturedParams.last.timeRange, '7d');
+      expect(capturedParams.last.startDate, isNull);
+      expect(capturedParams.last.endDate, isNull);
+      expect(find.text('Admin Inspection'), findsNothing);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'UserAnalyticsDialog mobile header aligns date filter, refresh, and close buttons without Admin Inspection pill',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userDashboardFutureProvider.overrideWith((ref, params) async {
+              return testDashboard;
+            }),
+            userStandingFutureProvider.overrideWith((ref, userId) async {
+              return testStanding;
+            }),
+            learnerStandingProvider.overrideWith(
+              () => _MockAdminStandingNotifier(adminStanding),
+            ),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: UserAnalyticsDialog(user: testUser),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Admin Inspection'), findsNothing);
+
+      final dropdownRect = tester.getRect(find.byType(DateRangeFilterDropdown));
+      final refreshRect = tester.getRect(find.byIcon(Icons.refresh_rounded));
+      final closeRect = tester.getRect(find.byIcon(Icons.close_rounded));
+
+      // All three header controls sit on the same horizontal row with matching vertical center
+      expect((dropdownRect.center.dy - refreshRect.center.dy).abs(), lessThan(1.0));
+      expect((dropdownRect.center.dy - closeRect.center.dy).abs(), lessThan(1.0));
+      expect(dropdownRect.right, lessThan(refreshRect.left));
+      expect(refreshRect.right, lessThan(closeRect.left));
     },
   );
 }

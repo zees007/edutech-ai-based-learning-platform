@@ -7,6 +7,7 @@ import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/theme_palette.dart';
 import '../../../../data/models/admin/user_response.dart';
 import '../../../../data/models/dashboard/dashboard_response.dart';
+import '../../../widgets/date_range_filter_dropdown.dart';
 import '../../dashboard/widgets/daily_activity_heatmap_card.dart';
 import '../../dashboard/widgets/dashboard_kpi_cards.dart';
 import '../../dashboard/widgets/learner_standing_hud.dart';
@@ -43,15 +44,6 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
   DateTime? _customStartDate;
   DateTime? _customEndDate;
 
-  final List<Map<String, String>> _timeRanges = const [
-    {'key': '7d', 'label': '7 Days'},
-    {'key': '30d', 'label': '30 Days'},
-    {'key': '90d', 'label': '90 Days'},
-    {'key': '1y', 'label': '1 Year'},
-    {'key': 'all', 'label': 'All Time'},
-    {'key': 'custom', 'label': 'Custom'},
-  ];
-
   UserDashboardParams _buildParams() {
     return UserDashboardParams(
       userId: widget.user.id,
@@ -61,80 +53,40 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     );
   }
 
-  String _formatShortDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}';
-  }
-
-  Future<void> _selectCustomDateRange() async {
-    final now = DateTime.now();
-    final twoYearsAgo = now.subtract(const Duration(days: 730));
-
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: twoYearsAgo,
-      lastDate: now,
-      initialDateRange: DateTimeRange(
-        start: _customStartDate ?? now.subtract(const Duration(days: 30)),
-        end: _customEndDate ?? now,
-      ),
-      helpText: 'Select Learner Analytics Range (Max 2 Years)',
-      builder: (context, child) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: isDark
-                ? const ColorScheme.dark(
-                    primary: AppColors.purple,
-                    onPrimary: Colors.white,
-                    surface: Color(0xFF1E293B),
-                    onSurface: Colors.white,
-                  )
-                : const ColorScheme.light(
-                    primary: AppColors.purple,
-                    onPrimary: Colors.white,
-                    surface: Colors.white,
-                    onSurface: Color(0xFF0F172A),
-                  ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
+  Widget _buildDateFilterDropdown({
+    required bool isMobile,
+    bool fullWidth = false,
+  }) {
+    return DateRangeFilterDropdown(
+      activeRange: _selectedTimeRange,
+      customStart: _customStartDate,
+      customEnd: _customEndDate,
+      isMobile: isMobile,
+      fullWidth: fullWidth,
+      onRangeChanged: (val) {
+        setState(() {
+          _selectedTimeRange = val;
+          if (val != 'custom') {
+            _customStartDate = null;
+            _customEndDate = null;
+          }
+        });
+      },
+      onCustomRangeSelected: (start, end) {
+        setState(() {
+          _selectedTimeRange = 'custom';
+          _customStartDate = start;
+          _customEndDate = end;
+        });
+      },
+      onResetCustomRange: () {
+        setState(() {
+          _selectedTimeRange = '30d';
+          _customStartDate = null;
+          _customEndDate = null;
+        });
       },
     );
-
-    if (picked == null || !mounted) return;
-
-    final daysDiff = picked.end.difference(picked.start).inDays;
-    if (daysDiff > 730) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Date range cannot exceed 2 years (730 days). Please select a narrower period.',
-          ),
-          backgroundColor: Color(0xFFEF4444),
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _selectedTimeRange = 'custom';
-      _customStartDate = picked.start;
-      _customEndDate = picked.end;
-    });
   }
 
   @override
@@ -213,9 +165,11 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     String tier,
     AsyncValue<LearnerStanding> standingAsync,
   ) {
-    final timeRangeSegment = _buildTimeRangeSegment(isDark);
     final refreshButton = IconButton(
       tooltip: 'Refresh Analytics',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      visualDensity: VisualDensity.compact,
       icon: Icon(
         Icons.refresh_rounded,
         size: 20,
@@ -231,9 +185,12 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
     );
     final closeButton = IconButton(
       tooltip: 'Close',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      visualDensity: VisualDensity.compact,
       icon: Icon(
         Icons.close_rounded,
-        size: 22,
+        size: 20,
         color: isDark
             ? context.appColors.textSecondary
             : const Color(0xFF64748B),
@@ -263,36 +220,6 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 overflow: TextOverflow.ellipsis,
               ),
               TierBadge(tier: tier),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.purple.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.purple.withValues(alpha: 0.3),
-                    width: 0.8,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.admin_panel_settings_rounded,
-                      size: 12,
-                      color: AppColors.purple,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Admin Inspection',
-                      style: TextStyle(
-                        color: AppColors.purple,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 3),
@@ -349,145 +276,67 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
       ),
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: BoxDecoration(
-        color: isDark
-            ? context.appColors.cardBackground.withValues(alpha: 0.7)
-            : const Color(0xFFF8FAFC),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 960;
-          if (isWide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                avatar,
-                const SizedBox(width: 14),
-                userIdentity,
-                const SizedBox(width: 16),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.52),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: timeRangeSegment,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                refreshButton,
-                const SizedBox(width: 4),
-                closeButton,
-              ],
-            );
-          }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 700;
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  avatar,
-                  const SizedBox(width: 14),
-                  userIdentity,
-                  const SizedBox(width: 8),
-                  refreshButton,
-                  closeButton,
-                ],
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: timeRangeSegment,
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildTimeRangeSegment(bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.black.withValues(alpha: 0.3)
-            : const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: _timeRanges.map((tr) {
-          final key = tr['key']!;
-          final isSelected = _selectedTimeRange == key;
-          final isCustomWithDates =
-              key == 'custom' &&
-              isSelected &&
-              _customStartDate != null &&
-              _customEndDate != null;
-          final label = isCustomWithDates
-              ? '${_formatShortDate(_customStartDate!)} – ${_formatShortDate(_customEndDate!)}'
-              : tr['label']!;
-          final textColor = isSelected
-              ? (isDark ? Colors.white : AppColors.purple)
-              : (isDark
-                    ? context.appColors.textSecondary
-                    : const Color(0xFF475569));
-
-          return GestureDetector(
-            onTap: () {
-              if (key == 'custom') {
-                _selectCustomDateRange();
-              } else {
-                setState(() {
-                  _selectedTimeRange = key;
-                });
-              }
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? (isDark ? AppColors.purple : Colors.white)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(9),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (key == 'custom') ...[
-                    Icon(Icons.date_range_rounded, size: 13, color: textColor),
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isWide ? 24 : 16,
+            vertical: isWide ? 16 : 14,
+          ),
+          decoration: BoxDecoration(
+            color: isDark
+                ? context.appColors.cardBackground.withValues(alpha: 0.7)
+                : const Color(0xFFF8FAFC),
+          ),
+          child: isWide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    avatar,
+                    const SizedBox(width: 14),
+                    userIdentity,
+                    const SizedBox(width: 16),
+                    _buildDateFilterDropdown(isMobile: false),
+                    const SizedBox(width: 8),
+                    refreshButton,
                     const SizedBox(width: 4),
+                    closeButton,
                   ],
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: textColor,
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        avatar,
+                        const SizedBox(width: 12),
+                        userIdentity,
+                      ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: _buildDateFilterDropdown(
+                            isMobile: true,
+                            fullWidth: true,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        refreshButton,
+                        const SizedBox(width: 4),
+                        closeButton,
+                      ],
+                    ),
+                  ],
+                ),
+        );
+      },
     );
   }
 
@@ -675,10 +524,7 @@ class _UserAnalyticsDialogState extends ConsumerState<UserAnalyticsDialog> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
-                final params = UserDashboardParams(
-                  userId: widget.user.id,
-                  timeRange: _selectedTimeRange,
-                );
+                final params = _buildParams();
                 ref.invalidate(userDashboardFutureProvider(params));
                 ref.invalidate(userStandingFutureProvider(widget.user.id));
               },
