@@ -14,7 +14,6 @@ import 'widgets/home_navbar.dart';
 import 'widgets/hero_section.dart';
 import 'widgets/hero_topic_try_bar.dart';
 import 'widgets/trust_metrics_strip.dart';
-import 'widgets/workspace_preview_section.dart';
 import 'widgets/how_it_works_section.dart';
 import 'widgets/comparison_section.dart';
 import 'widgets/modes_and_levels_section.dart';
@@ -39,7 +38,6 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   final GlobalKey _topicTryKey = GlobalKey();
   final GlobalKey _trustKey = GlobalKey();
-  final GlobalKey _previewKey = GlobalKey();
   final GlobalKey _howItWorksKey = GlobalKey();
   final GlobalKey _comparisonKey = GlobalKey();
   final GlobalKey _modesKey = GlobalKey();
@@ -82,15 +80,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     switch (section) {
       case 'try':
       case 'topic-try':
+      case 'preview':
+      case 'workspace':
+      case 'demo':
         targetContext = _topicTryKey.currentContext;
         break;
       case 'trust':
         targetContext = _trustKey.currentContext;
-        break;
-      case 'preview':
-      case 'workspace':
-      case 'demo':
-        targetContext = _previewKey.currentContext;
         break;
       case 'how-it-works':
       case 'architecture':
@@ -203,19 +199,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 ),
                               ),
 
-                              // ─── 4. Live Dual-Panel Workspace Preview (Moved High in Funnel) ───
-                              SizedBox(height: sectionGap),
-                              RepaintBoundary(
-                                child: ScrollFadeIn(
-                                  offset: const Offset(0, 40),
-                                  duration: const Duration(milliseconds: 800),
-                                  child: WorkspacePreviewSection(
-                                    key: _previewKey,
-                                  ),
-                                ),
-                              ),
-
-                              // ─── 5. How EduTech AI Works in 3 Steps ───
+                              // ─── 4. How EduTech AI Works in 3 Steps ───
                               SizedBox(height: sectionGap),
                               RepaintBoundary(
                                 child: ScrollFadeIn(

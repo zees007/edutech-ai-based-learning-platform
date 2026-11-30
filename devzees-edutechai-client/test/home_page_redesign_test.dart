@@ -10,7 +10,6 @@ import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_to
 import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/trust_metrics_strip.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/how_it_works_section.dart';
-import 'package:devzees_edutechai_client/presentation/pages/home/widgets/workspace_preview_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/analytics_showcase_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/use_cases_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/gamified_mastery_section.dart';
@@ -120,7 +119,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('INSTANT ROADMAP PREVIEW'), findsOneWidget);
+        expect(find.text('LIVE WORKSPACE PREVIEW'), findsOneWidget);
         expect(find.text('Browse Suggested Topics'), findsOneWidget);
         // Old top pills row is removed
         expect(find.text('"Quantum Computing"'), findsNothing);
@@ -910,59 +909,9 @@ void main() {
     });
   });
 
-  group('WorkspacePreviewSection Widget Tests', () {
-    testWidgets(
-      'interactive follow-up and paper preview actions respond cleanly',
-      (tester) async {
-        tester.view.physicalSize = const Size(1200, 1000);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(child: WorkspacePreviewSection()),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        // Toggle interactive follow-up response
-        final followUpFinder = find.text(
-          'Tap to preview a Socratic follow-up exchange...',
-        );
-        await tester.ensureVisible(followUpFinder);
-        await tester.pumpAndSettle();
-        await tester.tap(followUpFinder);
-        await tester.pumpAndSettle();
-        expect(
-          find.textContaining(
-            'Imagine catching that spinning coin in your palm',
-          ),
-          findsOneWidget,
-        );
-
-        // Switch to Academic Preprints tab and tap Download PDF
-        await tester.ensureVisible(find.text('Academic Preprints'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Academic Preprints'));
-        await tester.pumpAndSettle();
-
-        await tester.ensureVisible(find.text('Download PDF'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Download PDF'));
-        await tester.pumpAndSettle();
-        expect(find.text('Direct PDF Access'), findsOneWidget);
-        await tester.tap(find.text('Close'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
-    );
-  });
-
   group('Homepage Dark Theme Isolation Tests', () {
     testWidgets(
-      'WorkspacePreviewSection and PlanCard keep dark palette even when global AppColors is light',
+      'HeroTopicTryBar and PlanCard keep dark palette even when global AppColors is light',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 1200);
         tester.view.devicePixelRatio = 1.0;
@@ -986,7 +935,7 @@ void main() {
                 body: SingleChildScrollView(
                   child: Column(
                     children: [
-                      WorkspacePreviewSection(),
+                      HeroTopicTryBar(),
                       PricingSection(),
                     ],
                   ),
@@ -997,12 +946,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final socraticAgentText = tester.widget<Text>(
-          find.text('Socratic Tutor Agent'),
+        final subtitleText = tester.widget<Text>(
+          find.textContaining('Type any topic from any field below'),
         );
         expect(
-          socraticAgentText.style?.color,
-          AppColors.darkPalette.textPrimary,
+          subtitleText.style?.color,
+          AppColors.darkPalette.textSecondary,
         );
 
         final proPriceText = tester.widget<Text>(find.text(r'$180').first);

@@ -1001,7 +1001,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
       data: AppTheme.darkTheme,
       child: Column(
         children: [
-          const SectionBadgePill(label: 'INSTANT ROADMAP PREVIEW'),
+          const SectionBadgePill(label: 'LIVE WORKSPACE PREVIEW'),
           const SizedBox(height: 16),
           GradientText(
             'Describe What You Want to Learn—See Your Roadmap Live',
