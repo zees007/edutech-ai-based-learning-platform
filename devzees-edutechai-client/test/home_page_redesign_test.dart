@@ -209,6 +209,26 @@ void main() {
         await tester.tap(find.text('Core Mechanics & Guided Breakdown'));
         await tester.pumpAndSettle();
         expect(find.text('STEP 2 OF 4'), findsOneWidget);
+
+        // Verify compact Socratic Tutor + 3-tab Learning Resources skeleton preview
+        expect(find.text('Socratic Tutor'), findsOneWidget);
+        expect(find.text('Learning Resources'), findsOneWidget);
+        expect(find.text('Videos'), findsOneWidget);
+        expect(find.text('Papers'), findsOneWidget);
+        expect(find.text('Quiz'), findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow_rounded), findsWidgets);
+
+        // Switch mini resource tabs to verify Papers & Quiz skeletons render cleanly
+        await tester.tap(find.text('Papers'));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.article_outlined), findsOneWidget);
+
+        await tester.tap(find.text('Quiz'));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.quiz_outlined), findsOneWidget);
+
+        await tester.tap(find.text('Videos'));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
     );

@@ -53,6 +53,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
   String _generatedMode = 'Visual 🎬';
   String _generatedLevel = 'Middle School 🏫';
   int _activeStepIndex = 0;
+  int _previewResourceTab = 0;
   bool _hasGenerated = false;
   bool _isLoadingMilestones = false;
   bool _isContainerHovered = false;
@@ -951,6 +952,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
       _generatedMode = mode;
       _generatedLevel = level;
       _activeStepIndex = 0;
+      _previewResourceTab = 0;
       _isLoadingMilestones = true;
       _hasGenerated = false;
     });
@@ -1499,6 +1501,12 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                           ),
                         ),
                       ],
+                      const SizedBox(height: 14),
+                      _buildMiniWorkspacePreview(
+                        activeStep: activeStep,
+                        totalSteps: roadmap.steps.length,
+                        isMobile: isMobile,
+                      ),
                     ],
                   ),
                 ),
@@ -1562,6 +1570,667 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
           ),
         ),
       ],
+    );
+  }
+
+  /// Compact replica of [SplitLearningWorkspace] showing the Socratic Tutor
+  /// skeleton chat window (left 55%) and tabbed Learning Resources skeleton (right 45%).
+  Widget _buildMiniWorkspacePreview({
+    required MilestoneStep activeStep,
+    required int totalSteps,
+    required bool isMobile,
+  }) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: AppColors.darkPalette.workspaceBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: isMobile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildMiniChatPanel(
+                    activeStep: activeStep,
+                    totalSteps: totalSteps,
+                  ),
+                  Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                  _buildMiniResourcesPanel(),
+                ],
+              )
+            : IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 55,
+                      child: _buildMiniChatPanel(
+                        activeStep: activeStep,
+                        totalSteps: totalSteps,
+                      ),
+                    ),
+                    VerticalDivider(
+                      width: 1,
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                    Expanded(
+                      flex: 45,
+                      child: _buildMiniResourcesPanel(),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _buildMiniChatPanel({
+    required MilestoneStep activeStep,
+    required int totalSteps,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Header mirroring _TutorPanelHeader
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.darkPalette.topBarBackground,
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: AppColors.primaryGradient,
+                ),
+                child: const Icon(
+                  Icons.auto_awesome,
+                  size: 11,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 7),
+              const Text(
+                'Socratic Tutor',
+                style: TextStyle(
+                  color: Color(0xFFF8FAFC),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                width: 5,
+                height: 5,
+                decoration: const BoxDecoration(
+                  color: AppColors.accentGreen,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Text(
+                'Online',
+                style: TextStyle(
+                  color: AppColors.accentGreen,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: Text(
+                  'Step ${activeStep.index + 1}/$totalSteps',
+                  style: const TextStyle(
+                    color: AppColors.blueLight,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Body: 4 small skeleton chat bubbles (without text) + input bar skeleton
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildSkeletonChatBubble(
+                isTutor: true,
+                lineWidths: const [1.0, 0.82, 0.56],
+              ),
+              const SizedBox(height: 8),
+              _buildSkeletonChatBubble(
+                isTutor: false,
+                lineWidths: const [0.58, 0.36],
+              ),
+              const SizedBox(height: 8),
+              _buildSkeletonChatBubble(
+                isTutor: true,
+                lineWidths: const [0.90, 0.64],
+              ),
+              const SizedBox(height: 8),
+              _buildSkeletonChatBubble(
+                isTutor: false,
+                lineWidths: const [0.46],
+              ),
+              const SizedBox(height: 12),
+              // Compact composer input skeleton
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.darkPalette.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildSkeletonBar(
+                        widthFactor: 0.55,
+                        height: 7,
+                        alpha: 0.07,
+                      ),
+                    ),
+                    Container(
+                      width: 18,
+                      height: 18,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: AppColors.primaryGradient,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_upward_rounded,
+                        size: 11,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSkeletonChatBubble({
+    required bool isTutor,
+    required List<double> lineWidths,
+  }) {
+    final bubble = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: isTutor
+            ? AppColors.darkPalette.surface
+            : AppColors.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(10),
+          topRight: const Radius.circular(10),
+          bottomLeft: Radius.circular(isTutor ? 3 : 10),
+          bottomRight: Radius.circular(isTutor ? 10 : 3),
+        ),
+        border: Border.all(
+          color: isTutor
+              ? Colors.white.withValues(alpha: 0.06)
+              : AppColors.primary.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (int i = 0; i < lineWidths.length; i++) ...[
+            if (i > 0) const SizedBox(height: 5),
+            _buildSkeletonBar(
+              widthFactor: lineWidths[i],
+              height: 6.5,
+              color: isTutor ? Colors.white : AppColors.blueLight,
+              alpha: isTutor ? 0.11 : 0.28,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (isTutor) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 16,
+            height: 16,
+            margin: const EdgeInsets.only(top: 2, right: 7),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primary.withValues(alpha: 0.18),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: const Icon(
+              Icons.auto_awesome,
+              size: 9,
+              color: AppColors.blueLight,
+            ),
+          ),
+          Expanded(
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: 0.86,
+              child: bubble,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Align(
+      alignment: Alignment.centerRight,
+      child: FractionallySizedBox(
+        alignment: Alignment.centerRight,
+        widthFactor: 0.62,
+        child: bubble,
+      ),
+    );
+  }
+
+  Widget _buildMiniResourcesPanel() {
+    const tabs = [
+      (
+        index: 0,
+        label: 'Videos',
+        icon: Icons.play_circle_outline_rounded,
+        color: AppColors.accentRose,
+      ),
+      (
+        index: 1,
+        label: 'Papers',
+        icon: Icons.science_outlined,
+        color: AppColors.blueLight,
+      ),
+      (
+        index: 2,
+        label: 'Quiz',
+        icon: Icons.quiz_outlined,
+        color: AppColors.accentGreen,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Header mirroring _ResourcesPanelHeader
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.darkPalette.topBarBackground,
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppColors.accentCyan.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Icon(
+                  Icons.library_books_rounded,
+                  size: 12,
+                  color: AppColors.accentCyan,
+                ),
+              ),
+              const SizedBox(width: 7),
+              const Expanded(
+                child: Text(
+                  'Learning Resources',
+                  style: TextStyle(
+                    color: Color(0xFFF8FAFC),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // 3 Segmented Tabs (Videos, Papers, Quiz) mirroring LearningResourcesPanel
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+          child: Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              color: AppColors.darkPalette.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.07),
+              ),
+            ),
+            child: Row(
+              children: [
+                for (final tab in tabs)
+                  Expanded(
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => setState(() => _previewResourceTab = tab.index),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _previewResourceTab == tab.index
+                                ? tab.color.withValues(alpha: 0.14)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(7),
+                            border: _previewResourceTab == tab.index
+                                ? Border.all(
+                                    color: tab.color.withValues(alpha: 0.35),
+                                  )
+                                : null,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                tab.icon,
+                                size: 12,
+                                color: _previewResourceTab == tab.index
+                                    ? tab.color
+                                    : const Color(0xFF94A3B8),
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  tab.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: _previewResourceTab == tab.index
+                                        ? const Color(0xFFF8FAFC)
+                                        : const Color(0xFF94A3B8),
+                                    fontSize: 10.5,
+                                    fontWeight: _previewResourceTab == tab.index
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+
+        // Resource skeleton body (Video skeleton by default)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
+          child: _buildMiniResourceSkeletonBody(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMiniResourceSkeletonBody() {
+    if (_previewResourceTab == 1) {
+      // Compact Papers skeleton
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.darkPalette.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.blueLight.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Icon(
+                    Icons.article_outlined,
+                    size: 11,
+                    color: AppColors.blueLight,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: _buildSkeletonBar(widthFactor: 0.78, height: 8)),
+              ],
+            ),
+            const SizedBox(height: 9),
+            _buildSkeletonBar(widthFactor: 0.96, height: 6.5, alpha: 0.09),
+            const SizedBox(height: 5),
+            _buildSkeletonBar(widthFactor: 0.84, height: 6.5, alpha: 0.09),
+            const SizedBox(height: 5),
+            _buildSkeletonBar(widthFactor: 0.62, height: 6.5, alpha: 0.09),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildSkeletonPill(width: 54),
+                const SizedBox(width: 6),
+                _buildSkeletonPill(width: 44),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_previewResourceTab == 2) {
+      // Compact Quiz skeleton
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.darkPalette.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSkeletonBar(widthFactor: 0.88, height: 8),
+            const SizedBox(height: 10),
+            for (int i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.accentGreen.withValues(alpha: 0.45),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildSkeletonBar(
+                        widthFactor: 0.72 - (i * 0.1),
+                        height: 6.5,
+                        alpha: 0.09,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // Default (tab 0): Video skeleton matching VideoCuratorShimmer
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.darkPalette.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Thumbnail skeleton with play indicator
+          Container(
+            height: 86,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(9)),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF151726), Color(0xFF1D2036)],
+              ),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.accentRose.withValues(alpha: 0.18),
+                    border: Border.all(
+                      color: AppColors.accentRose.withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.play_arrow_rounded,
+                    size: 18,
+                    color: AppColors.roseLight,
+                  ),
+                ),
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: Container(
+                    width: 34,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Video metadata skeleton bars
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSkeletonBar(widthFactor: 0.88, height: 8),
+                const SizedBox(height: 6),
+                _buildSkeletonBar(widthFactor: 0.56, height: 7, alpha: 0.09),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _buildSkeletonPill(width: 58),
+                    const SizedBox(width: 6),
+                    _buildSkeletonPill(width: 44),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkeletonBar({
+    required double widthFactor,
+    required double height,
+    Color color = Colors.white,
+    double alpha = 0.12,
+  }) {
+    return FractionallySizedBox(
+      alignment: Alignment.centerLeft,
+      widthFactor: widthFactor,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: alpha),
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSkeletonPill({required double width}) {
+    return Container(
+      width: width,
+      height: 14,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(999),
+      ),
     );
   }
 }
