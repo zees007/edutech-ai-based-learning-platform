@@ -91,7 +91,7 @@ class AdminFeedbackState {
     this.selectedStatus = 'pending',
     this.searchQuery = '',
     this.page = 0,
-    this.pageSize = 10,
+    this.pageSize = 25,
     this.updatingFeedbackIds = const {},
   });
 
@@ -138,10 +138,12 @@ class AdminFeedbackNotifier extends Notifier<AdminFeedbackState> {
     String? status,
     String? query,
     int? page,
+    int? pageSize,
   }) async {
     final currentStatus = status ?? state.selectedStatus;
     final currentQuery = query ?? state.searchQuery;
     final currentPage = page ?? state.page;
+    final currentPageSize = pageSize ?? state.pageSize;
 
     state = state.copyWith(
       isLoading: true,
@@ -149,6 +151,7 @@ class AdminFeedbackNotifier extends Notifier<AdminFeedbackState> {
       selectedStatus: currentStatus,
       searchQuery: currentQuery,
       page: currentPage,
+      pageSize: currentPageSize,
     );
 
     try {
@@ -157,7 +160,7 @@ class AdminFeedbackNotifier extends Notifier<AdminFeedbackState> {
         status: currentStatus,
         lookupText: currentQuery,
         page: currentPage,
-        size: state.pageSize,
+        size: currentPageSize,
       );
 
       state = state.copyWith(
@@ -172,6 +175,10 @@ class AdminFeedbackNotifier extends Notifier<AdminFeedbackState> {
         errorMessage: e.toString().replaceAll('Exception: ', ''),
       );
     }
+  }
+
+  void setPageSize(int newSize) {
+    loadFeedbacks(page: 0, pageSize: newSize);
   }
 
   Future<bool> updateStatus({

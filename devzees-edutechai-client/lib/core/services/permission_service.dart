@@ -166,7 +166,7 @@ class PermissionChecker {
   /// Returns the maximum follow-up questions allowed per step for this user.
   /// Admin users get `null` (unlimited).
   /// If dynamic quota is loaded, uses the tier's [followUpLimit].
-  /// Otherwise, falls back to [AppConfig] defaults.
+  /// Otherwise, falls back conservatively based on [effectiveTier].
   int? get followUpLimitPerStep {
     if (isSuperAdmin || isAdmin || effectiveTier == 'admin') {
       return null; // Unlimited
@@ -175,9 +175,15 @@ class PermissionChecker {
     if (_hasQuotaInfo) {
       return _dynamicFollowUpLimit; // null if unlimited, or integer limit
     }
-    // Conservative fallback when quota hasn't loaded yet.
-    // Does NOT branch on tier names — actual limits come from the backend.
-    return AppConfig.freeFollowUpLimit;
+    // Tier-aware fallback when quota hasn't loaded yet.
+    switch (effectiveTier) {
+      case 'ultra':
+        return null;
+      case 'pro':
+        return AppConfig.proFollowUpLimit;
+      default:
+        return AppConfig.freeFollowUpLimit;
+    }
   }
 
   /// Whether the user has reached their follow-up limit for a given step.

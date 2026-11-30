@@ -94,6 +94,9 @@ void main() {
       await tester.tap(find.text('Select a user...'));
       await tester.pumpAndSettle();
 
+      // Only one search TextField should exist (no duplicate search box inside overlay)
+      expect(find.byType(TextField), findsOneWidget);
+
       // Both users should be visible
       expect(find.text('Alice Smith'), findsOneWidget);
       expect(find.text('Bob Jones'), findsOneWidget);
@@ -111,6 +114,76 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(selected, equals(dummyUser2));
+    });
+
+    testWidgets('Paginates 25 users initially and loads next 25 on demand', (tester) async {
+      final allUsers = List.generate(
+        35,
+        (i) => AdminUserResponse(
+          id: 'u-$i',
+          firstName: 'Learner',
+          lastName: '#$i',
+          email: 'learner$i@example.com',
+          country: 'US',
+          roles: [dummyRoleStudent],
+          createdAt: DateTime(2025, 1, 1),
+        ),
+      );
+
+      final calls = <(String, int, int)>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.only(top: 40),
+              child: SearchableUserDropdown(
+                users: allUsers.take(25).toList(),
+                selectedUser: null,
+                initialTotalUsers: allUsers.length,
+                hintText: 'Select a user...',
+                onUserSelected: (_) {},
+                onLoadPage: (query, page, size) async {
+                  calls.add((query, page, size));
+                  final filtered = query.isEmpty
+                      ? allUsers
+                      : allUsers
+                          .where(
+                            (u) => '${u.firstName} ${u.lastName}'
+                                .toLowerCase()
+                                .contains(query.toLowerCase()),
+                          )
+                          .toList();
+                  final start = page * size;
+                  final slice = start < filtered.length
+                      ? filtered.skip(start).take(size).toList()
+                      : <AdminUserResponse>[];
+                  return PaginatedUserResponse(
+                    items: slice,
+                    total: filtered.length,
+                    page: page,
+                    size: size,
+                    totalPages: (filtered.length / size).ceil(),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(calls.first, equals(('', 0, 25)));
+      expect(find.text('Showing 25 of 35 users'), findsOneWidget);
+
+      // Scroll to bottom of dropdown list triggers automatic loading of next 25
+      await tester.drag(find.byType(ListView), const Offset(0, -2500));
+      await tester.pumpAndSettle();
+
+      expect(calls, contains(('', 1, 25)));
+      expect(find.text('Showing 35 of 35 users'), findsOneWidget);
     });
 
     testWidgets('Displays selected user and clears on clicking close icon', (tester) async {
@@ -238,7 +311,7 @@ class _MockAdminUsersNotifier extends AdminUsersNotifier {
   }
 
   @override
-  Future<void> loadUsers({int size = 50}) async {}
+  Future<void> loadUsers({int? size}) async {}
 }
 
 class _MockAdminRolesNotifier extends AdminRolesNotifier {
@@ -251,5 +324,5 @@ class _MockAdminRolesNotifier extends AdminRolesNotifier {
   }
 
   @override
-  Future<void> loadRoles({int size = 50}) async {}
+  Future<void> loadRoles({int? size}) async {}
 }

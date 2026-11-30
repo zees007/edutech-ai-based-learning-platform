@@ -11,11 +11,13 @@ import '../../../../core/theme/theme_palette.dart';
 class WeakConceptsCard extends ConsumerStatefulWidget {
   final List<WeakConceptItem> weakConcepts;
   final bool stretchHeight;
+  final bool showReviewButton;
 
   const WeakConceptsCard({
     super.key,
     required this.weakConcepts,
     this.stretchHeight = false,
+    this.showReviewButton = true,
   });
 
   @override
@@ -171,7 +173,7 @@ class _WeakConceptsCardState extends ConsumerState<WeakConceptsCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Concepts Needing Reinforcement',
+                      'Concepts to Review',
                       style: AppTextStyles.h4.copyWith(
                         fontWeight: FontWeight.w700,
                         fontSize: isMobile ? 16 : 18,
@@ -329,72 +331,72 @@ class _WeakConceptsCardState extends ConsumerState<WeakConceptsCard> {
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          if (widget.showReviewButton) ...[
+            const SizedBox(width: 8),
 
-          // Sleek Review Button
-          Builder(
-            builder: (context) {
-              final btnColor = isDark
-                  ? const Color(0xFFA78BFA)
-                  : AppColors.purple;
-              final isEnabled = item.sessionId.isNotEmpty;
-              return InkWell(
-                onTap: !isEnabled
-                    ? null
-                    : () async {
-                        await ref
-                            .read(activeSessionProvider.notifier)
-                            .loadSession(item.sessionId);
-                        if (context.mounted) {
+            // Sleek Review Button
+            Builder(
+              builder: (context) {
+                final btnColor = isDark
+                    ? const Color(0xFFA78BFA)
+                    : AppColors.purple;
+                final isEnabled = item.sessionId.isNotEmpty;
+                return InkWell(
+                  onTap: !isEnabled
+                      ? null
+                      : () {
                           ref
                               .read(activeSessionProvider.notifier)
-                              .setActiveStep(item.stepIndex);
+                              .loadSession(
+                                item.sessionId,
+                                initialStepIndex: item.stepIndex,
+                              );
                           context.go('/learning');
-                        }
-                      },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: btnColor.withValues(alpha: isEnabled ? 0.10 : 0.04),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: btnColor.withValues(
-                        alpha: isEnabled ? 0.40 : 0.15,
+                        },
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: btnColor.withValues(alpha: isEnabled ? 0.10 : 0.04),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: btnColor.withValues(
+                          alpha: isEnabled ? 0.40 : 0.15,
+                        ),
                       ),
                     ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.replay_rounded,
-                        size: 13.5,
-                        color: isEnabled
-                            ? btnColor
-                            : btnColor.withValues(alpha: 0.4),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Review',
-                        style: AppTextStyles.label.copyWith(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.replay_rounded,
+                          size: 13.5,
                           color: isEnabled
                               ? btnColor
                               : btnColor.withValues(alpha: 0.4),
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11.5,
-                          height: 1.1,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          'Review',
+                          style: AppTextStyles.label.copyWith(
+                            color: isEnabled
+                                ? btnColor
+                                : btnColor.withValues(alpha: 0.4),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                            height: 1.1,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );

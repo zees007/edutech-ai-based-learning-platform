@@ -251,6 +251,7 @@ class _SplitLearningWorkspaceState
           ? SocraticTutorChat(
               key: ValueKey('socratic_step_${currentStep.index}'),
               stepIndex: currentStep.index,
+              followUpCount: currentStep.followUpCount,
               tutorExplanation: currentStep.tutorExplanation,
               socraticQuestions: currentStep.socraticQuestions,
               conversationHistory: widget.session.conversationHistory
@@ -464,6 +465,7 @@ class _FullscreenPanelOverlay extends ConsumerWidget {
           ? SocraticTutorChat(
               key: ValueKey('fullscreen_socratic_${currentStep.index}'),
               stepIndex: currentStep.index,
+              followUpCount: currentStep.followUpCount,
               tutorExplanation: currentStep.tutorExplanation,
               socraticQuestions: currentStep.socraticQuestions,
               conversationHistory: session.conversationHistory
@@ -512,7 +514,7 @@ class _FullscreenPanelOverlay extends ConsumerWidget {
 // Tutor Panel Header — Socratic Tutor • Online + Step Nav + Status
 // ═══════════════════════════════════════════════════════════════════
 
-class _TutorPanelHeader extends StatefulWidget {
+class _TutorPanelHeader extends StatelessWidget {
   final int currentIndex;
   final int totalSteps;
   final int maxUnlockedIndex;
@@ -541,21 +543,196 @@ class _TutorPanelHeader extends StatefulWidget {
     required this.onToggleFullscreen,
   });
 
-  @override
-  State<_TutorPanelHeader> createState() => _TutorPanelHeaderState();
-}
+  double _estimateSingleRowMinWidth(
+    BuildContext context, {
+    required bool isReviewing,
+    required bool canGoBack,
+    required bool showNext,
+    required bool showRegen,
+  }) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.5);
+    final stepDigitsExtra = totalSteps >= 10 ? 12.0 : 0.0;
 
-class _TutorPanelHeaderState extends State<_TutorPanelHeader> {
-  bool _isMaxHovered = false;
+    // Horizontal padding (28) + icon/dot/gaps (46) + "Socratic Tutor" + "Online" + min middle gap (12)
+    final double leftBaseWidth = 86.0 + 140.0 * textScale;
+
+    final double pillWidth =
+        ((isReviewing ? 120.0 : 78.0) + stepDigitsExtra) * textScale;
+    final double prevWidth = canGoBack ? (26.0 + 36.0 * textScale) : 0.0;
+    final double prereqWidth = isPrerequisite ? (28.0 + 42.0 * textScale) : 0.0;
+    final double nextWidth = showNext ? (26.0 + 36.0 * textScale) : 0.0;
+    final double regenWidth = showRegen ? (26.0 + 46.0 * textScale) : 0.0;
+    const double zoomWidth = 36.0;
+    const double safetyBuffer = 12.0;
+
+    return leftBaseWidth +
+        pillWidth +
+        prevWidth +
+        prereqWidth +
+        nextWidth +
+        regenWidth +
+        zoomWidth +
+        safetyBuffer;
+  }
+
+  Widget _buildOnlineBadge(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: AppColors.accentGreen,
+            shape: BoxShape.circle,
+            boxShadow: Responsive.isMobile(context)
+                ? null
+                : [
+                    BoxShadow(
+                      color: AppColors.accentGreen.withValues(alpha: 0.6),
+                      blurRadius: 6,
+                    ),
+                  ],
+          ),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          'Online',
+          style: AppTextStyles.captionBold.copyWith(
+            color: AppColors.accentGreen,
+            fontSize: 10,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIdentityRow(
+    BuildContext context, {
+    bool allowShrinkTitle = false,
+  }) {
+    final title = Text(
+      'Socratic Tutor',
+      style: AppTextStyles.subtitle2.copyWith(fontSize: 13),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+
+    return Row(
+      mainAxisSize: allowShrinkTitle ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        const AnimatedTutorIcon(size: 24),
+        const SizedBox(width: 8),
+        if (allowShrinkTitle) Flexible(child: title) else title,
+        const SizedBox(width: 8),
+        _buildOnlineBadge(context),
+      ],
+    );
+  }
+
+  List<Widget> _buildConsoleControls({
+    required bool isReviewing,
+    required bool canGoBack,
+    required bool showNext,
+    required bool showRegen,
+  }) {
+    return [
+      if (canGoBack)
+        _StepNavButton(
+          icon: Icons.arrow_back_ios_new_rounded,
+          label: 'Prev',
+          tooltip: 'Go back to previous step ($currentIndex)',
+          onTap: () => onStepChange(currentIndex - 1),
+          useGradient: true,
+        ),
+      StepPill(
+        currentStep: currentIndex + 1,
+        totalSteps: totalSteps,
+        isReviewing: isReviewing,
+      ),
+      if (isPrerequisite)
+        Tooltip(
+          message: prerequisiteNote != null &&
+                  prerequisiteNote!.trim().isNotEmpty
+              ? 'Prerequisite: $prerequisiteNote'
+              : 'Foundational prerequisite step',
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+            decoration: BoxDecoration(
+              gradient: AppColors.amberGradient,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.school_rounded,
+                  size: 10,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Prereq',
+                  style: AppTextStyles.badge.copyWith(
+                    fontSize: 9.5,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      if (showNext)
+        _StepNavButton(
+          icon: Icons.arrow_forward_ios_rounded,
+          label: 'Next',
+          tooltip: 'Go to Step ${currentIndex + 2}',
+          onTap: () => onStepChange(currentIndex + 1),
+          iconAfterLabel: true,
+          useGradient: true,
+        ),
+      if (showRegen)
+        _StepNavButton(
+          icon: Icons.refresh_rounded,
+          label: 'Regen',
+          tooltip: 'Regenerate Step ${currentIndex + 1}',
+          onTap: onRegenerateStep,
+          useGradient: true,
+        ),
+    ];
+  }
+
+  List<Widget> _withHorizontalSpacing(List<Widget> items, double gap) {
+    final spaced = <Widget>[];
+    for (int i = 0; i < items.length; i++) {
+      if (i > 0) spaced.add(SizedBox(width: gap));
+      spaced.add(items[i]);
+    }
+    return spaced;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool isComplete = widget.status.toLowerCase() == 'complete';
-    final isReviewing =
-        widget.currentIndex < widget.maxUnlockedIndex || isComplete;
-    final canGoBack = widget.currentIndex > 0;
+    final bool isComplete = status.toLowerCase() == 'complete';
+    final isReviewing = currentIndex < maxUnlockedIndex || isComplete;
+    final canGoBack = currentIndex > 0;
+    final showNext = isReviewing &&
+        status.toLowerCase() != 'in_progress' &&
+        currentIndex < totalSteps - 1 &&
+        currentIndex < maxUnlockedIndex;
+    final showRegen = onRegenerateStep != null && !isReviewing;
 
     final colors = context.appColors;
+    final controls = _buildConsoleControls(
+      isReviewing: isReviewing,
+      canGoBack: canGoBack,
+      showNext: showNext,
+      showRegen: showRegen,
+    );
+    final zoomButton = _FullscreenToggleButton(
+      isFullscreen: isFullscreen,
+      onTap: onToggleFullscreen,
+    );
 
     return Container(
       width: double.infinity,
@@ -564,211 +741,66 @@ class _TutorPanelHeaderState extends State<_TutorPanelHeader> {
         color: colors.topBarBackground,
         border: Border(bottom: BorderSide(color: colors.border, width: 1.0)),
       ),
-      child: Row(
-        children: [
-          // ─── Tutor icon + "Socratic Tutor" + Online dot ───
-          const AnimatedTutorIcon(size: 24),
-          const SizedBox(width: 8),
-          Text(
-            'Socratic Tutor',
-            style: AppTextStyles.subtitle2.copyWith(fontSize: 13),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: AppColors.accentGreen,
-              shape: BoxShape.circle,
-              boxShadow: Responsive.isMobile(context)
-                  ? null
-                  : [
-                      BoxShadow(
-                        color: AppColors.accentGreen.withValues(alpha: 0.6),
-                        blurRadius: 6,
-                      ),
-                    ],
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'Online',
-            style: AppTextStyles.captionBold.copyWith(
-              color: AppColors.accentGreen,
-              fontSize: 10,
-            ),
-          ),
-          const Spacer(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final singleRowMinWidth = _estimateSingleRowMinWidth(
+            context,
+            isReviewing: isReviewing,
+            canGoBack: canGoBack,
+            showNext: showNext,
+            showRegen: showRegen,
+          );
+          final useTwoRows = constraints.maxWidth < singleRowMinWidth;
 
-          // ─── Step Nav + Zoom cluster intact together on the right ───
-          Flexible(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Previous Step
-                    if (canGoBack) ...[
-                      _StepNavButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        label: 'Prev',
-                        tooltip:
-                            'Go back to previous step (${widget.currentIndex})',
-                        onTap: () =>
-                            widget.onStepChange(widget.currentIndex - 1),
-                        useGradient: true,
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    // Step pill
-                    StepPill(
-                      currentStep: widget.currentIndex + 1,
-                      totalSteps: widget.totalSteps,
-                      isReviewing: isReviewing,
-                    ),
-                    // Prerequisite badge
-                    if (widget.isPrerequisite) ...[
-                      const SizedBox(width: 6),
-                      Tooltip(
-                        message:
-                            widget.prerequisiteNote != null &&
-                                widget.prerequisiteNote!.trim().isNotEmpty
-                            ? 'Prerequisite: ${widget.prerequisiteNote}'
-                            : 'Foundational prerequisite step',
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: AppColors.amberGradient,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.school_rounded,
-                                size: 10,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Prereq',
-                                style: AppTextStyles.badge.copyWith(
-                                  fontSize: 9.5,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                    // Next Step button (only displayed when reviewing previous completed steps; hidden on final step or in process step)
-                    if (isReviewing &&
-                        widget.status.toLowerCase() != 'in_progress' &&
-                        widget.currentIndex < widget.totalSteps - 1 &&
-                        widget.currentIndex < widget.maxUnlockedIndex) ...[
-                      const SizedBox(width: 6),
-                      _StepNavButton(
-                        icon: Icons.arrow_forward_ios_rounded,
-                        label: 'Next',
-                        tooltip: 'Go to Step ${widget.currentIndex + 2}',
-                        onTap: () =>
-                            widget.onStepChange(widget.currentIndex + 1),
-                        iconAfterLabel: true,
-                        useGradient: true,
-                      ),
-                    ],
-                    // Regenerate Step button
-                    if (widget.onRegenerateStep != null && !isReviewing) ...[
-                      const SizedBox(width: 6),
-                      _StepNavButton(
-                        icon: Icons.refresh_rounded,
-                        label: 'Regen',
-                        tooltip: 'Regenerate Step ${widget.currentIndex + 1}',
-                        onTap: widget.onRegenerateStep,
-                        useGradient: true,
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    // Maximize / Restore button (Zoom icon intact in right cluster)
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      onEnter: (_) => setState(() => _isMaxHovered = true),
-                      onExit: (_) => setState(() => _isMaxHovered = false),
-                      child: GestureDetector(
-                        onTap: widget.onToggleFullscreen,
-                        child: Tooltip(
-                          message: widget.isFullscreen
-                              ? 'Exit Fullscreen'
-                              : 'Fullscreen',
-                          child: Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: _isMaxHovered
-                                  ? (context.isDarkMode
-                                        ? AppColors.primary.withValues(
-                                            alpha: 0.16,
-                                          )
-                                        : const Color(0xFFF3E8FF))
-                                  : (context.isDarkMode
-                                        ? AppColors.primary.withValues(
-                                            alpha: 0.08,
-                                          )
-                                        : Colors.transparent),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: _isMaxHovered
-                                    ? (context.isDarkMode
-                                          ? AppColors.primary.withValues(
-                                              alpha: 0.50,
-                                            )
-                                          : const Color(0xFFDDD6FE))
-                                    : (context.isDarkMode
-                                          ? AppColors.primary.withValues(
-                                              alpha: 0.25,
-                                            )
-                                          : const Color(0xFFE2E8F0)),
-                                width: 1,
-                              ),
-                              boxShadow: _isMaxHovered && context.isDarkMode
-                                  ? [
-                                      BoxShadow(
-                                        color: AppColors.primary.withValues(
-                                          alpha: 0.30,
-                                        ),
-                                        blurRadius: 8,
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: Icon(
-                              widget.isFullscreen
-                                  ? Icons.close_fullscreen_rounded
-                                  : Icons.open_in_full_rounded,
-                              size: 13,
-                              color: _isMaxHovered
-                                  ? (context.isDarkMode
-                                        ? AppColors.purpleLight
-                                        : AppColors.primaryViolet)
-                                  : (context.isDarkMode
-                                        ? AppColors.primary
-                                        : const Color(0xFF64748B)),
-                            ),
-                          ),
-                        ),
+          if (!useTwoRows) {
+            return Row(
+              children: [
+                _buildIdentityRow(context),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ..._withHorizontalSpacing(controls, 6),
+                          const SizedBox(width: 8),
+                          zoomButton,
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
+              ],
+            );
+          }
+
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildIdentityRow(context, allowShrinkTitle: true),
+                  ),
+                  const SizedBox(width: 8),
+                  zoomButton,
+                ],
               ),
-            ),
-          ),
-        ],
+              const SizedBox(height: 7),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: controls,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -778,7 +810,7 @@ class _TutorPanelHeaderState extends State<_TutorPanelHeader> {
 // Resources Panel Header — Minimal: icon + title + fullscreen
 // ═══════════════════════════════════════════════════════════════════
 
-class _ResourcesPanelHeader extends StatefulWidget {
+class _ResourcesPanelHeader extends StatelessWidget {
   final bool isFullscreen;
   final VoidCallback onToggleFullscreen;
 
@@ -786,13 +818,6 @@ class _ResourcesPanelHeader extends StatefulWidget {
     this.isFullscreen = false,
     required this.onToggleFullscreen,
   });
-
-  @override
-  State<_ResourcesPanelHeader> createState() => _ResourcesPanelHeaderState();
-}
-
-class _ResourcesPanelHeaderState extends State<_ResourcesPanelHeader> {
-  bool _isMaxHovered = false;
 
   @override
   Widget build(BuildContext context) {
@@ -819,68 +844,97 @@ class _ResourcesPanelHeaderState extends State<_ResourcesPanelHeader> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            'Learning Resources',
-            style: AppTextStyles.subtitle2.copyWith(fontSize: 13),
-          ),
-          const Spacer(),
-          // Maximize / Restore button
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            onEnter: (_) => setState(() => _isMaxHovered = true),
-            onExit: (_) => setState(() => _isMaxHovered = false),
-            child: GestureDetector(
-              onTap: widget.onToggleFullscreen,
-              child: Tooltip(
-                message: widget.isFullscreen ? 'Exit Fullscreen' : 'Fullscreen',
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: _isMaxHovered
-                        ? (context.isDarkMode
-                              ? AppColors.primary.withValues(alpha: 0.16)
-                              : const Color(0xFFF3E8FF))
-                        : (context.isDarkMode
-                              ? AppColors.primary.withValues(alpha: 0.08)
-                              : Colors.transparent),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: _isMaxHovered
-                          ? (context.isDarkMode
-                                ? AppColors.primary.withValues(alpha: 0.50)
-                                : const Color(0xFFDDD6FE))
-                          : (context.isDarkMode
-                                ? AppColors.primary.withValues(alpha: 0.25)
-                                : const Color(0xFFE2E8F0)),
-                      width: 1,
-                    ),
-                    boxShadow: _isMaxHovered && context.isDarkMode
-                        ? [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.30),
-                              blurRadius: 8,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Icon(
-                    widget.isFullscreen
-                        ? Icons.close_fullscreen_rounded
-                        : Icons.open_in_full_rounded,
-                    size: 13,
-                    color: _isMaxHovered
-                        ? (context.isDarkMode
-                              ? AppColors.purpleLight
-                              : AppColors.primaryViolet)
-                        : (context.isDarkMode
-                              ? AppColors.primary
-                              : const Color(0xFF64748B)),
-                  ),
-                ),
-              ),
+          Expanded(
+            child: Text(
+              'Learning Resources',
+              style: AppTextStyles.subtitle2.copyWith(fontSize: 13),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
+          const SizedBox(width: 8),
+          _FullscreenToggleButton(
+            isFullscreen: isFullscreen,
+            onTap: onToggleFullscreen,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _FullscreenToggleButton extends StatefulWidget {
+  final bool isFullscreen;
+  final VoidCallback onTap;
+
+  const _FullscreenToggleButton({
+    required this.isFullscreen,
+    required this.onTap,
+  });
+
+  @override
+  State<_FullscreenToggleButton> createState() =>
+      _FullscreenToggleButtonState();
+}
+
+class _FullscreenToggleButtonState extends State<_FullscreenToggleButton> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Tooltip(
+          message: widget.isFullscreen ? 'Exit Fullscreen' : 'Fullscreen',
+          child: Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: _isHovered
+                  ? (context.isDarkMode
+                        ? AppColors.primary.withValues(alpha: 0.16)
+                        : const Color(0xFFF3E8FF))
+                  : (context.isDarkMode
+                        ? AppColors.primary.withValues(alpha: 0.08)
+                        : Colors.transparent),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: _isHovered
+                    ? (context.isDarkMode
+                          ? AppColors.primary.withValues(alpha: 0.50)
+                          : const Color(0xFFDDD6FE))
+                    : (context.isDarkMode
+                          ? AppColors.primary.withValues(alpha: 0.25)
+                          : const Color(0xFFE2E8F0)),
+                width: 1,
+              ),
+              boxShadow: _isHovered && context.isDarkMode
+                  ? [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.30),
+                        blurRadius: 8,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(
+              widget.isFullscreen
+                  ? Icons.close_fullscreen_rounded
+                  : Icons.open_in_full_rounded,
+              size: 13,
+              color: _isHovered
+                  ? (context.isDarkMode
+                        ? AppColors.purpleLight
+                        : AppColors.primaryViolet)
+                  : (context.isDarkMode
+                        ? AppColors.primary
+                        : const Color(0xFF64748B)),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -1993,6 +2047,7 @@ class _MobileTabbedWorkspaceState extends ConsumerState<_MobileTabbedWorkspace>
           'mobile_socratic_${widget.session.sessionId}_${step.index}',
         ),
         stepIndex: step.index,
+        followUpCount: step.followUpCount as int? ?? 0,
         tutorExplanation: step.tutorExplanation,
         socraticQuestions: step.socraticQuestions,
         conversationHistory: ref

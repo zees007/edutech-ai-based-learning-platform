@@ -299,7 +299,7 @@ class _AuthCanvasState extends State<AuthCanvas>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: isDark
-            ? AppColors.surfaceMid.withValues(alpha: 0.85)
+            ? const Color(0xFF141523).withValues(alpha: 0.85)
             : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
@@ -547,7 +547,7 @@ class _AuthCanvasState extends State<AuthCanvas>
                               ? pulseDotColor.withValues(alpha: 0.15)
                               : null))
                   : (isDark
-                        ? AppColors.surfaceMid.withValues(alpha: 0.8)
+                        ? const Color(0xFF141523).withValues(alpha: 0.8)
                         : Colors.white),
               gradient: isActive && !isDark ? activeBgGradient : null,
               borderRadius: BorderRadius.circular(14),

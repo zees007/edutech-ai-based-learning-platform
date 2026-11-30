@@ -12,6 +12,8 @@ import '../../../../../../core/theme/app_colors.dart';
 import '../../../../../../core/theme/theme_palette.dart';
 import '../../../../../../core/providers/active_session_provider.dart';
 import '../../../../../../core/providers/permission_provider.dart';
+import '../../../../../../core/providers/session_quota_provider.dart';
+import '../../../../../../data/models/learning/session_response.dart';
 import 'mermaid_web_view.dart';
 import '../../../../../../core/constants/responsive.dart';
 import '../../../../widgets/animated_tutor_icon.dart';
@@ -33,6 +35,7 @@ class SocraticTutorChat extends ConsumerStatefulWidget {
   final List<dynamic>? conversationHistory;
   final String stepTitle;
   final int? stepIndex;
+  final int followUpCount;
 
   const SocraticTutorChat({
     super.key,
@@ -41,6 +44,7 @@ class SocraticTutorChat extends ConsumerStatefulWidget {
     this.conversationHistory,
     this.stepTitle = '',
     this.stepIndex,
+    this.followUpCount = 0,
   });
 
   @override
@@ -116,6 +120,9 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
       });
       _scrollToBottom();
     } else if (event['event_type'] == 'error') {
+      if (event['error_code'] == 'FOLLOW_UP_LIMIT_REACHED') {
+        ref.read(sessionQuotaProvider.notifier).refreshQuota();
+      }
       setState(() {
         _isTyping = false;
         _isStreaming = false;
@@ -359,13 +366,23 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
     });
   }
 
-  int get _followUpCount {
-    return _messages.where((m) => m.sender == _Sender.user).length;
+  int _resolveFollowUpCount(SessionResponse? session) {
+    final idx = widget.stepIndex;
+    if (session != null &&
+        idx != null &&
+        idx >= 0 &&
+        idx < session.steps.length) {
+      return session.steps[idx].followUpCount;
+    }
+    return widget.followUpCount;
   }
 
   void _sendMessage([String? prefilledText]) async {
     final perms = ref.read(permissionProvider);
-    if (perms.isFollowUpLimitReached(_followUpCount)) {
+    final currentFollowUpCount = _resolveFollowUpCount(
+      ref.read(activeSessionProvider).session,
+    );
+    if (perms.isFollowUpLimitReached(currentFollowUpCount)) {
       context.push('/subscription');
       return;
     }
@@ -402,7 +419,10 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
     }
 
     try {
-      ref.read(activeSessionProvider.notifier).sendFollowUpChat(text);
+      ref.read(activeSessionProvider.notifier).sendFollowUpChat(
+            text,
+            stepIndex: widget.stepIndex,
+          );
     } catch (e) {
       if (!mounted) return;
       final errorAnim = _createAnimController();
@@ -1015,9 +1035,12 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
     final questions = _suggestedQuestions;
     if (questions.isEmpty) return const SizedBox.shrink();
 
+    final followUpCount = _resolveFollowUpCount(
+      ref.watch(activeSessionProvider.select((s) => s.session)),
+    );
     final limitReached = ref
         .watch(permissionProvider)
-        .isFollowUpLimitReached(_followUpCount);
+        .isFollowUpLimitReached(followUpCount);
 
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
@@ -1047,15 +1070,17 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
               children: [
                 Text('💡', style: GoogleFonts.inter(fontSize: 13)),
                 const SizedBox(width: 6),
-                Text(
-                  'Suggested follow up questions',
-                  style: GoogleFonts.inter(
-                    color: context.isDarkMode
-                        ? context.appColors.textSecondary
-                        : const Color(0xFF64748B),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
+                Expanded(
+                  child: Text(
+                    'Suggested follow up questions',
+                    style: GoogleFonts.inter(
+                      color: context.isDarkMode
+                          ? context.appColors.textSecondary
+                          : const Color(0xFF64748B),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ],
@@ -1081,7 +1106,10 @@ class _SocraticTutorChatState extends ConsumerState<SocraticTutorChat>
 
   Widget _buildInputBar() {
     final perms = ref.watch(permissionProvider);
-    final limitReached = perms.isFollowUpLimitReached(_followUpCount);
+    final followUpCount = _resolveFollowUpCount(
+      ref.watch(activeSessionProvider.select((s) => s.session)),
+    );
+    final limitReached = perms.isFollowUpLimitReached(followUpCount);
     final limit = perms.followUpLimitPerStep;
     final hint = limitReached
         ? 'Follow-up limit ($limit) reached. Upgrade for more.'

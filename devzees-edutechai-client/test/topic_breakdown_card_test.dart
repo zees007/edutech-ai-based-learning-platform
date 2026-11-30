@@ -97,5 +97,62 @@ void main() {
 
       expect(startJourneyTapped, isTrue);
     });
+
+    testWidgets('isReadOnly disables journey taps and hides Start New Journey button',
+        (tester) async {
+      bool journeyTapped = false;
+      const items = [
+        TopicBreakdownItem(
+          topic: 'Quantum Mechanics',
+          sessionCount: 1,
+          percentage: 80.0,
+          sessionId: 'sess_1',
+          isComplete: false,
+          completedSteps: 4,
+          totalSteps: 5,
+          learningMode: 'visual',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TopicBreakdownCard(
+                topicBreakdown: items,
+                isReadOnly: true,
+                onJourneyTap: (_) {
+                  journeyTapped = true;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(InkWell), findsNothing);
+      await tester.tap(find.text('Quantum Mechanics'));
+      await tester.pumpAndSettle();
+      expect(journeyTapped, isFalse);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: TopicBreakdownCard(
+              topicBreakdown: [],
+              isReadOnly: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Start New Journey'), findsNothing);
+      expect(
+        find.text('This learner has no recorded learning journeys in this period.'),
+        findsOneWidget,
+      );
+    });
   });
 }

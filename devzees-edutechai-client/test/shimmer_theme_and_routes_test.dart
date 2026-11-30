@@ -3,13 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:devzees_edutechai_client/core/providers/auth_provider.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/app_theme.dart';
 import 'package:devzees_edutechai_client/presentation/pages/admin/widgets/admin_loading_skeleton.dart';
 import 'package:devzees_edutechai_client/presentation/pages/auth/auth_page.dart';
 import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/workspace/video_curator_shimmer.dart';
 import 'package:devzees_edutechai_client/presentation/pages/subscription/subscription_page.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/glass_loader_overlay.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_app_shell.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/shimmer_loading.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/theme_toggle_button.dart';
 
 class _MockAuthNotifier extends AuthNotifier {
   final AuthState initialState;
@@ -133,6 +137,21 @@ void main() {
 
         expect(find.byKey(const ValueKey('auth_form_body')), findsOneWidget);
         expect(find.byKey(const ValueKey('auth_refresh_skeleton_desktop')), findsNothing);
+        expect(find.byType(ThemeToggleButton), findsNothing);
+        final authScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(
+          authScaffold.backgroundColor,
+          AppColors.darkPalette.scaffoldBackground,
+        );
+        final footerContainer = tester.widget<Container>(
+          find.ancestor(
+            of: find.textContaining('© 2025 EduTechAI Inc.'),
+            matching: find.byType(Container),
+          ).first,
+        );
+        final footerBorder =
+            (footerContainer.decoration as BoxDecoration).border as Border;
+        expect(footerBorder.top.color, AppColors.darkPalette.border);
         expect(tester.takeException(), isNull);
       },
     );
@@ -199,5 +218,98 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'AppGradientSpinner inside dark Theme uses dark center background even if static AppColors is light',
+      (tester) async {
+        AppColors.setBrightness(Brightness.light);
+        addTearDown(() => AppColors.setBrightness(Brightness.dark));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Theme(
+              data: AppTheme.darkTheme,
+              child: const Scaffold(
+                body: AppGradientSpinner(size: 64, showSparkle: true),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final centerCircle = tester.widget<Container>(
+          find.ancestor(
+            of: find.byIcon(Icons.auto_awesome),
+            matching: find.byType(Container),
+          ).first,
+        );
+        final decoration = centerCircle.decoration as BoxDecoration;
+        expect(decoration.color, const Color(0xFF0B0C14).withValues(alpha: 0.9));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'LearningWorkspaceSkeleton renders cleanly on desktop and mobile in light and dark modes',
+      (tester) async {
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        for (final size in [
+          const Size(1280, 800),
+          const Size(820, 800),
+          const Size(375, 812),
+        ]) {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1.0;
+
+          for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+            await tester.pumpWidget(
+              _themedApp(
+                themeMode: themeMode,
+                home: const Scaffold(
+                  body: LearningWorkspaceSkeleton(showCommandHubHeader: true),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(milliseconds: 250));
+            expect(find.byType(LearningWorkspaceSkeleton), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'GlassLoaderOverlay inside dark Theme renders title in white even if static AppColors is light',
+      (tester) async {
+        AppColors.setBrightness(Brightness.light);
+        addTearDown(() => AppColors.setBrightness(Brightness.dark));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Theme(
+              data: AppTheme.darkTheme,
+              child: const Scaffold(
+                body: GlassLoaderOverlay(
+                  isLoading: true,
+                  title: 'Authenticating',
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final titleText = tester.widget<Text>(find.text('Authenticating'));
+        expect(titleText.style?.color, AppColors.darkPalette.textPrimary);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

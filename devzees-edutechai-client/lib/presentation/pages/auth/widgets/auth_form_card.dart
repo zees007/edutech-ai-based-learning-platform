@@ -852,7 +852,7 @@ class _AuthFormCardState extends ConsumerState<AuthFormCard> {
             ),
             filled: true,
             fillColor: isDark
-                ? AppColors.surfaceDark.withValues(alpha: 0.75)
+                ? context.appColors.surface.withValues(alpha: 0.75)
                 : const Color(0xFFF8FAFC),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
@@ -964,7 +964,7 @@ class _AuthFormCardState extends ConsumerState<AuthFormCard> {
             ),
             filled: true,
             fillColor: isDark
-                ? AppColors.surfaceDark.withValues(alpha: 0.75)
+                ? context.appColors.surface.withValues(alpha: 0.75)
                 : const Color(0xFFF8FAFC),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,

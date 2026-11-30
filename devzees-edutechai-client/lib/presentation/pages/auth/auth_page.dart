@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
+import 'package:devzees_edutechai_client/core/theme/app_theme.dart';
 import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import '../../../core/providers/auth_provider.dart';
@@ -64,82 +65,105 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         );
       }
     });
-    final isDark = context.isDarkMode;
+    return Theme(
+      data: AppTheme.darkTheme,
+      child: Builder(
+        builder: (themedContext) {
+          final isDark = themedContext.isDarkMode;
 
-    return Scaffold(
-      backgroundColor: isDark
-          ? context.appColors.scaffoldBackground
-          : const Color(0xFFF6F8FC),
-      body: GlassLoaderOverlay(
-        isLoading: authState.isLoading,
-        title: authState.loadingMessage ?? 'Authenticating',
-        child: Stack(
-          children: [
-            // Light Mode Ambient Background
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: !isDark ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  child: CustomPaint(
-                    painter: _AmbientBackgroundPainter(isDark: false),
-                  ),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Column(
+          return Scaffold(
+            backgroundColor: AppColors.darkPalette.scaffoldBackground,
+            body: GlassLoaderOverlay(
+              isLoading: authState.isLoading,
+              title: authState.loadingMessage ?? 'Authenticating',
+              child: Stack(
                 children: [
-                  AuthTopNavbar(isMobile: isMobile),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isMobile ? 16 : 32,
-                        vertical: isMobile ? 16 : 24,
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1240),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              AuthIntroHeader(isMobile: isMobile),
-                              SizedBox(height: isMobile ? 24 : 28),
-                              AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 280),
-                                switchInCurve: Curves.easeOut,
-                                switchOutCurve: Curves.easeIn,
-                                child: authState.isInitial
-                                    ? _buildRefreshSkeleton(
-                                        isMobile: isMobile,
-                                        isDark: isDark,
-                                      )
-                                    : KeyedSubtree(
-                                        key: const ValueKey('auth_form_body'),
-                                        child: isMobile
-                                            ? _buildMobileLayout()
-                                            : _buildDesktopLayout(),
-                                      ),
-                              ),
-                              const SizedBox(height: 48),
-                              _buildSiteFooter(isMobile, isDark),
-                            ],
-                          ),
+                  // Light Mode Ambient Background
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: !isDark ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        child: CustomPaint(
+                          painter: _AmbientBackgroundPainter(isDark: false),
                         ),
                       ),
+                    ),
+                  ),
+                  SafeArea(
+                    child: Column(
+                      children: [
+                        AuthTopNavbar(isMobile: isMobile),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isMobile ? 16 : 32,
+                              vertical: isMobile ? 16 : 24,
+                            ),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 1240,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    AuthIntroHeader(isMobile: isMobile),
+                                    SizedBox(height: isMobile ? 24 : 28),
+                                    AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 280,
+                                      ),
+                                      switchInCurve: Curves.easeOut,
+                                      switchOutCurve: Curves.easeIn,
+                                      child: authState.isInitial
+                                          ? _buildRefreshSkeleton(
+                                              themedContext,
+                                              isMobile: isMobile,
+                                              isDark: isDark,
+                                            )
+                                          : KeyedSubtree(
+                                              key: const ValueKey(
+                                                'auth_form_body',
+                                              ),
+                                              child: isMobile
+                                                  ? _buildMobileLayout(
+                                                      themedContext,
+                                                    )
+                                                  : _buildDesktopLayout(),
+                                            ),
+                                    ),
+                                    const SizedBox(height: 48),
+                                    _buildSiteFooter(
+                                      themedContext,
+                                      isMobile: isMobile,
+                                      isDark: isDark,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildRefreshSkeleton({required bool isMobile, required bool isDark}) {
+  Widget _buildRefreshSkeleton(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isDark,
+  }) {
     final colors = context.appColors;
     Widget buildCard({required double height}) {
       return Container(
@@ -217,7 +241,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  Widget _buildMobileLayout() {
+  Widget _buildMobileLayout(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -275,7 +299,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     );
   }
 
-  Widget _buildSiteFooter(bool isMobile, bool isDark) {
+  Widget _buildSiteFooter(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isDark,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(

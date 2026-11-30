@@ -4,10 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/responsive.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/providers/session_quota_provider.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/services/subscription_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/text_styles.dart';
+import '../../../data/models/admin/subscription_tier_model.dart';
 import '../../../data/models/subscription/payment_models.dart';
 import '../../../data/models/auth/user_current_profile_response.dart';
 import '../../widgets/glass_card.dart';
@@ -125,6 +127,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
 
     if (success == true) {
       ref.invalidate(userProvider);
+      ref.read(sessionQuotaProvider.notifier).refreshQuota();
     }
   }
 
@@ -165,6 +168,7 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
               reason: 'User disabled auto-renewal in settings',
             );
         ref.invalidate(userProvider);
+        ref.read(sessionQuotaProvider.notifier).refreshQuota();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Auto-renewal cancelled successfully.')),
@@ -552,6 +556,8 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
   Widget _buildPlansTab(BuildContext context, String currentTier, bool isMobile) {
     final catalogAsync = ref.watch(pricingCatalogProvider);
     final catalog = catalogAsync.value ?? PricingCatalogModel.defaultCatalog;
+    final publicTiers =
+        ref.watch(publicTiersProvider).value ?? const <SubscriptionTierModel>[];
 
     final isAnnual = _billingCycle == 'annual';
 
@@ -574,9 +580,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
       price: '\$0',
       billingCycle: isAnnual ? 'yr' : 'mo',
       description: 'Essential AI tutoring for curious learners starting out.',
-      features: const [
+      features: [
         '10 AI Sessions / month',
-        '1 Follow-Up Question / step',
+        SubscriptionTierModel.followUpLabelForSlug(
+          publicTiers,
+          'free',
+          fallbackLimit: 1,
+        ),
         '1 YouTube Video / step',
         'Bite-Sized & Visual Modes',
         'Milestone Quizzes & XP',
@@ -596,9 +606,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
       price: proPrice,
       billingCycle: isAnnual ? 'yr' : 'mo',
       description: 'Full agent squad, deep dive modes, & Markdown export.',
-      features: const [
+      features: [
         'Unlimited AI Sessions',
-        '5 Follow-Up Questions / step',
+        SubscriptionTierModel.followUpLabelForSlug(
+          publicTiers,
+          'pro',
+          fallbackLimit: 5,
+        ),
         '3 YouTube Videos / step',
         'Unlock Deep Dive Mode',
         'Read Academic Papers & PDFs',
@@ -624,9 +638,13 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
       price: ultraPrice,
       billingCycle: isAnnual ? 'yr' : 'mo',
       description: 'Unrestricted multi-agent squad, live research search, PDF export & 2x Streak XP.',
-      features: const [
+      features: [
         'Everything in Pro +',
-        'Unlimited Follow-Up Chat',
+        SubscriptionTierModel.followUpLabelForSlug(
+          publicTiers,
+          'ultra',
+          fallbackLimit: null,
+        ),
         '5 YouTube Videos / step',
         'Live Academic Paper Search',
         'PDF (.pdf) Export',

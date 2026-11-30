@@ -116,11 +116,12 @@ class SearchableCountryDropdownState extends State<SearchableCountryDropdown>
                 child: StatefulBuilder(
                   builder: (context, setOverlayState) {
                     final isDark = widget.isDark;
-                    final colors = context.appColors;
+                    final colors = isDark
+                        ? AppColors.darkPalette
+                        : AppColors.lightPalette;
                     final textPrimary = colors.textPrimary;
                     final textSecondary = colors.textSecondary;
-                    final bgColor =
-                        isDark ? AppColors.surfaceDark : colors.surface;
+                    final bgColor = colors.surface;
 
                     return Container(
                       width: triggerSize.width,
@@ -171,7 +172,7 @@ class SearchableCountryDropdownState extends State<SearchableCountryDropdown>
                                 height: 38,
                                 decoration: BoxDecoration(
                                   color: isDark
-                                      ? AppColors.surfaceDark
+                                      ? colors.surface
                                       : Colors.white,
                                   borderRadius: BorderRadius.circular(9),
                                   border: Border.all(
@@ -444,7 +445,7 @@ class SearchableCountryDropdownState extends State<SearchableCountryDropdown>
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: isDark
-                    ? AppColors.surfaceDark.withValues(alpha: 0.75)
+                    ? context.appColors.surface.withValues(alpha: 0.75)
                     : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(

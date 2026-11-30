@@ -12,12 +12,14 @@ class TopicBreakdownCard extends StatelessWidget {
   final List<TopicBreakdownItem> topicBreakdown;
   final VoidCallback? onStartNewJourney;
   final ValueChanged<TopicBreakdownItem>? onJourneyTap;
+  final bool isReadOnly;
 
   const TopicBreakdownCard({
     super.key,
     required this.topicBreakdown,
     this.onStartNewJourney,
     this.onJourneyTap,
+    this.isReadOnly = false,
   });
 
   void _handleStartNewJourney(BuildContext context) {
@@ -237,10 +239,11 @@ class TopicBreakdownCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: (isDark
-                          ? const Color(0xFF818CF8)
-                          : const Color(0xFF6366F1))
-                      .withValues(alpha: 0.15),
+                  color:
+                      (isDark
+                              ? const Color(0xFF818CF8)
+                              : const Color(0xFF6366F1))
+                          .withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -315,7 +318,9 @@ class TopicBreakdownCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'You haven\'t explored any learning journeys during this timeframe.\nStart a new journey to begin leveling up!',
+                    isReadOnly
+                        ? 'This learner has no recorded learning journeys in this period.'
+                        : 'You haven\'t explored any learning journeys during this timeframe.\nStart a new journey to begin leveling up!',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.caption.copyWith(
                       color: isDark
@@ -324,24 +329,26 @@ class TopicBreakdownCard extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  GradientButton(
-                    text: 'Start New Journey',
-                    icon: Icons.add_rounded,
-                    iconFirst: true,
-                    height: 40,
-                    borderRadius: BorderRadius.circular(12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
+                  if (!isReadOnly) ...[
+                    const SizedBox(height: 18),
+                    GradientButton(
+                      text: 'Start New Journey',
+                      icon: Icons.add_rounded,
+                      iconFirst: true,
+                      height: 40,
+                      borderRadius: BorderRadius.circular(12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                      onPressed: () => _handleStartNewJourney(context),
                     ),
-                    textStyle: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                    onPressed: () => _handleStartNewJourney(context),
-                  ),
+                  ],
                 ],
               ),
             )
@@ -401,79 +408,85 @@ class TopicBreakdownCard extends StatelessWidget {
     ];
     final barColor = colors[index % colors.length];
 
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Title Row with Topic & Status Badge
+          Row(
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: t.topic,
+                  waitDuration: const Duration(milliseconds: 300),
+                  child: Text(
+                    t.topic,
+                    style: AppTextStyles.label.copyWith(
+                      color: isDark
+                          ? context.appColors.textPrimary
+                          : const Color(0xFF1E293B),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatusBadge(isComplete, isDark),
+            ],
+          ),
+          const SizedBox(height: 7),
+
+          // 2. Metadata Row: Mode Pill + Steps Pill on left, Percentage on right
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildModePill(t.learningMode, isDark),
+                    const SizedBox(width: 6),
+                    _buildStepsPill(t.completedSteps, t.totalSteps, isDark),
+                  ],
+                ),
+                _buildPercentagePill(t.percentage, isComplete, isDark),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // 3. Progress Track
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (t.percentage / 100).clamp(0.04, 1.0),
+              backgroundColor: isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.black.withValues(alpha: 0.06),
+              valueColor: AlwaysStoppedAnimation<Color>(barColor),
+              minHeight: 6,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (isReadOnly) {
+      return content;
+    }
+
     return InkWell(
       onTap: () => _handleJourneyTap(context, t),
       borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Title Row with Topic & Status Badge
-            Row(
-              children: [
-                Expanded(
-                  child: Tooltip(
-                    message: t.topic,
-                    waitDuration: const Duration(milliseconds: 300),
-                    child: Text(
-                      t.topic,
-                      style: AppTextStyles.label.copyWith(
-                        color: isDark
-                            ? context.appColors.textPrimary
-                            : const Color(0xFF1E293B),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _buildStatusBadge(isComplete, isDark),
-              ],
-            ),
-            const SizedBox(height: 7),
-
-            // 2. Metadata Row: Mode Pill + Steps Pill on left, Percentage on right
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildModePill(t.learningMode, isDark),
-                      const SizedBox(width: 6),
-                      _buildStepsPill(t.completedSteps, t.totalSteps, isDark),
-                    ],
-                  ),
-                  _buildPercentagePill(t.percentage, isComplete, isDark),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-
-            // 3. Progress Track
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (t.percentage / 100).clamp(0.04, 1.0),
-                backgroundColor: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : Colors.black.withValues(alpha: 0.06),
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                minHeight: 6,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: content,
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:devzees_edutechai_client/data/models/auth/user_current_profile_r
 import 'package:devzees_edutechai_client/data/models/dashboard/dashboard_response.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/learning_dashboard_view.dart';
+import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/weak_concepts_card.dart';
 import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/dashboard_loading_skeleton.dart';
 import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/mobile_dashboard_top_bar.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/theme_toggle_button.dart';
@@ -150,9 +151,7 @@ void main() {
           builder: (context) {
             final isMobile = Responsive.isMobile(context);
             return Scaffold(
-              appBar: isMobile
-                  ? const MobileDashboardTopBar()
-                  : null,
+              appBar: isMobile ? const MobileDashboardTopBar() : null,
               body: SizedBox(
                 width: width,
                 height: height,
@@ -304,12 +303,15 @@ void main() {
       await tester.tap(find.text('Quizzes'));
       await tester.pumpAndSettle();
       expect(find.text('Quiz Comprehension & Accuracy Curve'), findsOneWidget);
-      expect(find.text('Concepts Needing Reinforcement'), findsOneWidget);
+      expect(find.text('Concepts to Review'), findsOneWidget);
 
       // Tap Journeys tab
       await tester.tap(find.text('Journeys'));
       await tester.pumpAndSettle();
-      expect(find.text('Top 2 Learning Journey Mastery Breakdown'), findsOneWidget);
+      expect(
+        find.text('Top 2 Learning Journey Mastery Breakdown'),
+        findsOneWidget,
+      );
 
       // Tap Trophies tab
       await tester.tap(find.text('Trophies').first);
@@ -346,6 +348,43 @@ void main() {
 
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
+    },
+  );
+
+  testWidgets(
+    'WeakConceptsCard shows Review button by default and hides it when showReviewButton is false',
+    (tester) async {
+      final concepts =
+          dummyDashboardData.quizMetrics.conceptsNeedingReinforcement;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(body: WeakConceptsCard(weakConcepts: concepts)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Concepts to Review'), findsOneWidget);
+      expect(find.text('Review'), findsNWidgets(concepts.length));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: WeakConceptsCard(
+                weakConcepts: concepts,
+                showReviewButton: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Concepts to Review'), findsOneWidget);
+      expect(find.text('Review'), findsNothing);
     },
   );
 }

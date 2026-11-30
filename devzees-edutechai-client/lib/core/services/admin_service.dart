@@ -56,7 +56,7 @@ class AdminService {
   /// Search users with pagination and optional lookup text.
   Future<PaginatedUserResponse> searchUsers({
     int page = 0,
-    int size = 50,
+    int size = 25,
     String? lookupText,
     String? sortBy,
     bool? isDesc,
@@ -107,7 +107,7 @@ class AdminService {
   /// Search roles with pagination.
   Future<PaginatedRoleResponse> searchRoles({
     int page = 0,
-    int size = 50,
+    int size = 25,
     String? lookupText,
     String? sortBy,
     bool? isDesc,

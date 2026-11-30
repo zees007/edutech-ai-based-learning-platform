@@ -22,6 +22,7 @@ import '../../../widgets/theme_toggle_button.dart';
 /// On mobile view, the sidebar hamburger icon is pinned at the far left, the theme switcher is
 /// pinned at the far right, and the 4 gamification status badges smoothly scroll horizontally in the middle.
 class LearnerStandingHud extends ConsumerWidget {
+  final AsyncValue<LearnerStanding>? standingOverride;
   final DashboardSummary? fallbackSummary;
   final List<AchievementItem>? fallbackAchievements;
   final bool isTopBar;
@@ -32,6 +33,7 @@ class LearnerStandingHud extends ConsumerWidget {
 
   const LearnerStandingHud({
     super.key,
+    this.standingOverride,
     this.fallbackSummary,
     this.fallbackAchievements,
     this.isTopBar = false,
@@ -43,7 +45,8 @@ class LearnerStandingHud extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final standingAsync = ref.watch(learnerStandingProvider);
+    final AsyncValue<LearnerStanding> standingAsync =
+        standingOverride ?? ref.watch(learnerStandingProvider);
     final isDark = context.isDarkMode;
 
     return standingAsync.when(

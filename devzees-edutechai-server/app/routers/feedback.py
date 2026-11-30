@@ -219,7 +219,7 @@ async def list_admin_feedbacks(
     status: str | None = Query(default=None, description="Filter: 'pending', 'featured', or 'archived'"),
     lookup_text: str | None = Query(default=None, description="Search term for user name, email, topic, or quote"),
     page: int = Query(default=0, ge=0),
-    size: int = Query(default=10, ge=1, le=100),
+    size: int = Query(default=25, ge=1, le=1000),
     db: AsyncSession = Depends(get_db),
 ):
     """

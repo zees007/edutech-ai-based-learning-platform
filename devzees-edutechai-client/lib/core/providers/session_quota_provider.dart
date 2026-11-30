@@ -37,8 +37,13 @@ class SessionQuotaState {
 }
 
 class SessionQuotaNotifier extends Notifier<SessionQuotaState> {
+  bool _isDisposed = false;
+
   @override
   SessionQuotaState build() {
+    _isDisposed = false;
+    ref.onDispose(() => _isDisposed = true);
+
     ref.listen(currentUserIdProvider, (previous, next) {
       if (next == null) {
         state = const SessionQuotaState();
@@ -46,20 +51,33 @@ class SessionQuotaNotifier extends Notifier<SessionQuotaState> {
         fetchQuota();
       }
     });
+
+    final initialUserId = ref.read(currentUserIdProvider);
+    if (initialUserId != null) {
+      Future.microtask(() {
+        if (!_isDisposed && state.quota == null && !state.isLoading) {
+          fetchQuota();
+        }
+      });
+    }
+
     return const SessionQuotaState();
   }
 
   Future<void> fetchQuota() async {
+    if (_isDisposed) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final service = ref.read(learningServiceProvider);
       final quota = await service.fetchSessionQuota();
+      if (_isDisposed) return;
       state = state.copyWith(
         quota: quota,
         isLoading: false,
         clearError: true,
       );
     } catch (e) {
+      if (_isDisposed) return;
       state = state.copyWith(
         isLoading: false,
         error: e.toString(),

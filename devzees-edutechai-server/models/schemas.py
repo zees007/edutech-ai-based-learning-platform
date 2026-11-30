@@ -291,6 +291,7 @@ class ExplanationChunkEvent(WSEventBase):
     step_index: int
     content: str  # The text chunk
     is_final: bool = False
+    follow_up_count: int | None = None
 
 
 class SocraticQuestionsEvent(WSEventBase):

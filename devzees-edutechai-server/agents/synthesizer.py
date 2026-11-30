@@ -59,6 +59,7 @@ class SynthesizerAgent(BaseAgent):
         step_index: int,
         content: str,
         is_final: bool = False,
+        follow_up_count: int | None = None,
     ) -> ExplanationChunkEvent:
         """Create a WebSocket event for a streamed explanation chunk."""
         return ExplanationChunkEvent(
@@ -66,6 +67,7 @@ class SynthesizerAgent(BaseAgent):
             step_index=step_index,
             content=content,
             is_final=is_final,
+            follow_up_count=follow_up_count,
         )
 
     def create_socratic_questions_event(

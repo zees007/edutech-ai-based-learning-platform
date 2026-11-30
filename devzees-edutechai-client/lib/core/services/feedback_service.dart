@@ -71,7 +71,7 @@ class FeedbackService {
     String? status,
     String? lookupText,
     int page = 0,
-    int size = 10,
+    int size = 25,
   }) async {
     try {
       final queryParams = <String, dynamic>{

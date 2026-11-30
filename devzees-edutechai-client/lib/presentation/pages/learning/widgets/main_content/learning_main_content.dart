@@ -6,7 +6,7 @@ import '../../../../../core/theme/theme_palette.dart';
 import '../../../../../core/theme/text_styles.dart';
 import '../../../../../presentation/widgets/gradient_text.dart';
 import '../../../../../presentation/widgets/gradient_button.dart';
-import '../../../../../presentation/widgets/app_gradient_spinner.dart';
+import '../../../../../presentation/widgets/shimmer_app_shell.dart';
 import 'journey_prompt_card.dart';
 import '../../../../../core/providers/learning_provider.dart';
 import '../../../../../core/providers/active_session_provider.dart';
@@ -51,7 +51,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
       barrierDismissible: false,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: isDark ? context.appColors.scaffoldBackground : Colors.white,
+          backgroundColor: isDark
+              ? context.appColors.scaffoldBackground
+              : Colors.white,
           insetPadding: EdgeInsets.symmetric(
             horizontal: isMobile ? 16 : 24,
             vertical: 24,
@@ -59,7 +61,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color: (isDark ? AppColors.primary : AppColors.purple).withValues(alpha: 0.3),
+              color: (isDark ? AppColors.primary : AppColors.purple).withValues(
+                alpha: 0.3,
+              ),
               width: 1.5,
             ),
           ),
@@ -69,9 +73,7 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
             isMobile ? 16 : 20,
             12,
           ),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 16 : 20,
-          ),
+          contentPadding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 20),
           actionsPadding: EdgeInsets.fromLTRB(
             isMobile ? 16 : 20,
             16,
@@ -87,7 +89,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                   color: accentColor.withValues(alpha: 0.12),
                 ),
                 child: Icon(
-                  isPremium ? Icons.stop_circle_outlined : Icons.warning_amber_rounded,
+                  isPremium
+                      ? Icons.stop_circle_outlined
+                      : Icons.warning_amber_rounded,
                   color: accentColor,
                   size: 20,
                 ),
@@ -110,13 +114,16 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                 ? Text(
                     'Are you sure you want to stop? The current milestone synthesis and notes will be discarded.',
                     style: AppTextStyles.body2.copyWith(
-                      color: isDark ? const Color(0xFF9CA3AF) : context.appColors.textSecondary,
+                      color: isDark
+                          ? const Color(0xFF9CA3AF)
+                          : context.appColors.textSecondary,
                       height: 1.45,
                       fontSize: isMobile ? 13 : 14,
                     ),
                   )
                 : _ShiningWarningText(
-                    text: 'AI compute has been allocated for this session. Cancelling now will still count as 1 of your 10 free monthly sessions.',
+                    text:
+                        'AI compute has been allocated for this session. Cancelling now will still count as 1 of your 10 free monthly sessions.',
                     isDark: isDark,
                     isMobile: isMobile,
                   ),
@@ -146,7 +153,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                       style: AppTextStyles.button.copyWith(
                         fontSize: isMobile ? 12 : 13,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white70 : context.appColors.textSecondary,
+                        color: isDark
+                            ? Colors.white70
+                            : context.appColors.textSecondary,
                       ),
                     ),
                   ),
@@ -182,7 +191,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
       // Phase 1: Instant abort during initial milestone planning
       setState(() => _isCancelling = true);
       try {
-        await ref.read(activeSessionProvider.notifier).cancelSessionCreation(isPhase1: true);
+        await ref
+            .read(activeSessionProvider.notifier)
+            .cancelSessionCreation(isPhase1: true);
         if (context.mounted) {
           CenterToast.showInfo(
             context,
@@ -215,7 +226,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
         _isCancelling = true;
       });
       try {
-        await ref.read(activeSessionProvider.notifier).cancelSessionCreation(isPhase1: false);
+        await ref
+            .read(activeSessionProvider.notifier)
+            .cancelSessionCreation(isPhase1: false);
         if (context.mounted) {
           if (isPremium) {
             CenterToast.showSuccess(
@@ -263,77 +276,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
 
     if (activeState.session != null || activeState.isLoading) {
       if (activeState.isLoading || _isConfirmationModalOpen || _isCancelling) {
-        // When switching session from learning history, display the theme gradient spinner in a card
+        // When loading a session from dashboard or learning history, display the workspace content shimmer
         if (!activeState.isSynthesizing && !_isConfirmationModalOpen) {
-          final isDark = context.isDarkMode;
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 320),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: (isDark ? AppColors.primary : AppColors.purple)
-                      .withValues(alpha: 0.45),
-                  width: 1.5,
-                ),
-                color: isMobile
-                    ? (isDark ? context.appColors.scaffoldBackground : Colors.white)
-                    : null,
-                gradient: isMobile ? null : (context.isDarkMode ? const LinearGradient(colors: [Color(0xF511121D), Color(0xEE0E0F18)], begin: Alignment.topLeft, end: Alignment.bottomRight) : const LinearGradient(colors: [Color(0xFAFFFFFF), Color(0xF5F9F9FB)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                boxShadow: [
-                  if (!isMobile) ...[
-                    BoxShadow(
-                      color: (isDark ? AppColors.primary : AppColors.purple)
-                          .withValues(alpha: 0.3),
-                      blurRadius: 40,
-                      spreadRadius: -10,
-                    ),
-                    BoxShadow(
-                      color: (isDark
-                          ? AppColors.primary.withValues(alpha: 0.2)
-                          : AppColors.accentPink.withValues(alpha: 0.2)),
-                      blurRadius: 30,
-                      spreadRadius: -5,
-                    ),
-                  ],
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppGradientSpinner(
-                    size: 56,
-                    strokeWidth: 3.5,
-                    showSparkle: true,
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Loading Session',
-                    style: AppTextStyles.h4.copyWith(
-                      letterSpacing: 0.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Restoring your learning journey...',
-                    style: AppTextStyles.body2.copyWith(
-                      color: context.appColors.textSecondary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-                ),
-              ),
-            ),
-          );
+          return const LearningWorkspaceSkeleton(showCommandHubHeader: true);
         }
 
         String title = "Initializing AI Compute Cluster";
@@ -358,9 +303,7 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
           onCancel: () => _handleCancelJourney(context, isPhase2),
         );
       }
-      return const ActiveLearningWorkspace(
-        key: ValueKey('active_workspace'),
-      );
+      return const ActiveLearningWorkspace(key: ValueKey('active_workspace'));
     }
 
     final isDark = context.isDarkMode;
@@ -372,7 +315,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
 
     return Container(
       color: isDark
-          ? (isMobile ? context.appColors.scaffoldBackground : context.appColors.scaffoldBackground)
+          ? (isMobile
+                ? context.appColors.scaffoldBackground
+                : context.appColors.scaffoldBackground)
           : const Color(0xFFF6F8FC),
       child: Stack(
         children: [
@@ -386,7 +331,27 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                   curve: Curves.easeInOut,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: (context.isDarkMode ? const RadialGradient(center: Alignment(0.0, -0.3), radius: 1.2, colors: [Color(0xFF151624), Color(0xFF0E0F18), Color(0xFF0B0C13)], stops: [0.0, 0.5, 1.0]) : const RadialGradient(center: Alignment(0.0, -0.3), radius: 1.2, colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC), Color(0xFFF6F8FC)], stops: [0.0, 0.5, 1.0])),
+                      gradient: (context.isDarkMode
+                          ? const RadialGradient(
+                              center: Alignment(0.0, -0.3),
+                              radius: 1.2,
+                              colors: [
+                                Color(0xFF151624),
+                                Color(0xFF0E0F18),
+                                Color(0xFF0B0C13),
+                              ],
+                              stops: [0.0, 0.5, 1.0],
+                            )
+                          : const RadialGradient(
+                              center: Alignment(0.0, -0.3),
+                              radius: 1.2,
+                              colors: [
+                                Color(0xFFFFFFFF),
+                                Color(0xFFF8FAFC),
+                                Color(0xFFF6F8FC),
+                              ],
+                              stops: [0.0, 0.5, 1.0],
+                            )),
                     ),
                   ),
                 ),
@@ -541,7 +506,8 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
 
                               AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 300),
-                                child: (sessionsState.isLoading ||
+                                child:
+                                    (sessionsState.isLoading ||
                                         displaySessions.isNotEmpty)
                                     ? _buildRecentJourneysSection(
                                         context: context,
@@ -610,7 +576,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                                                   ? AppTextStyles.caption
                                                   : AppTextStyles.body2)
                                               .copyWith(
-                                                color: context.appColors.textSecondary,
+                                                color: context
+                                                    .appColors
+                                                    .textSecondary,
                                               ),
                                     ),
                                     SizedBox(height: isMobile ? 6 : 10),
@@ -677,17 +645,21 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
     required double horizontalPadding,
     required double verticalPadding,
   }) {
-    final double innerWidth =
-        (availableWidth - horizontalPadding * 2).clamp(0.0, 1020.0);
+    final double innerWidth = (availableWidth - horizontalPadding * 2).clamp(
+      0.0,
+      1020.0,
+    );
     final int itemCount = isLoading ? 3 : displaySessions.length;
     final bool useCarousel = isMobile || innerWidth < 430;
-    final double gap = isMobile ? 10.0 : (isTablet || innerWidth < 760 ? 8.0 : 12.0);
-    final double carouselCardWidth =
-        (innerWidth * 0.72).clamp(210.0, 248.0);
+    final double gap = isMobile
+        ? 10.0
+        : (isTablet || innerWidth < 760 ? 8.0 : 12.0);
+    final double carouselCardWidth = (innerWidth * 0.72).clamp(210.0, 248.0);
     final double rowCardWidth = itemCount > 0
         ? ((innerWidth - gap * (itemCount - 1)) / itemCount).clamp(136.0, 285.0)
         : 285.0;
-    final bool useCompactCard = !useCarousel && (isTablet || rowCardWidth < 235.0);
+    final bool useCompactCard =
+        !useCarousel && (isTablet || rowCardWidth < 235.0);
 
     List<Widget> buildItems(double cardWidth) {
       final skeletonTitleWidths = [140.0, 115.0, 155.0];
@@ -718,7 +690,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
     }
 
     return Padding(
-      key: ValueKey(isLoading ? 'recent_journeys_loading' : 'recent_journeys_loaded'),
+      key: ValueKey(
+        isLoading ? 'recent_journeys_loading' : 'recent_journeys_loaded',
+      ),
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
         vertical: verticalPadding,
@@ -738,13 +712,14 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                     child: Text(
                       'Continue Your Recent Active Journeys',
                       textAlign: TextAlign.center,
-                      style: (isMobile
-                              ? AppTextStyles.subtitle2
-                              : AppTextStyles.subtitle1)
-                          .copyWith(
-                            color: context.appColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      style:
+                          (isMobile
+                                  ? AppTextStyles.subtitle2
+                                  : AppTextStyles.subtitle1)
+                              .copyWith(
+                                color: context.appColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                     ),
                   ),
                 ],
@@ -879,10 +854,12 @@ class _ShiningWarningTextState extends State<_ShiningWarningText>
 
   @override
   Widget build(BuildContext context) {
-    final baseColor =
-        widget.isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
-    final shineColor =
-        widget.isDark ? const Color(0xFFFFFBEB) : const Color(0xFFEA580C);
+    final baseColor = widget.isDark
+        ? const Color(0xFFF87171)
+        : const Color(0xFFDC2626);
+    final shineColor = widget.isDark
+        ? const Color(0xFFFFFBEB)
+        : const Color(0xFFEA580C);
 
     return AnimatedBuilder(
       animation: _shimmerController,
@@ -896,11 +873,7 @@ class _ShiningWarningTextState extends State<_ShiningWarningText>
             return LinearGradient(
               begin: Alignment(start - 1.0, 0),
               end: Alignment(start + 1.0, 0),
-              colors: [
-                baseColor,
-                shineColor,
-                baseColor,
-              ],
+              colors: [baseColor, shineColor, baseColor],
               stops: const [0.0, 0.5, 1.0],
             ).createShader(bounds);
           },

@@ -7,12 +7,7 @@ import '../pages/dashboard/widgets/dashboard_loading_skeleton.dart';
 import 'shimmer_loading.dart';
 
 /// Identifies which route shell [ShimmerAppShell] mirrors during auth rehydration (`F5`).
-enum ShimmerShellVariant {
-  learning,
-  dashboard,
-  admin,
-  subscription,
-}
+enum ShimmerShellVariant { learning, dashboard, admin, subscription }
 
 /// Route-aware, theme-adaptive skeleton shell shown during initial session
 /// rehydration (`authState.isInitial`) on cold start or browser refresh (`F5`).
@@ -37,17 +32,22 @@ class ShimmerAppShell extends StatelessWidget {
       backgroundColor: colors.scaffoldBackground,
       body: SafeArea(
         child: switch (variant) {
-          ShimmerShellVariant.subscription =>
-            _buildSubscriptionSkeleton(context, isMobile),
-          ShimmerShellVariant.admin => isMobile
-              ? _buildMobileShell(context, isAdmin: true)
-              : _buildAdminDesktopSkeleton(context),
-          ShimmerShellVariant.dashboard => isMobile
-              ? _buildMobileShell(context, isDashboard: true)
-              : _buildLearningDesktopSkeleton(context, isDashboard: true),
-          ShimmerShellVariant.learning => isMobile
-              ? _buildMobileShell(context)
-              : _buildLearningDesktopSkeleton(context),
+          ShimmerShellVariant.subscription => _buildSubscriptionSkeleton(
+            context,
+            isMobile,
+          ),
+          ShimmerShellVariant.admin =>
+            isMobile
+                ? _buildMobileShell(context, isAdmin: true)
+                : _buildAdminDesktopSkeleton(context),
+          ShimmerShellVariant.dashboard =>
+            isMobile
+                ? _buildMobileShell(context, isDashboard: true)
+                : _buildLearningDesktopSkeleton(context, isDashboard: true),
+          ShimmerShellVariant.learning =>
+            isMobile
+                ? _buildMobileShell(context)
+                : _buildLearningDesktopSkeleton(context),
         },
       ),
     );
@@ -124,90 +124,12 @@ class ShimmerAppShell extends StatelessWidget {
                         padding: EdgeInsets.all(24),
                         child: DashboardLoadingSkeleton(),
                       )
-                    : _buildLearningWorkspaceSkeleton(context),
+                    : const LearningWorkspaceSkeleton(),
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildLearningWorkspaceSkeleton(BuildContext context) {
-    final colors = context.appColors;
-    final isDark = context.isDarkMode;
-
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildStepperSkeleton(context),
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 700) {
-                return _buildActiveLessonCardSkeleton(context);
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 55,
-                    child: _buildActiveLessonCardSkeleton(context),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 45,
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: colors.border),
-                        boxShadow: isDark ? null : colors.cardShadow,
-                      ),
-                      child: ShimmerLoading(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: const [
-                                ShimmerBox(width: 84, height: 28),
-                                SizedBox(width: 8),
-                                ShimmerBox(width: 84, height: 28),
-                                SizedBox(width: 8),
-                                ShimmerBox(width: 72, height: 28),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            const ShimmerBox(
-                              width: double.infinity,
-                              height: 150,
-                              borderRadius: BorderRadius.all(Radius.circular(14)),
-                            ),
-                            const SizedBox(height: 16),
-                            const ShimmerBox(width: 200, height: 14),
-                            const SizedBox(height: 8),
-                            const ShimmerBox(width: 140, height: 12),
-                            const SizedBox(height: 20),
-                            const ShimmerBox(
-                              width: double.infinity,
-                              height: 110,
-                              borderRadius: BorderRadius.all(Radius.circular(14)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
     );
   }
 
@@ -313,15 +235,9 @@ class ShimmerAppShell extends StatelessWidget {
                     ShimmerLoading(
                       child: Column(
                         children: [
-                          ShimmerBox(
-                            width: isMobile ? 220 : 320,
-                            height: 28,
-                          ),
+                          ShimmerBox(width: isMobile ? 220 : 320, height: 28),
                           const SizedBox(height: 12),
-                          ShimmerBox(
-                            width: isMobile ? 260 : 420,
-                            height: 14,
-                          ),
+                          ShimmerBox(width: isMobile ? 260 : 420, height: 14),
                           const SizedBox(height: 24),
                           const ShimmerBox(
                             width: 220,
@@ -338,11 +254,17 @@ class ShimmerAppShell extends StatelessWidget {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: _buildPlanCardSkeleton(context, isDark)),
+                          Expanded(
+                            child: _buildPlanCardSkeleton(context, isDark),
+                          ),
                           const SizedBox(width: 20),
-                          Expanded(child: _buildPlanCardSkeleton(context, isDark)),
+                          Expanded(
+                            child: _buildPlanCardSkeleton(context, isDark),
+                          ),
                           const SizedBox(width: 20),
-                          Expanded(child: _buildPlanCardSkeleton(context, isDark)),
+                          Expanded(
+                            child: _buildPlanCardSkeleton(context, isDark),
+                          ),
                         ],
                       ),
                   ],
@@ -431,27 +353,27 @@ class ShimmerAppShell extends StatelessWidget {
             child: isDashboard
                 ? const DashboardLoadingSkeleton()
                 : isAdmin
-                    ? const AdminTableSkeleton(showMetricsRow: true, rowCount: 4)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ShimmerLoading(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: List.generate(
-                                4,
-                                (_) => const ShimmerBox(
-                                  width: 24,
-                                  height: 24,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
+                ? const AdminTableSkeleton(showMetricsRow: true, rowCount: 4)
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerLoading(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: List.generate(
+                            4,
+                            (_) => const ShimmerBox(
+                              width: 24,
+                              height: 24,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          _buildActiveLessonCardSkeleton(context),
-                        ],
+                        ),
                       ),
+                      const SizedBox(height: 20),
+                      _buildActiveLessonCardSkeleton(context),
+                    ],
+                  ),
           ),
         ),
       ],
@@ -585,7 +507,267 @@ class ShimmerAppShell extends StatelessWidget {
     );
   }
 
-  Widget _buildStepperSkeleton(BuildContext context) {
+  Widget _buildActiveLessonCardSkeleton(BuildContext context) {
+    return const _ActiveLessonCardSkeleton();
+  }
+}
+
+/// Reusable content-area shimmer skeleton mirroring the active learning
+/// workspace (roadmap stepper + split lesson/resources cards).
+/// Used both inside [ShimmerAppShell] on F5 hydration and inside
+/// `LearningMainContent` while loading a session from the dashboard or sidebar.
+class LearningWorkspaceSkeleton extends StatelessWidget {
+  final EdgeInsetsGeometry? padding;
+  final bool showCommandHubHeader;
+
+  const LearningWorkspaceSkeleton({
+    super.key,
+    this.padding,
+    this.showCommandHubHeader = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final isDark = context.isDarkMode;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 520;
+        final isMobileSplit = constraints.maxWidth < 800;
+        final isMobileHeader =
+            MediaQuery.sizeOf(context).width < 650 ||
+            constraints.maxWidth < 650;
+        final effectivePadding = padding ?? EdgeInsets.all(isCompact ? 16 : 24);
+
+        final bodyContent = SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: effectivePadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isCompact)
+                ShimmerLoading(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: List.generate(
+                      4,
+                      (_) => const ShimmerBox(
+                        width: 24,
+                        height: 24,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const _StepperSkeletonCard(),
+              SizedBox(height: isCompact ? 16 : 20),
+              if (isMobileSplit) ...[
+                // Mirrors MobileTabbedWorkspace 4-tab bar (Tutor, Videos, Papers, Quiz)
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: ShimmerLoading(
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < 4; i++) ...[
+                          if (i > 0) const SizedBox(width: 6),
+                          const Expanded(
+                            child: ShimmerBox(
+                              width: double.infinity,
+                              height: 30,
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const _ActiveLessonCardSkeleton(),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(
+                      flex: 55,
+                      child: _ActiveLessonCardSkeleton(),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 45,
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: colors.border),
+                          boxShadow: isDark ? null : colors.cardShadow,
+                        ),
+                        child: ShimmerLoading(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: const [
+                                  ShimmerBox(width: 84, height: 28),
+                                  ShimmerBox(width: 84, height: 28),
+                                  ShimmerBox(width: 72, height: 28),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              const ShimmerBox(
+                                width: double.infinity,
+                                height: 150,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(14),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const ShimmerBox(width: 200, height: 14),
+                              const SizedBox(height: 8),
+                              const ShimmerBox(width: 140, height: 12),
+                              const SizedBox(height: 20),
+                              const ShimmerBox(
+                                width: double.infinity,
+                                height: 110,
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(14),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        );
+
+        if (!showCommandHubHeader || isMobileHeader) {
+          return bodyContent;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _CommandHubHeaderSkeleton(maxWidth: constraints.maxWidth),
+            Expanded(child: bodyContent),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Mirrors `UnifiedLearningCommandHub` Tier 1 (Mode/Level pills + HUD pills + Goal row).
+class _CommandHubHeaderSkeleton extends StatelessWidget {
+  final double maxWidth;
+
+  const _CommandHubHeaderSkeleton({required this.maxWidth});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final showExtendedHud = maxWidth >= 900;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.topBarBackground,
+        border: Border(bottom: BorderSide(color: colors.border, width: 1.0)),
+      ),
+      child: ShimmerLoading(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const ShimmerBox(
+                  width: 96,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 8),
+                const ShimmerBox(
+                  width: 112,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const Spacer(),
+                if (showExtendedHud) ...[
+                  const ShimmerBox(
+                    width: 76,
+                    height: 28,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  const SizedBox(width: 8),
+                  const ShimmerBox(
+                    width: 76,
+                    height: 28,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                const ShimmerBox(
+                  width: 84,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 8),
+                const ShimmerBox(
+                  width: 84,
+                  height: 28,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                const SizedBox(width: 10),
+                const ShimmerBox(width: 30, height: 30, shape: BoxShape.circle),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: const [
+                ShimmerBox(
+                  width: 76,
+                  height: 16,
+                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.65,
+                    child: ShimmerBox(width: double.infinity, height: 14),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepperSkeletonCard extends StatelessWidget {
+  const _StepperSkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final isDark = context.isDarkMode;
     return Container(
@@ -602,7 +784,11 @@ class ShimmerAppShell extends StatelessWidget {
             for (int i = 0; i < 4; i++) ...[
               Row(
                 children: [
-                  const ShimmerBox(width: 30, height: 30, shape: BoxShape.circle),
+                  const ShimmerBox(
+                    width: 30,
+                    height: 30,
+                    shape: BoxShape.circle,
+                  ),
                   const SizedBox(width: 10),
                   ShimmerBox(width: i == 0 ? 86 : 68, height: 12),
                 ],
@@ -620,8 +806,13 @@ class ShimmerAppShell extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildActiveLessonCardSkeleton(BuildContext context) {
+class _ActiveLessonCardSkeleton extends StatelessWidget {
+  const _ActiveLessonCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final isDark = context.isDarkMode;
     return Container(

@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/center_toast.dart';
-import '../../../widgets/gradient_button.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:devzees_edutechai_client/core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 import '../../../../core/providers/admin_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../data/models/admin/privilege_response.dart';
 import '../../../../data/models/admin/role_create_request.dart';
 import '../../../../data/models/admin/role_edit_request.dart';
+import '../../../widgets/center_toast.dart';
+import '../../../widgets/gradient_button.dart';
 import 'admin_data_table.dart';
 import 'admin_loading_skeleton.dart';
-import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
+import 'admin_ui_components.dart';
 
 /// Role & Privilege Matrix tab.
 class RolePrivilegeTab extends ConsumerStatefulWidget {
-  const RolePrivilegeTab({super.key});
+  final bool showHeader;
+
+  const RolePrivilegeTab({super.key, this.showHeader = true});
 
   @override
   ConsumerState<RolePrivilegeTab> createState() => _RolePrivilegeTabState();
@@ -46,47 +49,45 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
   Widget build(BuildContext context) {
     final rolesState = ref.watch(adminRolesProvider);
     final privilegesAsync = ref.watch(adminPrivilegesProvider);
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+    return AdminPageBody(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Role & Privilege Management',
-            style: AppTextStyles.h4.copyWith(
-              color: context.appColors.textPrimary,
+          if (widget.showHeader) ...[
+            const AdminSectionHeader(
+              icon: Icons.shield_outlined,
+              title: 'Role & Privilege Management',
+              subtitle:
+                  'Create roles, assign privileges, and view the system privilege matrix',
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Create roles, assign privileges, and view the system privilege matrix',
-            style: AppTextStyles.body2.copyWith(
-              color: context.appColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 24),
+            SizedBox(height: isMobile ? 18 : 24),
+          ],
 
           // Roles Table
           _buildRolesTable(rolesState),
-          const SizedBox(height: 32),
+          SizedBox(height: isMobile ? 24 : 32),
           // Create Role Form
           _buildRoleForm(privilegesAsync),
 
-          const SizedBox(height: 32),
+          SizedBox(height: isMobile ? 24 : 32),
 
           // All Privileges Section
           Container(
             width: double.infinity,
             height: 1,
-            color: context.appColors.border,
+            color: colors.border,
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 20 : 24),
           Text(
             'All Available Privilege Codes',
-            style: AppTextStyles.h4.copyWith(
-              color: context.appColors.textPrimary,
-            ),
+            style: (isMobile ? AppTextStyles.subtitle1 : AppTextStyles.h4)
+                .copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
           const SizedBox(height: 16),
           _buildPrivilegesTable(privilegesAsync),
@@ -96,13 +97,16 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
   }
 
   Widget _buildRolesTable(AdminRolesState rolesState) {
+    final colors = context.appColors;
+
     if (rolesState.isLoading && rolesState.data == null) {
       return const AdminTableSkeleton(rowCount: 4);
     }
     if (rolesState.error != null) {
-      return _buildErrorCard(rolesState.error!, () {
-        ref.read(adminRolesProvider.notifier).loadRoles();
-      });
+      return AdminErrorCard(
+        message: rolesState.error!,
+        onRetry: () => ref.read(adminRolesProvider.notifier).loadRoles(),
+      );
     }
 
     final roles = rolesState.data?.items ?? [];
@@ -113,7 +117,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
         Text(
           'System Roles Overview',
           style: AppTextStyles.subtitle1.copyWith(
-            color: context.appColors.textPrimary,
+            color: colors.textPrimary,
           ),
         ),
         const SizedBox(height: 12),
@@ -136,8 +140,13 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
           },
           currentPage: rolesState.page,
           totalPages: rolesState.data!.totalPages,
+          totalItems: rolesState.data!.total,
+          pageSize: rolesState.pageSize,
           onPageChanged: (newPage) {
             ref.read(adminRolesProvider.notifier).setPage(newPage);
+          },
+          onPageSizeChanged: (newSize) {
+            ref.read(adminRolesProvider.notifier).setPageSize(newSize);
           },
           rows: roles.map<List<Widget>>((r) {
             final privNames = r.privileges.isNotEmpty
@@ -147,7 +156,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
               Text(
                 r.name,
                 style: AppTextStyles.body2.copyWith(
-                  color: context.appColors.textPrimary,
+                  color: colors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -155,7 +164,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
               Text(
                 privNames,
                 style: AppTextStyles.caption.copyWith(
-                  color: context.appColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -163,16 +172,16 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
               Text(
                 _formatDate(r.createdAt),
                 style: AppTextStyles.caption.copyWith(
-                  color: context.appColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.edit,
-                      color: AppColors.accentBlue,
+                      color: AppColors.adaptiveBlueLight,
                       size: 18,
                     ),
                     onPressed: () {
@@ -196,29 +205,33 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
   }
 
   Widget _buildRoleForm(AsyncValue<List<PrivilegeResponse>> privilegesAsync) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.appColors.border),
-      ),
+    final colors = context.appColors;
+    final isMobile = Responsive.isMobile(context);
+    final accentViolet = AppColors.primary;
+
+    return AdminSurfaceCard(
+      padding: EdgeInsets.all(isMobile ? 16 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                _editingRoleId == null ? 'Create New Role' : 'Edit Role',
-                style: AppTextStyles.subtitle1.copyWith(
-                  color: context.appColors.textPrimary,
+              Expanded(
+                child: Text(
+                  _editingRoleId == null ? 'Create New Role' : 'Edit Role',
+                  style: AppTextStyles.subtitle1.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+              const SizedBox(width: 8),
+              Wrap(
+                spacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (_editingRoleId != null) ...[
+                  if (_editingRoleId != null)
                     TextButton.icon(
                       onPressed: () {
                         setState(() {
@@ -230,17 +243,15 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                       icon: Icon(
                         Icons.close,
                         size: 16,
-                        color: context.appColors.textSecondary,
+                        color: colors.textSecondary,
                       ),
                       label: Text(
                         'Cancel Edit',
                         style: AppTextStyles.caption.copyWith(
-                          color: context.appColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                  ],
                   // Zoom / Expand in-place icon
                   IconButton(
                     tooltip: _isPrivilegesExpanded
@@ -252,21 +263,19 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                           : Icons.open_in_full,
                       size: 18,
                       color: _isPrivilegesExpanded
-                          ? AppColors.accentViolet
-                          : context.appColors.textSecondary,
+                          ? accentViolet
+                          : colors.textSecondary,
                     ),
                     style: IconButton.styleFrom(
                       backgroundColor: _isPrivilegesExpanded
-                          ? AppColors.accentViolet.withValues(alpha: 0.15)
-                          : (context.isDarkMode
-                                ? const Color(0x0DFFFFFF)
-                                : const Color(0x0A000000)),
+                          ? accentViolet.withValues(alpha: 0.15)
+                          : colors.surfaceSubtle,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                         side: BorderSide(
                           color: _isPrivilegesExpanded
-                              ? AppColors.accentViolet.withValues(alpha: 0.4)
-                              : context.appColors.border,
+                              ? accentViolet.withValues(alpha: 0.4)
+                              : colors.border,
                         ),
                       ),
                     ),
@@ -276,19 +285,16 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                       });
                     },
                   ),
-                  const SizedBox(width: 6),
                   // Fullscreen dialog popup
                   IconButton(
                     tooltip: 'Open in Full Dialog Window',
                     icon: const Icon(Icons.fullscreen, size: 20),
-                    color: context.appColors.textSecondary,
+                    color: colors.textSecondary,
                     style: IconButton.styleFrom(
-                      backgroundColor: (context.isDarkMode
-                          ? const Color(0x0DFFFFFF)
-                          : const Color(0x0A000000)),
+                      backgroundColor: colors.surfaceSubtle,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
-                        side: BorderSide(color: context.appColors.border),
+                        side: BorderSide(color: colors.border),
                       ),
                     ),
                     onPressed: () => _openPrivilegeDialog(privilegesAsync),
@@ -302,35 +308,33 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
           Text(
             'Role Name *',
             style: AppTextStyles.label.copyWith(
-              color: context.appColors.textSecondary,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _roleNameController,
             style: AppTextStyles.body2.copyWith(
-              color: context.appColors.textPrimary,
+              color: colors.textPrimary,
             ),
             decoration: InputDecoration(
               hintText: 'e.g. Content Editor',
               hintStyle: AppTextStyles.body2.copyWith(
-                color: context.appColors.textSecondary,
+                color: colors.textSecondary,
               ),
               filled: true,
-              fillColor: (context.isDarkMode
-                  ? const Color(0x0DFFFFFF)
-                  : const Color(0x0A000000)),
+              fillColor: colors.surfaceSubtle,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: context.appColors.border),
+                borderSide: BorderSide(color: colors.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: context.appColors.border),
+                borderSide: BorderSide(color: colors.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+                borderSide: BorderSide(color: colors.accentBlue, width: 1.5),
               ),
             ),
           ),
@@ -345,7 +349,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
               Text(
                 'Assign Privileges (${_selectedPrivilegeIds.length} selected):',
                 style: AppTextStyles.label.copyWith(
-                  color: context.appColors.textSecondary,
+                  color: colors.textSecondary,
                 ),
               ),
               if (privilegesAsync.hasValue)
@@ -371,7 +375,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                       child: Text(
                         'Select All',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.accentBlue,
+                          color: AppColors.adaptiveBlueLight,
                         ),
                       ),
                     ),
@@ -393,7 +397,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                       child: Text(
                         'Clear',
                         style: AppTextStyles.caption.copyWith(
-                          color: context.appColors.textSecondary,
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
@@ -411,14 +415,12 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                 ),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: (context.isDarkMode
-                        ? const Color(0x0DFFFFFF)
-                        : const Color(0x0A000000)),
+                    color: colors.surfaceSubtle,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _isPrivilegesExpanded
-                          ? AppColors.accentViolet.withValues(alpha: 0.5)
-                          : context.appColors.border,
+                          ? accentViolet.withValues(alpha: 0.5)
+                          : colors.border,
                     ),
                   ),
                   padding: const EdgeInsets.all(12),
@@ -439,13 +441,16 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
             loading: () => const AdminCompactSectionSkeleton(height: 80),
             error: (err, _) => Text(
               'Failed to load privileges',
-              style: AppTextStyles.caption.copyWith(color: AppColors.rose),
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.adaptiveRoseLight,
+              ),
             ),
           ),
           const SizedBox(height: 20),
           GradientButton(
             width: double.infinity,
             height: 44,
+            borderRadius: BorderRadius.circular(12),
             isLoading: _isCreating,
             text: _editingRoleId == null ? 'Create Role' : 'Update Role',
             onPressed: _submitRole,
@@ -458,6 +463,9 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
   Widget _buildPrivilegesTable(
     AsyncValue<List<PrivilegeResponse>> privilegesAsync,
   ) {
+    final colors = context.appColors;
+    final adaptiveAccent = AppColors.adaptiveBlueLight;
+
     return privilegesAsync.when(
       data: (privileges) => AdminDataTable(
         columns: const ['ID', 'Code', 'Name', 'Order'],
@@ -467,35 +475,36 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
             Text(
               '${p.id}',
               style: AppTextStyles.caption.copyWith(
-                color: context.appColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
             Text(
               p.code,
               style: AppTextStyles.code.copyWith(
                 fontSize: 12,
-                color: AppColors.purple,
+                color: adaptiveAccent,
               ),
             ),
             Text(
               p.name,
               style: AppTextStyles.body2.copyWith(
-                color: context.appColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
             Text(
               '${p.orderNumber}',
               style: AppTextStyles.caption.copyWith(
-                color: context.appColors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ];
         }).toList(),
       ),
       loading: () => const AdminTableSkeleton(rowCount: 4),
-      error: (err, _) => _buildErrorCard('Failed to load privileges', () {
-        ref.invalidate(adminPrivilegesProvider);
-      }),
+      error: (err, _) => AdminErrorCard(
+        message: 'Failed to load privileges',
+        onRetry: () => ref.invalidate(adminPrivilegesProvider),
+      ),
     );
   }
 
@@ -551,36 +560,6 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
     }
   }
 
-  Widget _buildErrorCard(String error, VoidCallback onRetry) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.rose.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.rose.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.error_outline, color: AppColors.rose),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              error,
-              style: AppTextStyles.body2.copyWith(color: AppColors.rose),
-            ),
-          ),
-          TextButton(
-            onPressed: onRetry,
-            child: Text(
-              'Retry',
-              style: AppTextStyles.button.copyWith(color: AppColors.rose),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _formatDate(DateTime date) {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
@@ -594,38 +573,52 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
     showDialog(
       context: context,
       builder: (ctx) {
+        final colors = context.appColors;
+        final isMobile = Responsive.isMobile(context);
+        final dialogHeight =
+            (MediaQuery.of(context).size.height * 0.65).clamp(280.0, 520.0);
+
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
-              backgroundColor: context.appColors.cardBackground,
+              backgroundColor: colors.popoverBackground,
+              insetPadding: EdgeInsets.symmetric(
+                horizontal: isMobile ? 16 : 32,
+                vertical: 24,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: context.appColors.border),
+                side: BorderSide(color: colors.border),
               ),
               title: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.shield_outlined,
-                        color: AppColors.purple,
-                        size: 22,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Assign Privileges (${_selectedPrivilegeIds.length} / ${allPrivs.length})',
-                        style: AppTextStyles.subtitle1.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: context.appColors.textPrimary,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          color: AppColors.primary,
+                          size: 22,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Assign Privileges (${_selectedPrivilegeIds.length} / ${allPrivs.length})',
+                            style: AppTextStyles.subtitle1.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   IconButton(
                     icon: Icon(
                       Icons.close,
-                      color: context.appColors.textSecondary,
+                      color: colors.textSecondary,
                       size: 20,
                     ),
                     onPressed: () => Navigator.of(dialogCtx).pop(),
@@ -633,10 +626,8 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                 ],
               ),
               content: SizedBox(
-                width: MediaQuery.of(context).size.width > 700
-                    ? 650
-                    : double.maxFinite,
-                height: 520,
+                width: isMobile ? double.maxFinite : 650,
+                height: dialogHeight,
                 child: Column(
                   children: [
                     Row(
@@ -655,7 +646,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                           icon: const Icon(Icons.select_all, size: 16),
                           label: const Text('Select All'),
                           style: TextButton.styleFrom(
-                            foregroundColor: AppColors.accentBlue,
+                            foregroundColor: AppColors.adaptiveBlueLight,
                           ),
                         ),
                         TextButton.icon(
@@ -669,7 +660,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                           icon: const Icon(Icons.clear_all, size: 16),
                           label: const Text('Clear All'),
                           style: TextButton.styleFrom(
-                            foregroundColor: context.appColors.textSecondary,
+                            foregroundColor: colors.textSecondary,
                           ),
                         ),
                       ],
@@ -679,11 +670,9 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: (context.isDarkMode
-                              ? const Color(0x0DFFFFFF)
-                              : const Color(0x0A000000)),
+                          color: colors.surfaceSubtle,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: context.appColors.border),
+                          border: Border.all(color: colors.border),
                         ),
                         child: SingleChildScrollView(
                           child: _PrivilegeTreeView(
@@ -706,6 +695,7 @@ class _RolePrivilegeTabState extends ConsumerState<RolePrivilegeTab> {
               actions: [
                 GradientButton(
                   height: 38,
+                  borderRadius: BorderRadius.circular(10),
                   text: 'Done',
                   onPressed: () => Navigator.of(dialogCtx).pop(),
                 ),
@@ -752,12 +742,14 @@ class _PrivilegeExpandableCellState extends State<_PrivilegeExpandableCell> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.purple.withValues(alpha: 0.12),
+                  color: AppColors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '${widget.privileges.length}',
-                  style: AppTextStyles.badge.copyWith(color: AppColors.purple),
+                  style: AppTextStyles.badge.copyWith(
+                    color: AppColors.adaptiveBlueLight,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -777,53 +769,61 @@ class _PrivilegeExpandableCellState extends State<_PrivilegeExpandableCell> {
         if (_isExpanded)
           Container(
             constraints: const BoxConstraints(maxHeight: 220),
-            padding: const EdgeInsets.only(top: 10.0, bottom: 4.0),
+            margin: const EdgeInsets.only(top: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: context.appColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: context.appColors.border),
+            ),
             child: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: widget.privileges.map((p) {
-                  return Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 6.0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceDark.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: context.appColors.border.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    child: Column(
+                  final hasName =
+                      p.name != null &&
+                      p.name.toString().isNotEmpty &&
+                      p.name.toString().toLowerCase() !=
+                          p.code.toString().toLowerCase();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3.0),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          p.code,
-                          style: AppTextStyles.caption.copyWith(
-                            color: AppColors.accentBlue,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'monospace',
+                        Container(
+                          width: 5,
+                          height: 5,
+                          margin: const EdgeInsets.only(top: 5, right: 8),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                        if (p.name != null && p.name.toString().isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            p.name,
-                            style: AppTextStyles.caption.copyWith(
-                              color: context.appColors.textSecondary,
-                              fontSize: 10,
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: p.code,
+                                  style: AppTextStyles.code.copyWith(
+                                    color: AppColors.adaptiveBlueLight,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (hasName)
+                                  TextSpan(
+                                    text: ' — ${p.name}',
+                                    style: AppTextStyles.caption.copyWith(
+                                      color: context.appColors.textSecondary,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                              ],
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   );
@@ -923,24 +923,20 @@ class _PrivilegeTreeViewState extends State<_PrivilegeTreeView> {
                     child: Checkbox(
                       value: isSelected,
                       onChanged: (val) => _toggleSelection(node.id, val),
-                      activeColor: AppColors.purple,
+                      activeColor: AppColors.primary,
                       checkColor: Colors.white,
                       fillColor: WidgetStateProperty.resolveWith<Color>((
                         states,
                       ) {
                         if (states.contains(WidgetState.selected)) {
-                          return AppColors.purple;
+                          return AppColors.primary;
                         }
-                        return context.isDarkMode
-                            ? AppColors.surfaceDeep
-                            : Colors.white;
+                        return context.appColors.surface;
                       }),
                       side: BorderSide(
                         color: isSelected
-                            ? AppColors.purple
-                            : (context.isDarkMode
-                                  ? context.appColors.textSecondary
-                                  : context.appColors.textSecondary),
+                            ? AppColors.primary
+                            : context.appColors.textSecondary,
                         width: 1.5,
                       ),
                       shape: RoundedRectangleBorder(
@@ -956,7 +952,7 @@ class _PrivilegeTreeViewState extends State<_PrivilegeTreeView> {
                       children: [
                         Text(
                           node.code,
-                          style: AppTextStyles.body2.copyWith(
+                          style: AppTextStyles.code.copyWith(
                             color: isSelected
                                 ? context.appColors.textPrimary
                                 : context.appColors.textSecondary,
@@ -964,7 +960,6 @@ class _PrivilegeTreeViewState extends State<_PrivilegeTreeView> {
                                 ? FontWeight.w700
                                 : FontWeight.w600,
                             fontSize: 12,
-                            fontFamily: 'monospace',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
