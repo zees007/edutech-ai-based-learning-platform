@@ -26,6 +26,8 @@ class JourneyPromptCard extends ConsumerStatefulWidget {
   final ValueChanged<String>? onSuggestedPromptSelected;
   final ValueChanged<String>? onPromptChanged;
   final void Function(String mode, String level)? onConfigChanged;
+  final bool embedded;
+  final String? hintText;
 
   const JourneyPromptCard({
     super.key,
@@ -41,6 +43,8 @@ class JourneyPromptCard extends ConsumerStatefulWidget {
     this.onSuggestedPromptSelected,
     this.onPromptChanged,
     this.onConfigChanged,
+    this.embedded = false,
+    this.hintText,
   });
 
   @override
@@ -257,6 +261,10 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
     final isDark = context.isDarkMode;
     final isMobileViewport = Responsive.isMobile(context);
 
+    if (widget.embedded) {
+      return _buildCardBody();
+    }
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isCardHovered = true),
       onExit: (_) => setState(() => _isCardHovered = false),
@@ -306,53 +314,57 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                 ),
             ],
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 480;
-              final isMobile = constraints.maxWidth < 600;
-              final availableWidth = constraints.maxWidth - 36;
-              final hasMoreThan3Lines = _checkHasMoreThan3Lines(availableWidth);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Dropdown row: visible only when collapsed
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, anim) => SizeTransition(
-                      sizeFactor: anim,
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: !_isExpanded
-                        ? Column(
-                            key: const ValueKey('dropdowns_visible'),
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildDropdownRow(isMobile),
-                              const SizedBox(height: 12),
-                            ],
-                          )
-                        : const SizedBox.shrink(
-                            key: ValueKey('dropdowns_hidden'),
-                          ),
-                  ),
-                  // The input container: same background, same width, expands on top
-                  _buildInputContainer(
-                    isCompact: isCompact,
-                    isMobile: isMobile,
-                    hasMoreThan3Lines: hasMoreThan3Lines,
-                  ),
-                  const SizedBox(height: 10),
-                  // Row 3: Browse Suggested Topics (matching previous design with GradientText)
-                  _buildSuggestedTopics(),
-                ],
-              );
-            },
-          ),
+          child: _buildCardBody(),
         ),
       ),
+    );
+  }
+
+  Widget _buildCardBody() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 480;
+        final isMobile = constraints.maxWidth < 600;
+        final availableWidth = constraints.maxWidth - 36;
+        final hasMoreThan3Lines = _checkHasMoreThan3Lines(availableWidth);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Dropdown row: visible only when collapsed
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              transitionBuilder: (child, anim) => SizeTransition(
+                sizeFactor: anim,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: !_isExpanded
+                  ? Column(
+                      key: const ValueKey('dropdowns_visible'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildDropdownRow(isMobile),
+                        const SizedBox(height: 12),
+                      ],
+                    )
+                  : const SizedBox.shrink(
+                      key: ValueKey('dropdowns_hidden'),
+                    ),
+            ),
+            // The input container: same background, same width, expands on top
+            _buildInputContainer(
+              isCompact: isCompact,
+              isMobile: isMobile,
+              hasMoreThan3Lines: hasMoreThan3Lines,
+            ),
+            const SizedBox(height: 10),
+            // Row 3: Browse Suggested Topics (matching previous design with GradientText)
+            _buildSuggestedTopics(),
+          ],
+        );
+      },
     );
   }
 
@@ -676,6 +688,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                               cursorColor: AppColors.primary,
                               decoration: InputDecoration(
                                 hintText:
+                                    widget.hintText ??
                                     'Ask EduTechAI anything... (e.g., I want to learn Python programming from zero)',
                                 hintStyle: AppTextStyles.body2.copyWith(
                                   color: context.appColors.textSecondary
@@ -721,6 +734,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                       cursorColor: AppColors.primary,
                       decoration: InputDecoration(
                         hintText:
+                            widget.hintText ??
                             'Ask EduTechAI anything... (e.g., I want to learn Python programming from zero)',
                         hintStyle: AppTextStyles.body2.copyWith(
                           color: context.appColors.textSecondary.withValues(

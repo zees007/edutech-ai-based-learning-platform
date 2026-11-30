@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import 'package:devzees_edutechai_client/data/models/learning/milestone_step.dar
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/main_content/journey_prompt_card.dart';
 import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/workspace/milestone_roadmap_stepper.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_button.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 
@@ -42,16 +44,37 @@ class HeroTopicTryBar extends ConsumerStatefulWidget {
   ConsumerState<HeroTopicTryBar> createState() => _HeroTopicTryBarState();
 }
 
-class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
-  // Default to the beginner-friendly Python prompt (#5) so first-time guests see
-  // a clear "from zero" step-by-step goal and warmup milestone immediately.
-  String _activePrompt =
-      'I want to learn Python coding from zero step by step by building a simple guessing game 🐍';
-  String _draftPrompt =
-      'I want to learn Python coding from zero step by step by building a simple guessing game 🐍';
-  String _selectedMode = 'Visual 🎬';
-  String _selectedLevel = 'Middle School 🏫';
+class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
+    with SingleTickerProviderStateMixin {
+  String _activePrompt = '';
+  String _draftPrompt = '';
+  String _draftMode = 'Visual 🎬';
+  String _draftLevel = 'Middle School 🏫';
+  String _generatedMode = 'Visual 🎬';
+  String _generatedLevel = 'Middle School 🏫';
   int _activeStepIndex = 0;
+  bool _hasGenerated = false;
+  bool _isLoadingMilestones = false;
+  bool _isContainerHovered = false;
+  int _generationId = 0;
+  Timer? _generationTimer;
+  late final AnimationController _revealController;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 580),
+    );
+  }
+
+  @override
+  void dispose() {
+    _generationTimer?.cancel();
+    _revealController.dispose();
+    super.dispose();
+  }
 
   static const List<_PromptPresetConfig> _presets = [
     // 1. Physics (Middle School)
@@ -731,8 +754,8 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
 
   ({String focusTitle, String? prereqNote, List<MilestoneStep> steps})
       _buildRoadmapFromPrompt() {
-    final cleanMode = _stripEmoji(_selectedMode);
-    final cleanLevel = _stripEmoji(_selectedLevel);
+    final cleanMode = _stripEmoji(_generatedMode);
+    final cleanLevel = _stripEmoji(_generatedLevel);
     final normalizedPrompt = _activePrompt.trim().toLowerCase();
 
     _PromptPresetConfig? matched;
@@ -746,7 +769,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
     final List<MilestoneStep> levelAdaptedSteps;
     final String focusTitle;
     final String? prereqNote;
-    final String presetDefaultLevel = matched?.defaultLevel ?? _selectedLevel;
+    final String presetDefaultLevel = matched?.defaultLevel ?? _generatedLevel;
 
     if (matched != null) {
       focusTitle = matched.focusSubject;
@@ -880,8 +903,8 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
   }
 
   String _modalitySummary() {
-    final cleanMode = _stripEmoji(_selectedMode);
-    final cleanLevel = _stripEmoji(_selectedLevel);
+    final cleanMode = _stripEmoji(_generatedMode);
+    final cleanLevel = _stripEmoji(_generatedLevel);
     if (cleanMode == 'Bite-Sized') {
       return '$cleanLevel • 1 Best Video Clip • Quick Quiz Checks';
     }
@@ -906,24 +929,39 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
       }
     }
     setState(() {
-      _activePrompt = selectedPrompt;
       _draftPrompt = selectedPrompt;
       if (matched != null) {
-        _selectedLevel = matched.defaultLevel;
+        _draftLevel = matched.defaultLevel;
       }
-      _activeStepIndex = 0;
     });
   }
 
   void _previewCustomPrompt(String prompt, String mode, String level) {
     final trimmed = prompt.trim();
     if (trimmed.isEmpty) return;
+
+    _generationTimer?.cancel();
+    final int currentId = ++_generationId;
+
     setState(() {
       _activePrompt = trimmed;
       _draftPrompt = trimmed;
-      _selectedMode = mode;
-      _selectedLevel = level;
+      _draftMode = mode;
+      _draftLevel = level;
+      _generatedMode = mode;
+      _generatedLevel = level;
       _activeStepIndex = 0;
+      _isLoadingMilestones = true;
+      _hasGenerated = false;
+    });
+
+    _generationTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted || currentId != _generationId) return;
+      setState(() {
+        _isLoadingMilestones = false;
+        _hasGenerated = true;
+      });
+      _revealController.forward(from: 0.0);
     });
   }
 
@@ -931,11 +969,11 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
     final isAuthenticated = ref.read(
       authProvider.select((s) => s.isAuthenticated),
     );
-    final promptText = _draftPrompt.trim().isNotEmpty
-        ? _draftPrompt.trim()
-        : _activePrompt;
-    final cleanMode = _stripEmoji(_selectedMode);
-    final cleanLevel = _stripEmoji(_selectedLevel);
+    final promptText = _activePrompt.isNotEmpty
+        ? _activePrompt
+        : _draftPrompt.trim();
+    final cleanMode = _stripEmoji(_generatedMode);
+    final cleanLevel = _stripEmoji(_generatedLevel);
 
     final target =
         '/learning?prompt=${Uri.encodeComponent(promptText)}'
@@ -955,15 +993,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
     final bool isAuthenticated = ref.watch(
       authProvider.select((s) => s.isAuthenticated),
     );
-    final roadmap = _buildRoadmapFromPrompt();
-    final int safeActiveIdx =
-        _activeStepIndex.clamp(0, roadmap.steps.length - 1);
-    final MilestoneStep activeStep = roadmap.steps[safeActiveIdx];
-    final int totalMinutes = roadmap.steps.fold<int>(
-      0,
-      (sum, step) => sum + step.estimatedMinutes,
-    );
-    final bool hasPrerequisiteStep = roadmap.steps.any((s) => s.isPrerequisite);
+    final roadmap = _hasGenerated ? _buildRoadmapFromPrompt() : null;
 
     return Theme(
       data: AppTheme.darkTheme,
@@ -982,7 +1012,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: Text(
-              'Write any learning goal below—or open Browse Suggested Topics across Physics, Chemistry, Math, Biology, Python, AI & Finance. Our planner adapts milestones to your Mode and Education Level.',
+              'Type any topic from any field below—from programming languages, sciences, and math to AI, finance, and beyond—or try an example in Browse Suggested Topics. Our planner adapts milestones to your Mode and Education Level.',
               textAlign: TextAlign.center,
               style: AppTextStyles.body1.copyWith(
                 color: AppColors.darkPalette.textSecondary,
@@ -993,340 +1023,580 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar> {
           ),
           const SizedBox(height: 20),
 
-          // Exact Workspace Prompt Composer Card (with Browse Suggested Topics)
-          JourneyPromptCard(
-            initialPrompt: _activePrompt,
-            initialMode: _selectedMode,
-            initialLevel: _selectedLevel,
-            isMarketingMode: true,
-            submitButtonText: '✨ Generate Milestones',
-            compactSubmitButtonText: '✨ Preview',
-            suggestedPromptsLabel: 'Browse Suggested Topics',
-            suggestedPrompts: _presets.map((p) => p.fullPrompt).toList(),
-            onSuggestedPromptSelected: _selectSuggestedPrompt,
-            onPromptChanged: (value) {
-              _draftPrompt = value;
-            },
-            onConfigChanged: (mode, level) {
-              setState(() {
-                _selectedMode = mode;
-                _selectedLevel = level;
-                _activeStepIndex = 0;
-              });
-            },
-            onStartJourney: _previewCustomPrompt,
-          ),
-          const SizedBox(height: 16),
-
-          // Live Generated MilestoneStep & MilestoneRoadmapStepper Card
+          // Unified Prompt Composer + Live Milestone Roadmap Container
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1020),
-            child: Container(
-              width: double.infinity,
-              margin: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 16),
-              padding: EdgeInsets.all(isMobile ? 16 : 24),
-              decoration: BoxDecoration(
-                color: const Color(0xE0090A14),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.10),
+            child: MouseRegion(
+              onEnter: (_) => setState(() => _isContainerHovered = true),
+              onExit: (_) => setState(() => _isContainerHovered = false),
+              child: Container(
+                width: double.infinity,
+                margin: EdgeInsets.symmetric(
+                  horizontal: isMobile ? 4 : 16,
+                  vertical: 8,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.50),
-                    blurRadius: 32,
-                    offset: const Offset(0, 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xEC090A14),
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(
+                      alpha: _isContainerHovered ? 0.65 : 0.42,
+                    ),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(
+                        alpha: _isContainerHovered ? 0.28 : 0.18,
+                      ),
+                      blurRadius: _isContainerHovered ? 48 : 38,
+                      spreadRadius: _isContainerHovered ? 1 : 0,
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      blurRadius: 34,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22.5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Top Zone: Interactive Workspace Prompt Composer
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          isMobile ? 16 : 26,
+                          isMobile ? 16 : 20,
+                          isMobile ? 16 : 26,
+                          isMobile ? 14 : 16,
+                        ),
+                        child: JourneyPromptCard(
+                          initialPrompt: _draftPrompt,
+                          initialMode: _draftMode,
+                          initialLevel: _draftLevel,
+                          isMarketingMode: true,
+                          embedded: true,
+                          hintText:
+                              'What do you want to learn? (e.g., Learn a programming language from zero, Quantum Physics, or Finance)',
+                          submitButtonText: '✨ Generate Milestones',
+                          compactSubmitButtonText: '✨ Preview',
+                          suggestedPromptsLabel: 'Browse Suggested Topics',
+                          suggestedPrompts:
+                              _presets.map((p) => p.fullPrompt).toList(),
+                          onSuggestedPromptSelected: _selectSuggestedPrompt,
+                          onPromptChanged: (value) {
+                            _draftPrompt = value;
+                          },
+                          onConfigChanged: (mode, level) {
+                            setState(() {
+                              _draftMode = mode;
+                              _draftLevel = level;
+                            });
+                          },
+                          onStartJourney: _previewCustomPrompt,
+                        ),
+                      ),
+
+                      // Bottom Zone: Loader first, then animated milestone steps
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 300),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: _isLoadingMilestones
+                            ? _buildLoadingMilestonesSection(isMobile)
+                            : (roadmap == null
+                                  ? const SizedBox.shrink()
+                                  : _buildGeneratedMilestonesSection(
+                                      roadmap: roadmap,
+                                      isMobile: isMobile,
+                                      isAuthenticated: isAuthenticated,
+                                    )),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnifiedDivider() {
+    return Container(
+      height: 1,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.04),
+            AppColors.primary.withValues(alpha: 0.30),
+            AppColors.primaryPink.withValues(alpha: 0.22),
+            Colors.white.withValues(alpha: 0.04),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingMilestonesSection(bool isMobile) {
+    final cleanMode = _stripEmoji(_generatedMode);
+    final cleanLevel = _stripEmoji(_generatedLevel);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildUnifiedDivider(),
+        Container(
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 26,
+            isMobile ? 18 : 22,
+            isMobile ? 16 : 26,
+            isMobile ? 18 : 24,
+          ),
+          color: Colors.white.withValues(alpha: 0.015),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const AppGradientSpinner(
+                    size: 32,
+                    strokeWidth: 2.6,
+                    showSparkle: true,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Generating $cleanMode milestones for $cleanLevel...',
+                      style: const TextStyle(
+                        color: Color(0xFFE2E8F0),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Roadmap Summary Header
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.alt_route_rounded,
-                          color: AppColors.blueLight,
-                          size: 18,
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 520),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Generated Milestones: ${roadmap.focusTitle}',
-                              style: const TextStyle(
-                                color: Color(0xFFF8FAFC),
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${roadmap.steps.length} Steps • ~$totalMinutes mins • ${_modalitySummary()}',
-                              style: const TextStyle(
-                                color: Color(0xFF94A3B8),
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (hasPrerequisiteStep)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentAmber.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(9999),
-                            border: Border.all(
-                              color: AppColors.accentAmber.withValues(
-                                alpha: 0.35,
-                              ),
-                            ),
-                          ),
-                          child: const Text(
-                            'PREREQUISITE WARMUP ADDED',
-                            style: TextStyle(
-                              color: AppColors.accentAmber,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Real Interactive MilestoneRoadmapStepper Chevron Pipeline
-                  MilestoneRoadmapStepper(
-                    steps: roadmap.steps,
-                    activeIndex: safeActiveIdx,
-                    unlockAllForPreview: true,
-                    onStepTapped: (index) {
-                      setState(() => _activeStepIndex = index);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Selected MilestoneStep Detail Card
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+              const SizedBox(height: 16),
+              Row(
+                children: List.generate(
+                  4,
+                  (i) => Expanded(
                     child: Container(
-                      key: ValueKey(
-                        '${roadmap.focusTitle}_step_${activeStep.index}_${_selectedMode}_$_selectedLevel',
-                      ),
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
+                      height: 44,
+                      margin: EdgeInsets.only(right: i < 3 ? 8 : 0),
                       decoration: BoxDecoration(
-                        color: AppColors.darkPalette.surface,
-                        borderRadius: BorderRadius.circular(14),
+                        color: Colors.white.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: Colors.white.withValues(alpha: 0.06),
                         ),
                       ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                height: 86,
+                decoration: BoxDecoration(
+                  color: AppColors.darkPalette.surface.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGeneratedMilestonesSection({
+    required ({
+      String focusTitle,
+      String? prereqNote,
+      List<MilestoneStep> steps,
+    }) roadmap,
+    required bool isMobile,
+    required bool isAuthenticated,
+  }) {
+    final int safeActiveIdx =
+        _activeStepIndex.clamp(0, roadmap.steps.length - 1);
+    final MilestoneStep activeStep = roadmap.steps[safeActiveIdx];
+    final int totalMinutes = roadmap.steps.fold<int>(
+      0,
+      (sum, step) => sum + step.estimatedMinutes,
+    );
+    final bool hasPrerequisiteStep = roadmap.steps.any((s) => s.isPrerequisite);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Hairline gradient connector separating input & live output
+        _buildUnifiedDivider(),
+        Container(
+          padding: EdgeInsets.fromLTRB(
+            isMobile ? 16 : 26,
+            isMobile ? 16 : 20,
+            isMobile ? 16 : 26,
+            isMobile ? 16 : 22,
+          ),
+          color: Colors.white.withValues(alpha: 0.015),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Roadmap Summary Header
+              _FadeSlideReveal(
+                animation: _revealController,
+                begin: 0.0,
+                end: 0.45,
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.alt_route_rounded,
+                        color: AppColors.blueLight,
+                        size: 18,
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.primaryGradient,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  'STEP ${activeStep.index + 1} OF ${roadmap.steps.length}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ),
-                              if (activeStep.isPrerequisite)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    gradient: AppColors.amberGradient,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Text(
-                                    'PREREQ',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.schedule_rounded,
-                                    size: 13,
-                                    color: AppColors.blueLight,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '~${activeStep.estimatedMinutes} min milestone',
-                                    style: const TextStyle(
-                                      color: Color(0xFFCBD5E1),
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
                           Text(
-                            activeStep.title,
+                            'Generated Milestones: ${roadmap.focusTitle}',
                             style: const TextStyle(
                               color: Color(0xFFF8FAFC),
                               fontSize: 15.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 2),
                           Text(
-                            activeStep.description,
+                            '${roadmap.steps.length} Steps • ~$totalMinutes mins • ${_modalitySummary()}',
                             style: const TextStyle(
                               color: Color(0xFF94A3B8),
-                              fontSize: 13.5,
-                              height: 1.5,
+                              fontSize: 12,
                             ),
                           ),
-                          if (activeStep.isPrerequisite &&
-                              activeStep.prerequisite != null) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.accentAmber.withValues(
-                                  alpha: 0.10,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: AppColors.accentAmber.withValues(
-                                    alpha: 0.28,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(
-                                    Icons.tips_and_updates_rounded,
-                                    size: 14,
-                                    color: AppColors.accentAmber,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      activeStep.prerequisite!,
-                                      style: const TextStyle(
-                                        color: Color(0xFFFDE68A),
-                                        fontSize: 12,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Bottom Conversion Bar Carrying Prompt Into /learning
-                  if (isMobile)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Tap any chevron step above to inspect it—or launch your full interactive session now.',
-                          style: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 12,
+                    if (hasPrerequisiteStep)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAmber.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(9999),
+                          border: Border.all(
+                            color: AppColors.accentAmber.withValues(alpha: 0.35),
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        GradientButton(
-                          text: isAuthenticated
-                              ? 'Launch in Workspace →'
-                              : 'Launch This Journey Free →',
-                          height: 44,
-                          borderRadius: BorderRadius.circular(9999),
-                          onPressed: _launchInWorkspace,
+                        child: const Text(
+                          'PREREQUISITE WARMUP ADDED',
+                          style: TextStyle(
+                            color: AppColors.accentAmber,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                      ],
-                    )
-                  else
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Tap any chevron step above to inspect it—or launch this exact prompt in your interactive workspace.',
-                            style: TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 12.5,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Real Interactive MilestoneRoadmapStepper Chevron Pipeline
+              MilestoneRoadmapStepper(
+                steps: roadmap.steps,
+                activeIndex: safeActiveIdx,
+                unlockAllForPreview: true,
+                entranceAnimation: _revealController,
+                onStepTapped: (index) {
+                  setState(() => _activeStepIndex = index);
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Selected MilestoneStep Detail Card
+              _FadeSlideReveal(
+                animation: _revealController,
+                begin: 0.25,
+                end: 0.80,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.04),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Container(
+                    key: ValueKey(
+                      '${roadmap.focusTitle}_step_${activeStep.index}_${_generatedMode}_$_generatedLevel',
+                    ),
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.darkPalette.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.primaryGradient,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'STEP ${activeStep.index + 1} OF ${roadmap.steps.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
+                          if (activeStep.isPrerequisite)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: AppColors.amberGradient,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'PREREQ',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.schedule_rounded,
+                                size: 13,
+                                color: AppColors.blueLight,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '~${activeStep.estimatedMinutes} min milestone',
+                                style: const TextStyle(
+                                  color: Color(0xFFCBD5E1),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        activeStep.title,
+                        style: const TextStyle(
+                          color: Color(0xFFF8FAFC),
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
                         ),
-                        const SizedBox(width: 16),
-                        GradientButton(
-                          text: isAuthenticated
-                              ? 'Launch in Workspace →'
-                              : 'Launch This Journey Free →',
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          borderRadius: BorderRadius.circular(9999),
-                          onPressed: _launchInWorkspace,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        activeStep.description,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 13.5,
+                          height: 1.5,
+                        ),
+                      ),
+                      if (activeStep.isPrerequisite &&
+                          activeStep.prerequisite != null) ...[
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentAmber.withValues(
+                              alpha: 0.10,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppColors.accentAmber.withValues(
+                                alpha: 0.28,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.tips_and_updates_rounded,
+                                size: 14,
+                                color: AppColors.accentAmber,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  activeStep.prerequisite!,
+                                  style: const TextStyle(
+                                    color: Color(0xFFFDE68A),
+                                    fontSize: 12,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
-                    ),
-                ],
+                    ],
+                  ),
+                ),
+                ),
               ),
-            ),
+              const SizedBox(height: 16),
+
+              // Bottom Conversion Bar Carrying Prompt Into /learning
+              _FadeSlideReveal(
+                animation: _revealController,
+                begin: 0.42,
+                end: 1.0,
+                child: isMobile
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Tap any chevron step above to inspect it—or launch your full interactive session now.',
+                            style: TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          GradientButton(
+                            text: isAuthenticated
+                                ? 'Launch in Workspace →'
+                                : 'Launch This Journey Free →',
+                            height: 44,
+                            borderRadius: BorderRadius.circular(9999),
+                            onPressed: _launchInWorkspace,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Tap any chevron step above to inspect it—or launch this exact prompt in your interactive workspace.',
+                              style: TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          GradientButton(
+                            text: isAuthenticated
+                                ? 'Launch in Workspace →'
+                                : 'Launch This Journey Free →',
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 22),
+                            borderRadius: BorderRadius.circular(9999),
+                            onPressed: _launchInWorkspace,
+                          ),
+                        ],
+                      ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Smoothly fades and slides a section into view over a curved sub-interval.
+class _FadeSlideReveal extends StatelessWidget {
+  final Animation<double> animation;
+  final double begin;
+  final double end;
+  final Widget child;
+
+  const _FadeSlideReveal({
+    required this.animation,
+    required this.begin,
+    required this.end,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final double rawT =
+            ((animation.value - begin) / (end - begin)).clamp(0.0, 1.0);
+        final double t = Curves.easeOutCubic.transform(rawT);
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1.0 - t) * 12.0),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

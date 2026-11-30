@@ -7,6 +7,7 @@ import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_se
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/home_navbar.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/cta_footer.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_topic_try_bar.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinner.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/trust_metrics_strip.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/how_it_works_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/workspace_preview_section.dart';
@@ -123,13 +124,9 @@ void main() {
         expect(find.text('Browse Suggested Topics'), findsOneWidget);
         // Old top pills row is removed
         expect(find.text('"Quantum Computing"'), findsNothing);
-        expect(
-          find.text(
-            'Generated Milestones: Python Coding from Zero (Guessing Game)',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('PREREQ'), findsWidgets);
+        // Milestones stay hidden until user clicks Generate Milestones
+        expect(find.textContaining('Generated Milestones:'), findsNothing);
+        expect(find.text('Launch This Journey Free →'), findsNothing);
 
         // Open Browse Suggested Topics and pick a Middle School Chemistry prompt
         await tester.tap(find.text('Browse Suggested Topics'));
@@ -140,24 +137,50 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.textContaining('Generated Milestones:'), findsNothing);
+
+        // Click Generate Milestones -> first shows loader, then reveals steps
+        await tester.tap(find.text('✨ Generate Milestones'));
+        await tester.pump();
+        expect(find.byType(AppGradientSpinner), findsOneWidget);
+        expect(
+          find.text('Generating Visual milestones for Middle School...'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Generated Milestones:'), findsNothing);
+
+        await tester.pump(const Duration(milliseconds: 750));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppGradientSpinner), findsNothing);
         expect(
           find.text(
             'Generated Milestones: Atoms, Molecules & Chemical Reactions',
           ),
           findsOneWidget,
         );
+        expect(find.text('PREREQ'), findsWidgets);
 
-        // Switch Learning Mode to Deep Dive 🔬 -> adds Middle School Hands-On step
+        // Changing Learning Mode & Education Level does NOT change steps yet
         await tester.tap(find.text('Visual 🎬'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Deep Dive 🔬').last);
         await tester.pumpAndSettle();
-        expect(find.text('Hands-On Experiment & Challenge'), findsOneWidget);
+        expect(find.text('Hands-On Experiment & Challenge'), findsNothing);
 
-        // Switch Education Level to Graduate 🎓 -> adapts Deep Dive capstone to papers/proofs
         await tester.tap(find.text('Middle School 🏫'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Graduate 🎓').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Primary Papers (arXiv) & Proofs'), findsNothing);
+
+        // Clicking Generate Milestones shows loader, then loads Deep Dive + Graduate steps
+        await tester.tap(find.text('✨ Generate Milestones'));
+        await tester.pump();
+        expect(
+          find.text('Generating Deep Dive milestones for Graduate...'),
+          findsOneWidget,
+        );
+        await tester.pump(const Duration(milliseconds: 750));
         await tester.pumpAndSettle();
         expect(find.text('Primary Papers (arXiv) & Proofs'), findsOneWidget);
 
@@ -174,6 +197,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(find.text('✨ Generate Milestones'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 750));
         await tester.pumpAndSettle();
         expect(
           find.textContaining('Generated Milestones: Distributed Systems'),
@@ -218,6 +243,17 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(child: MaterialApp.router(routerConfig: router)),
         );
+        await tester.pumpAndSettle();
+
+        final textField = find.byType(TextField).first;
+        await tester.enterText(
+          textField,
+          'I want to learn a programming language from zero',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('✨ Generate Milestones'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 750));
         await tester.pumpAndSettle();
 
         final ctaFinder = find.text('Launch This Journey Free →');

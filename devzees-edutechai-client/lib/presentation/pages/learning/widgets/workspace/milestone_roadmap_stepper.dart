@@ -13,6 +13,7 @@ class MilestoneRoadmapStepper extends StatefulWidget {
   final int maxUnlockedIndex;
   final bool unlockAllForPreview;
   final ValueChanged<int> onStepTapped;
+  final Animation<double>? entranceAnimation;
 
   const MilestoneRoadmapStepper({
     super.key,
@@ -21,6 +22,7 @@ class MilestoneRoadmapStepper extends StatefulWidget {
     this.maxUnlockedIndex = 0,
     this.unlockAllForPreview = false,
     required this.onStepTapped,
+    this.entranceAnimation,
   });
 
   static const double _arrowWidth = 14.0;
@@ -156,24 +158,53 @@ class _MilestoneRoadmapStepperState extends State<MilestoneRoadmapStepper> {
 
               final double leftPos = index * (effectiveItemWidth - arrowDiff);
 
+              final Widget chevronItem = _ChevronStepItem(
+                index: index,
+                step: step,
+                isActive: isActive,
+                isCompleted: isCompleted,
+                isInProgress: isInProgress,
+                isUnlocked: isUnlocked,
+                isLocked: isLocked,
+                isFirst: isFirst,
+                isLast: isLast,
+                arrowWidth: MilestoneRoadmapStepper._arrowWidth,
+                onTap: isLocked ? null : () => widget.onStepTapped(index),
+              );
+
+              final entrance = widget.entranceAnimation;
+              final Widget animatedChevron = entrance == null
+                  ? chevronItem
+                  : AnimatedBuilder(
+                      animation: entrance,
+                      builder: (context, child) {
+                        final double start = (index * 0.10).clamp(0.0, 0.50);
+                        final double end = (start + 0.45).clamp(0.0, 1.0);
+                        final double rawT =
+                            ((entrance.value - start) / (end - start)).clamp(
+                              0.0,
+                              1.0,
+                            );
+                        final double curvedT = Curves.easeOutCubic.transform(
+                          rawT,
+                        );
+                        return Opacity(
+                          opacity: curvedT,
+                          child: Transform.translate(
+                            offset: Offset((1.0 - curvedT) * -14.0, 0),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: chevronItem,
+                    );
+
               return Positioned(
                 left: leftPos,
                 top: 0,
                 bottom: 0,
                 width: effectiveItemWidth,
-                child: _ChevronStepItem(
-                  index: index,
-                  step: step,
-                  isActive: isActive,
-                  isCompleted: isCompleted,
-                  isInProgress: isInProgress,
-                  isUnlocked: isUnlocked,
-                  isLocked: isLocked,
-                  isFirst: isFirst,
-                  isLast: isLast,
-                  arrowWidth: MilestoneRoadmapStepper._arrowWidth,
-                  onTap: isLocked ? null : () => widget.onStepTapped(index),
-                ),
+                child: animatedChevron,
               );
             }),
           ),
