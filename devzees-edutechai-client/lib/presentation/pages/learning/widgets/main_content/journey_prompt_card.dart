@@ -15,8 +15,33 @@ import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 
 class JourneyPromptCard extends ConsumerStatefulWidget {
   final void Function(String topic, String mode, String level) onStartJourney;
+  final String? initialPrompt;
+  final String? initialMode;
+  final String? initialLevel;
+  final bool isMarketingMode;
+  final String? submitButtonText;
+  final String? compactSubmitButtonText;
+  final String? suggestedPromptsLabel;
+  final List<String>? suggestedPrompts;
+  final ValueChanged<String>? onSuggestedPromptSelected;
+  final ValueChanged<String>? onPromptChanged;
+  final void Function(String mode, String level)? onConfigChanged;
 
-  const JourneyPromptCard({super.key, required this.onStartJourney});
+  const JourneyPromptCard({
+    super.key,
+    required this.onStartJourney,
+    this.initialPrompt,
+    this.initialMode,
+    this.initialLevel,
+    this.isMarketingMode = false,
+    this.submitButtonText,
+    this.compactSubmitButtonText,
+    this.suggestedPromptsLabel,
+    this.suggestedPrompts,
+    this.onSuggestedPromptSelected,
+    this.onPromptChanged,
+    this.onConfigChanged,
+  });
 
   @override
   ConsumerState<JourneyPromptCard> createState() => _JourneyPromptCardState();
@@ -44,25 +69,87 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
     'General Curious 💡',
   ];
 
+  static String _matchOption(
+    String? candidate,
+    List<String> options,
+    String fallback,
+  ) {
+    if (candidate == null || candidate.trim().isEmpty) return fallback;
+    final normalized = candidate.trim().toLowerCase();
+    for (final opt in options) {
+      if (opt.toLowerCase() == normalized ||
+          opt.toLowerCase().startsWith(normalized)) {
+        return opt;
+      }
+    }
+    return fallback;
+  }
+
   @override
   void initState() {
     super.initState();
+    if (widget.initialPrompt != null && widget.initialPrompt!.isNotEmpty) {
+      _promptController.text = widget.initialPrompt!;
+    }
+    _selectedMode = _matchOption(widget.initialMode, _modes, _selectedMode);
+    _selectedLevel = _matchOption(widget.initialLevel, _levels, _selectedLevel);
+
     _promptController.addListener(_onPromptChanged);
     _collapsedFocusNode.addListener(_onFocusChanged);
     _expandedFocusNode.addListener(_onFocusChanged);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        final quotaState = ref.read(sessionQuotaProvider);
-        if (quotaState.quota == null && !quotaState.isLoading) {
-          ref.read(sessionQuotaProvider.notifier).fetchQuota();
+    if (!widget.isMarketingMode) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final quotaState = ref.read(sessionQuotaProvider);
+          if (quotaState.quota == null && !quotaState.isLoading) {
+            ref.read(sessionQuotaProvider.notifier).fetchQuota();
+          }
+          final perms = ref.read(permissionProvider);
+          if (!perms.canAccessDeepDiveMode && _selectedMode == _deepDiveMode) {
+            setState(() => _selectedMode = _modes.first);
+          }
         }
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant JourneyPromptCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPrompt != oldWidget.initialPrompt &&
+        widget.initialPrompt != null &&
+        widget.initialPrompt != _promptController.text) {
+      _promptController.value = TextEditingValue(
+        text: widget.initialPrompt!,
+        selection: TextSelection.collapsed(
+          offset: widget.initialPrompt!.length,
+        ),
+      );
+    }
+    if (widget.initialMode != oldWidget.initialMode &&
+        widget.initialMode != null) {
+      final matched = _matchOption(widget.initialMode, _modes, _selectedMode);
+      if (matched != _selectedMode) {
+        _selectedMode = matched;
       }
-    });
+    }
+    if (widget.initialLevel != oldWidget.initialLevel &&
+        widget.initialLevel != null) {
+      final matched = _matchOption(
+        widget.initialLevel,
+        _levels,
+        _selectedLevel,
+      );
+      if (matched != _selectedLevel) {
+        _selectedLevel = matched;
+      }
+    }
   }
 
   void _onPromptChanged() {
     setState(() {});
+    widget.onPromptChanged?.call(_promptController.text);
   }
 
   void _onFocusChanged() {
@@ -108,23 +195,25 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
   void _handleStartJourney() {
     final text = _promptController.text.trim();
     if (text.isNotEmpty) {
-      final perms = ref.read(permissionProvider);
-      final quotaState = ref.read(sessionQuotaProvider);
-      final bool hasFiniteQuota = quotaState.quota != null
-          ? !quotaState.quota!.isUnlimited
-          : !perms.isAdmin;
+      if (!widget.isMarketingMode) {
+        final perms = ref.read(permissionProvider);
+        final quotaState = ref.read(sessionQuotaProvider);
+        final bool hasFiniteQuota = quotaState.quota != null
+            ? !quotaState.quota!.isUnlimited
+            : !perms.isAdmin;
 
-      if (hasFiniteQuota &&
-          quotaState.quota != null &&
-          (quotaState.quota!.remaining ?? 0) <= 0) {
-        final limit = quotaState.quota?.limit ?? 10;
-        CenterToast.showWarning(
-          context,
-          'You have reached your limit of $limit AI sessions this month. Upgrade your plan for unlimited sessions.',
-          title: 'Session Limit Reached',
-          icon: Icons.lock_outline_rounded,
-        );
-        return;
+        if (hasFiniteQuota &&
+            quotaState.quota != null &&
+            (quotaState.quota!.remaining ?? 0) <= 0) {
+          final limit = quotaState.quota?.limit ?? 10;
+          CenterToast.showWarning(
+            context,
+            'You have reached your limit of $limit AI sessions this month. Upgrade your plan for unlimited sessions.',
+            title: 'Session Limit Reached',
+            icon: Icons.lock_outline_rounded,
+          );
+          return;
+        }
       }
 
       widget.onStartJourney(text, _selectedMode, _selectedLevel);
@@ -277,10 +366,20 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
   }
 
   Widget _buildDropdownRow(bool isMobile) {
-    final perms = ref.watch(permissionProvider);
-    final Set<String> lockedModes = perms.canAccessDeepDiveMode
-        ? {}
-        : {_deepDiveMode};
+    final bool isDeepDiveLocked = widget.isMarketingMode
+        ? false
+        : !ref.watch(permissionProvider).canAccessDeepDiveMode;
+    final Set<String> lockedModes = isDeepDiveLocked ? {_deepDiveMode} : {};
+
+    void onModeChanged(String? val) {
+      setState(() => _selectedMode = val!);
+      widget.onConfigChanged?.call(_selectedMode, _selectedLevel);
+    }
+
+    void onLevelChanged(String? val) {
+      setState(() => _selectedLevel = val!);
+      widget.onConfigChanged?.call(_selectedMode, _selectedLevel);
+    }
 
     if (isMobile) {
       return Column(
@@ -289,7 +388,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
             label: '🎨 Learning Mode',
             value: _selectedMode,
             items: _modes,
-            onChanged: (val) => setState(() => _selectedMode = val!),
+            onChanged: onModeChanged,
             lockedItems: lockedModes,
             lockedItemBadges: const {_deepDiveMode: 'PRO'},
             onLockedTap: _handleLockedModeSelected,
@@ -299,7 +398,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
             label: '🎓 Education Level',
             value: _selectedLevel,
             items: _levels,
-            onChanged: (val) => setState(() => _selectedLevel = val!),
+            onChanged: onLevelChanged,
           ),
         ],
       );
@@ -312,7 +411,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
             label: '🎨 Learning Mode',
             value: _selectedMode,
             items: _modes,
-            onChanged: (val) => setState(() => _selectedMode = val!),
+            onChanged: onModeChanged,
             lockedItems: lockedModes,
             lockedItemBadges: const {_deepDiveMode: 'PRO'},
             onLockedTap: _handleLockedModeSelected,
@@ -324,7 +423,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
             label: '🎓 Education Level',
             value: _selectedLevel,
             items: _levels,
-            onChanged: (val) => setState(() => _selectedLevel = val!),
+            onChanged: onLevelChanged,
           ),
         ),
       ],
@@ -343,7 +442,12 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppTextStyles.label),
+        Text(
+          label,
+          style: AppTextStyles.label.copyWith(
+            color: context.appColors.textPrimary,
+          ),
+        ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -371,7 +475,9 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                       Icons.keyboard_arrow_down,
                       color: context.appColors.textSecondary,
                     ),
-                    style: AppTextStyles.bodyPrimary,
+                    style: AppTextStyles.bodyPrimary.copyWith(
+                      color: context.appColors.textPrimary,
+                    ),
                     items: items.map((String item) {
                       final isLocked = lockedItems.contains(item);
                       return DropdownMenuItem<String>(
@@ -470,14 +576,17 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
   }) {
     final isDark = context.isDarkMode;
     final expandedHeight = isMobile ? 280.0 : 340.0;
-    final perms = ref.watch(permissionProvider);
-    final quotaState = ref.watch(sessionQuotaProvider);
-    final bool hasFiniteQuota = quotaState.quota != null
-        ? !quotaState.quota!.isUnlimited
-        : !perms.isAdmin;
-    final Set<String> lockedModes = perms.canAccessDeepDiveMode
-        ? {}
-        : {_deepDiveMode};
+    final perms = widget.isMarketingMode ? null : ref.watch(permissionProvider);
+    final quotaState =
+        widget.isMarketingMode ? null : ref.watch(sessionQuotaProvider);
+    final bool hasFiniteQuota = widget.isMarketingMode
+        ? false
+        : (quotaState?.quota != null
+              ? !quotaState!.quota!.isUnlimited
+              : !(perms?.isAdmin ?? false));
+    final Set<String> lockedModes = widget.isMarketingMode
+        ? const {}
+        : ((perms?.canAccessDeepDiveMode ?? false) ? {} : {_deepDiveMode});
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isInputHovered = true),
@@ -560,6 +669,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                               keyboardType: TextInputType.multiline,
                               textInputAction: TextInputAction.newline,
                               style: AppTextStyles.bodyPrimary.copyWith(
+                                color: context.appColors.textPrimary,
                                 fontSize: 15,
                                 height: 1.5,
                               ),
@@ -604,6 +714,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                       keyboardType: TextInputType.multiline,
                       textInputAction: TextInputAction.newline,
                       style: AppTextStyles.bodyPrimary.copyWith(
+                        color: context.appColors.textPrimary,
                         fontSize: 15,
                         height: 1.45,
                       ),
@@ -634,9 +745,9 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                   padding: const EdgeInsets.fromLTRB(14, 4, 12, 10),
                   child: Row(
                     children: [
-                      if (hasFiniteQuota && quotaState.quota != null) ...[
+                      if (hasFiniteQuota && quotaState?.quota != null) ...[
                         _FreeTierQuotaPill(
-                          quota: quotaState.quota!,
+                          quota: quotaState!.quota!,
                           isMobile: isMobile,
                           isCompact: isCompact,
                         ),
@@ -658,16 +769,26 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                                   },
                                   onLockedTap: _handleLockedModeSelected,
                                   isMobile: isMobile,
-                                  onChanged: (val) =>
-                                      setState(() => _selectedMode = val!),
+                                  onChanged: (val) {
+                                    setState(() => _selectedMode = val!);
+                                    widget.onConfigChanged?.call(
+                                      _selectedMode,
+                                      _selectedLevel,
+                                    );
+                                  },
                                 ),
                                 const SizedBox(width: 8),
                                 _CompactThemeDropdown(
                                   value: _selectedLevel,
                                   items: _levels,
                                   isMobile: isMobile,
-                                  onChanged: (val) =>
-                                      setState(() => _selectedLevel = val!),
+                                  onChanged: (val) {
+                                    setState(() => _selectedLevel = val!);
+                                    widget.onConfigChanged?.call(
+                                      _selectedMode,
+                                      _selectedLevel,
+                                    );
+                                  },
                                 ),
                               ],
                             ),
@@ -678,7 +799,9 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                         const Spacer(),
                       ],
                       GradientButton(
-                        text: isCompact ? '✨ Start' : '✨ Start Journey',
+                        text: isCompact
+                            ? (widget.compactSubmitButtonText ?? '✨ Start')
+                            : (widget.submitButtonText ?? '✨ Start Journey'),
                         height: 40,
                         onPressed: _handleStartJourney,
                       ),
@@ -713,15 +836,18 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
   /// preserving the original design.
   Widget _buildSuggestedTopics() {
     final isDark = context.isDarkMode;
+    final bool isNarrowViewport = MediaQuery.sizeOf(context).width < 600;
 
-    final List<String> suggestions = [
-      'I want to learn Python programming from zero step by step 🐍',
-      'Explain Deep Neural Networks and Machine Learning 🧠',
-      'Intuitive guide to Calculus, Derivatives, and Differential Equations 📐',
-      'How does CRISPR-Cas9 Gene Editing and DNA repair work? 🧬',
-      'Chemical Bonding: Covalent vs Ionic molecular orbitals ⚗️',
-      'Quantum Computing: Qubits and Superposition ⚛️',
-    ];
+    final List<String> suggestions =
+        widget.suggestedPrompts ??
+        const [
+          'I want to learn Python programming from zero step by step 🐍',
+          'Explain Deep Neural Networks and Machine Learning 🧠',
+          'Intuitive guide to Calculus, Derivatives, and Differential Equations 📐',
+          'How does CRISPR-Cas9 Gene Editing and DNA repair work? 🧬',
+          'Chemical Bonding: Covalent vs Ionic molecular orbitals ⚗️',
+          'Quantum Computing: Qubits and Superposition ⚛️',
+        ];
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -746,6 +872,11 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
               showMenu<String>(
                 context: context,
                 position: position,
+                constraints: BoxConstraints(
+                  minWidth: 280,
+                  maxWidth: isNarrowViewport ? 340 : 640,
+                  maxHeight: 420,
+                ),
                 color: isDark ? const Color(0xFF1E2034) : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -772,12 +903,16 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                 }).toList(),
               ).then((selected) {
                 if (selected != null) {
-                  _promptController.text = selected;
+                  _promptController.value = TextEditingValue(
+                    text: selected,
+                    selection: TextSelection.collapsed(offset: selected.length),
+                  );
                   if (_isExpanded) {
                     _expandedFocusNode.requestFocus();
                   } else {
                     _collapsedFocusNode.requestFocus();
                   }
+                  widget.onSuggestedPromptSelected?.call(selected);
                 }
               });
             },
@@ -798,7 +933,7 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: GradientText(
-                      'Browse Suggested Topics',
+                      widget.suggestedPromptsLabel ?? 'Browse Suggested Topics',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.captionBold.copyWith(fontSize: 13),

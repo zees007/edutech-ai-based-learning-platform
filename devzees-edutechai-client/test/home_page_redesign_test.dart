@@ -79,7 +79,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2000));
 
-      expect(find.text('ADAPTIVE AI LEARNING PLATFORM'), findsOneWidget);
       expect(find.text('Master Any Subject with a'), findsOneWidget);
       expect(find.text('Team of AI Agents'), findsOneWidget);
       expect(find.text('Start Learning for Free'), findsOneWidget);
@@ -103,9 +102,9 @@ void main() {
 
   group('New SaaS Homepage Sections Widget Tests', () {
     testWidgets(
-      'HeroTopicTryBar updates roadmap preview on preset & level tap',
+      'HeroTopicTryBar browses 10 suggested topics, removes top pills, and adapts milestones to Mode & Level',
       (tester) async {
-        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.physicalSize = const Size(1200, 1000);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -121,15 +120,118 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('INSTANT ROADMAP PREVIEW'), findsOneWidget);
-        expect(find.text('Roadmap: Quantum Superposition'), findsOneWidget);
+        expect(find.text('Browse Suggested Topics'), findsOneWidget);
+        // Old top pills row is removed
+        expect(find.text('"Quantum Computing"'), findsNothing);
+        expect(
+          find.text(
+            'Generated Milestones: Python Coding from Zero (Guessing Game)',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('PREREQ'), findsWidgets);
 
-        await tester.tap(find.text('System Design'));
+        // Open Browse Suggested Topics and pick a Middle School Chemistry prompt
+        await tester.tap(find.text('Browse Suggested Topics'));
         await tester.pumpAndSettle();
-        expect(find.text('Roadmap: System Design'), findsOneWidget);
+        await tester.tap(
+          find.text(
+            'Explain Atoms, Molecules, and Chemical Reactions in simple words like baking and rusting ⚗️',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Generated Milestones: Atoms, Molecules & Chemical Reactions',
+          ),
+          findsOneWidget,
+        );
 
-        await tester.tap(find.text('Bite-Sized'));
+        // Switch Learning Mode to Deep Dive 🔬 -> adds Middle School Hands-On step
+        await tester.tap(find.text('Visual 🎬'));
         await tester.pumpAndSettle();
-        expect(find.textContaining('Capped at 4 rapid steps'), findsOneWidget);
+        await tester.tap(find.text('Deep Dive 🔬').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Hands-On Experiment & Challenge'), findsOneWidget);
+
+        // Switch Education Level to Graduate 🎓 -> adapts Deep Dive capstone to papers/proofs
+        await tester.tap(find.text('Middle School 🏫'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Graduate 🎓').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Primary Papers (arXiv) & Proofs'), findsOneWidget);
+
+        // Switch Mode back to Visual 🎬 then type a custom prompt starting from zero
+        await tester.tap(find.text('Deep Dive 🔬'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Visual 🎬').last);
+        await tester.pumpAndSettle();
+
+        final textField = find.byType(TextField).first;
+        await tester.enterText(
+          textField,
+          'I want to learn Distributed Systems from zero',
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('✨ Generate Milestones'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Generated Milestones: Distributed Systems'),
+          findsOneWidget,
+        );
+
+        // Tap Step 2 in the MilestoneRoadmapStepper to inspect its details
+        await tester.tap(find.text('Core Mechanics & Guided Breakdown'));
+        await tester.pumpAndSettle();
+        expect(find.text('STEP 2 OF 4'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'HeroTopicTryBar Launch CTA routes unauthenticated user through /auth?redirect=/learning',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        String? capturedUri;
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const Scaffold(
+                body: SingleChildScrollView(child: HeroTopicTryBar()),
+              ),
+            ),
+            GoRoute(
+              path: '/auth',
+              builder: (context, state) {
+                capturedUri = state.uri.toString();
+                return const Scaffold(body: Text('Auth Screen'));
+              },
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(child: MaterialApp.router(routerConfig: router)),
+        );
+        await tester.pumpAndSettle();
+
+        final ctaFinder = find.text('Launch This Journey Free →');
+        await tester.ensureVisible(ctaFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(ctaFinder);
+        await tester.pumpAndSettle();
+
+        expect(capturedUri, isNotNull);
+        expect(capturedUri, startsWith('/auth?redirect='));
+        expect(
+          Uri.decodeComponent(capturedUri!),
+          contains('/learning?prompt='),
+        );
         expect(tester.takeException(), isNull);
       },
     );

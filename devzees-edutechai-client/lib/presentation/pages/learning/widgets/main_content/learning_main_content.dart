@@ -23,8 +23,17 @@ import '../../../../widgets/promo_announcement_bar.dart';
 
 class LearningMainContent extends ConsumerStatefulWidget {
   final bool isMobile;
+  final String? initialPrompt;
+  final String? initialMode;
+  final String? initialLevel;
 
-  const LearningMainContent({super.key, required this.isMobile});
+  const LearningMainContent({
+    super.key,
+    required this.isMobile,
+    this.initialPrompt,
+    this.initialMode,
+    this.initialLevel,
+  });
 
   @override
   ConsumerState<LearningMainContent> createState() =>
@@ -583,6 +592,9 @@ class _LearningMainContentState extends ConsumerState<LearningMainContent> {
                                     ),
                                     SizedBox(height: isMobile ? 6 : 10),
                                     JourneyPromptCard(
+                                      initialPrompt: widget.initialPrompt,
+                                      initialMode: widget.initialMode,
+                                      initialLevel: widget.initialLevel,
                                       onStartJourney: (topic, mode, level) {
                                         ref
                                             .read(

@@ -5,7 +5,6 @@ import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/word_by_word_reveal.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_button.dart';
-import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:go_router/go_router.dart';
 
 /// Ultra-premium SaaS hero section designed for a high-converting, agency-grade presentation.
@@ -242,10 +241,6 @@ class _HeroSectionState extends State<HeroSection> {
                                   ? CrossAxisAlignment.center
                                   : CrossAxisAlignment.start,
                               children: [
-                                const SectionBadgePill(
-                                  label: 'ADAPTIVE AI LEARNING PLATFORM',
-                                ),
-                                const SizedBox(height: 16),
                                 Text(
                                   'Master Any Subject with a',
                                   textAlign: isMobile

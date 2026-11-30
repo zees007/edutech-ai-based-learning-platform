@@ -11,6 +11,7 @@ class MilestoneRoadmapStepper extends StatefulWidget {
   final List<MilestoneStep> steps;
   final int activeIndex;
   final int maxUnlockedIndex;
+  final bool unlockAllForPreview;
   final ValueChanged<int> onStepTapped;
 
   const MilestoneRoadmapStepper({
@@ -18,6 +19,7 @@ class MilestoneRoadmapStepper extends StatefulWidget {
     required this.steps,
     required this.activeIndex,
     this.maxUnlockedIndex = 0,
+    this.unlockAllForPreview = false,
     required this.onStepTapped,
   });
 
@@ -136,12 +138,15 @@ class _MilestoneRoadmapStepperState extends State<MilestoneRoadmapStepper> {
               final bool isActive = index == widget.activeIndex;
               final bool isJourneyComplete =
                   count > 0 && widget.steps.every((s) => s.status == 'complete');
-              final bool isCompleted =
-                  step.status == 'complete' || index < maxUnlocked;
+              final bool isCompleted = widget.unlockAllForPreview
+                  ? step.status == 'complete'
+                  : (step.status == 'complete' || index < maxUnlocked);
               final bool isInProgress = !isJourneyComplete &&
                   !isCompleted &&
-                  (index == maxUnlocked || step.status == 'in_progress');
-              final bool isUnlocked =
+                  (widget.unlockAllForPreview
+                      ? step.status == 'in_progress'
+                      : (index == maxUnlocked || step.status == 'in_progress'));
+              final bool isUnlocked = widget.unlockAllForPreview ||
                   index <= maxUnlocked ||
                   isCompleted ||
                   step.status == 'in_progress';
@@ -409,10 +414,10 @@ class _ChevronStepItemState extends State<_ChevronStepItem> {
       backgroundDecoration = BoxDecoration(
         color: _isHovered
             ? (context.isDarkMode
-                  ? AppColors.surfaceMid.withValues(alpha: 0.85)
+                  ? AppColors.darkPalette.chipBackground
                   : context.appColors.surfaceSubtle)
             : (context.isDarkMode
-                  ? AppColors.surfaceMid.withValues(alpha: 0.50)
+                  ? AppColors.darkPalette.surface
                   : context.appColors.surface),
       );
     } else {
