@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/core/services/subscription_service.dart';
+import 'package:devzees_edutechai_client/data/models/admin/subscription_tier_model.dart';
 import 'package:devzees_edutechai_client/data/models/subscription/payment_models.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
@@ -111,6 +112,8 @@ class _PricingSectionState extends ConsumerState<PricingSection>
 
     final catalogAsync = ref.watch(pricingCatalogProvider);
     final catalog = catalogAsync.value ?? PricingCatalogModel.defaultCatalog;
+    final publicTiers =
+        ref.watch(publicTiersProvider).value ?? const <SubscriptionTierModel>[];
     final proMonthly = catalog.getPrice('pro', 'monthly');
     final proAnnual = catalog.getPrice('pro', 'annual');
     final proPerMonth = (proAnnual / 12.0).round();
@@ -126,9 +129,13 @@ class _PricingSectionState extends ConsumerState<PricingSection>
         billingCycle: 'forever free',
         description:
             'Essential multi-agent tutoring for curious learners and quick revisions.',
-        features: const [
+        features: [
           '10 AI Sessions / month',
-          '1 Follow-Up Question / step',
+          SubscriptionTierModel.followUpLabelForSlug(
+            publicTiers,
+            'free',
+            fallbackLimit: 1,
+          ),
           '1 YouTube Video Clip / step',
           'Bite-Sized & Visual Modes',
           'Milestone Quizzes & XP Tracking',
@@ -147,9 +154,13 @@ class _PricingSectionState extends ConsumerState<PricingSection>
         originalPrice: _isAnnual ? '\$$proMonthly/mo' : null,
         description:
             'Full agent squad, visual DAGs, academic paper & PDF access, & Markdown export.',
-        features: const [
+        features: [
           'Unlimited AI Sessions',
-          '5 Follow-Up Questions / step',
+          SubscriptionTierModel.followUpLabelForSlug(
+            publicTiers,
+            'pro',
+            fallbackLimit: 5,
+          ),
           '3 YouTube Clips / step (Vector)',
           'Visual & Deep-Dive Modes',
           'Read Academic Papers & Direct PDFs',
@@ -170,9 +181,14 @@ class _PricingSectionState extends ConsumerState<PricingSection>
         originalPrice: _isAnnual ? '\$$ultraMonthly/mo' : null,
         description:
             'Unrestricted multi-agent power, live academic search, styled PDF & 2x Streak XP.',
-        features: const [
+        features: [
           'Everything in Pro +',
-          'Unlimited Follow-Up Chat Turns',
+          SubscriptionTierModel.followUpLabelForSlug(
+            publicTiers,
+            'ultra',
+            fallbackLimit: null,
+            unlimitedLabel: 'Unlimited Follow-Up Chat Turns',
+          ),
           '5 YouTube Video Clips / step',
           'Live Academic Paper Search',
           'Executive Styled PDF (.pdf) Export',

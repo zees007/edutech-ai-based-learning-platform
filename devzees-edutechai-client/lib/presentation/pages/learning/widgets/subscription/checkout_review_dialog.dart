@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../../core/providers/session_quota_provider.dart';
 import '../../../../../core/providers/user_provider.dart';
 import '../../../../../core/services/razorpay_checkout_service.dart';
 import '../../../../../core/services/subscription_service.dart';
@@ -26,7 +27,8 @@ class CheckoutReviewDialog extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<CheckoutReviewDialog> createState() => _CheckoutReviewDialogState();
+  ConsumerState<CheckoutReviewDialog> createState() =>
+      _CheckoutReviewDialogState();
 }
 
 class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
@@ -41,7 +43,8 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialCoupon != null && widget.initialCoupon!.trim().isNotEmpty) {
+    if (widget.initialCoupon != null &&
+        widget.initialCoupon!.trim().isNotEmpty) {
       _couponController.text = widget.initialCoupon!.trim();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -74,7 +77,9 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
     });
 
     try {
-      final res = await ref.read(subscriptionServiceProvider).validateCoupon(
+      final res = await ref
+          .read(subscriptionServiceProvider)
+          .validateCoupon(
             couponCode: code,
             tier: widget.targetTier,
             billingCycle: widget.billingCycle,
@@ -146,7 +151,8 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
         amountSubunits: orderRes.amountSubunits,
         currency: orderRes.currency,
         name: 'EduTech AI',
-        description: '${widget.targetTier.toUpperCase()} Plan (${widget.billingCycle})',
+        description:
+            '${widget.targetTier.toUpperCase()} Plan (${widget.billingCycle})',
         userEmail: orderRes.userEmail ?? user.email,
         userMobile: orderRes.userMobile ?? (user.mobile ?? ''),
         userName: orderRes.userName ?? '${user.firstName} ${user.lastName}',
@@ -154,7 +160,8 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
 
       if (!payResult.success) {
         setState(() {
-          _paymentError = payResult.errorMessage ?? 'Payment cancelled or dismissed.';
+          _paymentError =
+              payResult.errorMessage ?? 'Payment cancelled or dismissed.';
         });
         return;
       }
@@ -177,8 +184,9 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
         setState(() {
           _paymentSuccess = true;
         });
-        // Invalidate user profile to update permissions/roles across the app
+        // Invalidate user profile and refresh quota to update permissions/limits across the app
         ref.invalidate(userProvider);
+        ref.read(sessionQuotaProvider.notifier).refreshQuota();
         await Future.delayed(const Duration(milliseconds: 1500));
         if (mounted) {
           Navigator.of(context).pop(true);
@@ -221,18 +229,23 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
                 : Colors.white.withValues(alpha: 0.95),
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: isUltra ? AppColors.accentPink.withValues(alpha: 0.5) : context.appColors.border,
+              color: isUltra
+                  ? AppColors.accentPink.withValues(alpha: 0.5)
+                  : context.appColors.border,
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: (isUltra ? AppColors.accentPink : AppColors.primary).withValues(alpha: 0.2),
+                color: (isUltra ? AppColors.accentPink : AppColors.primary)
+                    .withValues(alpha: 0.2),
                 blurRadius: 40,
                 offset: const Offset(0, 16),
               ),
             ],
           ),
-          child: _paymentSuccess ? _buildSuccessView() : _buildReviewContent(isDark, isUltra),
+          child: _paymentSuccess
+              ? _buildSuccessView()
+              : _buildReviewContent(isDark, isUltra),
         ),
       ),
     );
@@ -265,7 +278,9 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
         Text(
           'You are now on the ${widget.targetTier.toUpperCase()} tier! All advanced capabilities and higher limits are immediately active.',
           textAlign: TextAlign.center,
-          style: AppTextStyles.body1.copyWith(color: context.appColors.textSecondary),
+          style: AppTextStyles.body1.copyWith(
+            color: context.appColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 24),
       ],
@@ -291,12 +306,17 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
                 const SizedBox(height: 4),
                 Text(
                   'Review your subscription upgrade details',
-                  style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary),
+                  style: AppTextStyles.body2.copyWith(
+                    color: context.appColors.textSecondary,
+                  ),
                 ),
               ],
             ),
             IconButton(
-              icon: Icon(Icons.close_rounded, color: context.appColors.textSecondary),
+              icon: Icon(
+                Icons.close_rounded,
+                color: context.appColors.textSecondary,
+              ),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -317,7 +337,9 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   gradient: isUltra
-                      ? const LinearGradient(colors: [Color(0xFF9333EA), Color(0xFFEC4899)])
+                      ? const LinearGradient(
+                          colors: [Color(0xFF9333EA), Color(0xFFEC4899)],
+                        )
                       : AppColors.primaryGradient,
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -334,18 +356,24 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
                   children: [
                     Text(
                       '${widget.targetTier.toUpperCase()} Plan',
-                      style: AppTextStyles.subtitle1.copyWith(fontWeight: FontWeight.bold),
+                      style: AppTextStyles.subtitle1.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Text(
                       'Billed ${widget.billingCycle}',
-                      style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary),
+                      style: AppTextStyles.caption.copyWith(
+                        color: context.appColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
               ),
               Text(
                 '\$${widget.basePrice.toStringAsFixed(2)}',
-                style: AppTextStyles.h4.copyWith(color: context.appColors.textPrimary),
+                style: AppTextStyles.h4.copyWith(
+                  color: context.appColors.textPrimary,
+                ),
               ),
             ],
           ),
@@ -353,7 +381,10 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
         const SizedBox(height: 20),
 
         // Coupon Section
-        Text('Promo or Coupon Code', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold)),
+        Text(
+          'Promo or Coupon Code',
+          style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         Row(
           children: [
@@ -363,11 +394,19 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   hintText: 'e.g. EDU20',
-                  hintStyle: TextStyle(color: context.appColors.textSecondary, fontSize: 13),
+                  hintStyle: TextStyle(
+                    color: context.appColors.textSecondary,
+                    fontSize: 13,
+                  ),
                   prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   filled: true,
-                  fillColor: isDark ? const Color(0xFF1E2138) : const Color(0xFFF8FAFC),
+                  fillColor: isDark
+                      ? const Color(0xFF1E2138)
+                      : const Color(0xFFF8FAFC),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide(color: context.appColors.border),
@@ -389,16 +428,27 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
               child: _isValidatingCoupon
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Text('Apply', style: TextStyle(fontWeight: FontWeight.bold)),
+                  : const Text(
+                      'Apply',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
             ),
           ],
         ),
@@ -422,18 +472,28 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.12),
-                    const Color(0xFFEF4444).withValues(alpha: isDark ? 0.14 : 0.08),
+                    const Color(
+                      0xFFF59E0B,
+                    ).withValues(alpha: isDark ? 0.20 : 0.12),
+                    const Color(
+                      0xFFEF4444,
+                    ).withValues(alpha: isDark ? 0.14 : 0.08),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.45 : 0.35),
+                  color: const Color(
+                    0xFFF59E0B,
+                  ).withValues(alpha: isDark ? 0.45 : 0.35),
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFF59E0B)),
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 16,
+                    color: Color(0xFFF59E0B),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -469,21 +529,34 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
             decoration: BoxDecoration(
               color: AppColors.emerald.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.emerald.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 16),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.emerald,
+                  size: 16,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _appliedCoupon!.message,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.emerald, fontWeight: FontWeight.bold),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.emerald,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 InkWell(
                   onTap: _removeCoupon,
-                  child: const Icon(Icons.close_rounded, size: 16, color: AppColors.emerald),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: AppColors.emerald,
+                  ),
                 ),
               ],
             ),
@@ -506,8 +579,16 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Subtotal', style: AppTextStyles.body2.copyWith(color: context.appColors.textSecondary)),
-            Text('\$${widget.basePrice.toStringAsFixed(2)}', style: AppTextStyles.body2),
+            Text(
+              'Subtotal',
+              style: AppTextStyles.body2.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
+            Text(
+              '\$${widget.basePrice.toStringAsFixed(2)}',
+              style: AppTextStyles.body2,
+            ),
           ],
         ),
         if (_appliedCoupon != null && _appliedCoupon!.discountAmount > 0) ...[
@@ -521,7 +602,10 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
               ),
               Text(
                 '- \$${_appliedCoupon!.discountAmount.toStringAsFixed(2)}',
-                style: AppTextStyles.body2.copyWith(color: AppColors.emerald, fontWeight: FontWeight.bold),
+                style: AppTextStyles.body2.copyWith(
+                  color: AppColors.emerald,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -550,12 +634,18 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColors.rose, size: 18),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.rose,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     _paymentError!,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.rose),
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.rose,
+                    ),
                   ),
                 ),
               ],
@@ -567,7 +657,9 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
 
         // Razorpay CTA
         GradientButton(
-          text: _isProcessingPayment ? 'Connecting to Razorpay...' : 'Pay with Razorpay ⚡',
+          text: _isProcessingPayment
+              ? 'Connecting to Razorpay...'
+              : 'Pay with Razorpay ⚡',
           width: double.infinity,
           isLoading: _isProcessingPayment,
           onPressed: () {
@@ -582,11 +674,18 @@ class _CheckoutReviewDialogState extends ConsumerState<CheckoutReviewDialog> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.shield_outlined, size: 14, color: context.appColors.textSecondary),
+              Icon(
+                Icons.shield_outlined,
+                size: 14,
+                color: context.appColors.textSecondary,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Secured by Razorpay (UPI, Cards, Netbanking)',
-                style: AppTextStyles.caption.copyWith(color: context.appColors.textSecondary, fontSize: 11),
+                style: AppTextStyles.caption.copyWith(
+                  color: context.appColors.textSecondary,
+                  fontSize: 11,
+                ),
               ),
             ],
           ),

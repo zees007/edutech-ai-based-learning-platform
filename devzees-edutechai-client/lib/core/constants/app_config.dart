@@ -19,9 +19,8 @@ class AppConfig {
     defaultValue: 1,
   );
 
-  /// @deprecated No longer used — follow-up limits are resolved dynamically
-  /// from the backend quota. Kept for backward compatibility with
-  /// `--dart-define=PRO_FOLLOW_UP_LIMIT=N` build overrides.
+  /// Fallback Pro follow-up limit used ONLY when the backend quota API
+  /// hasn't responded yet. Override with `--dart-define=PRO_FOLLOW_UP_LIMIT=N`.
   static const int proFollowUpLimit = int.fromEnvironment(
     'PRO_FOLLOW_UP_LIMIT',
     defaultValue: 5,

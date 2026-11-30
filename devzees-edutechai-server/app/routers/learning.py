@@ -22,7 +22,12 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 from agents.orchestrator import OrchestratorAgent
 from agents.socratic_tutor import SocraticTutorAgent
-from app.dependencies import get_current_user, require_privilege, has_privilege
+from app.dependencies import (
+    get_current_user,
+    require_privilege,
+    has_privilege,
+    resolve_user_followup_limit,
+)
 from app.exceptions import BadRequestException, NotFoundException, ForbiddenException
 from app.privileges_config import (
     ET_ALL,
@@ -288,15 +293,17 @@ async def get_session_quota(
     tier, is_unlimited = get_user_tier_and_is_unlimited(current_user)
     used = await session_manager.get_monthly_session_count(current_user.id)
 
-    tier_ref = current_user.subscription.tier_ref if current_user.subscription else None
+    tier_ref = (
+        current_user.subscription.tier_ref
+        if current_user.subscription and current_user.subscription.status == "active"
+        else None
+    )
     is_admin = has_privilege(current_user, "ET_ALL") or any(r.name.lower() == "admin" for r in current_user.roles if not r.retired)
 
+    _, follow_up_limit = resolve_user_followup_limit(current_user)
     if is_admin:
-        follow_up_limit = None
         youtube_limit = None
     else:
-        has_unlimited_followups = (tier_ref is not None and tier_ref.follow_up_limit_per_step is None)
-        follow_up_limit = None if has_unlimited_followups else (tier_ref.follow_up_limit_per_step if tier_ref else 1)
         youtube_limit = tier_ref.youtube_limit_per_step if tier_ref else 1
 
     if is_unlimited:
@@ -456,10 +463,17 @@ async def answer_followup(
             errors=f"Step index {step_index} out of range [0, {len(memory.steps) - 1}]",
         )
 
-    tutor = SocraticTutorAgent()
     step = memory.steps[step_index]
-    step_result = memory.get_step_result(step_index)
-    
+
+    is_unlimited, limit = resolve_user_followup_limit(current_user)
+    if not is_unlimited and limit is not None and step.follow_up_count >= limit:
+        raise ForbiddenException(
+            error_code="FOLLOW_UP_LIMIT_REACHED",
+            errors="Follow-up limit reached for this step. Upgrade for more questions.",
+        )
+
+    tutor = SocraticTutorAgent()
+    step.follow_up_count += 1
     memory.add_conversation_turn("student", request.question, step_index=step_index)
 
     chat_history_dicts = [
@@ -467,24 +481,28 @@ async def answer_followup(
         for t in memory.conversation_history
     ]
 
-    answer = await tutor.answer_followup(
-        question=request.question,
-        step_title=step.title,
-        step_description=step.description,
-        explanation=step_result.explanation or "",
-        topic=memory.topic,
-        student_level=memory.student_level,
-        chat_history=chat_history_dicts,
-    )
-    
+    try:
+        answer = await tutor.answer_followup(
+            question=request.question,
+            step_title=step.title,
+            step_description=step.description,
+            explanation=step.tutor_explanation or "",
+            topic=memory.topic,
+            student_level=memory.student_level,
+            chat_history=chat_history_dicts,
+        )
+    except Exception:
+        step.follow_up_count = max(0, step.follow_up_count - 1)
+        raise
+
     memory.add_conversation_turn("tutor", answer, step_index=step_index)
-    
+
     try:
         await session_manager.update_session(memory)
     except Exception as e:
         logger.warning(f"Failed to persist session after follow-up: {e}")
 
-    return {"answer": answer}
+    return {"answer": answer, "follow_up_count": step.follow_up_count}
 
 @router.post(
     "/sessions/{session_id}/step/{step_index}/regenerate",

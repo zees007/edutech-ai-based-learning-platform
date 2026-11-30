@@ -188,3 +188,38 @@ def require_role(role_name: str):
         return current_user
 
     return role_checker
+
+
+def resolve_user_followup_limit(user: User) -> tuple[bool, int | None]:
+    """
+    Resolve per-step follow-up limit for a user.
+
+    Returns `(is_unlimited, limit)` where `limit` is `None` when unlimited,
+    or a positive integer cap otherwise.
+    """
+    from config import get_settings
+
+    settings = get_settings()
+    active_roles = {r.name.lower() for r in user.roles if not r.retired}
+
+    if has_privilege(user, "ET_ALL") or "admin" in active_roles:
+        return True, None
+
+    active_sub = (
+        user.subscription
+        if user.subscription and user.subscription.status == "active"
+        else None
+    )
+    tier_ref = active_sub.tier_ref if active_sub else None
+
+    if tier_ref is not None:
+        if tier_ref.follow_up_limit_per_step is None:
+            return True, None
+        return False, tier_ref.follow_up_limit_per_step
+
+    sub_tier = active_sub.tier.lower() if active_sub and active_sub.tier else None
+    if "ultra" in active_roles or sub_tier == "ultra":
+        return True, None
+    if "pro" in active_roles or sub_tier == "pro":
+        return False, settings.pro_followup_limit
+    return False, settings.free_followup_limit

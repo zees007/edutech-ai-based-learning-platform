@@ -251,6 +251,7 @@ class _SplitLearningWorkspaceState
           ? SocraticTutorChat(
               key: ValueKey('socratic_step_${currentStep.index}'),
               stepIndex: currentStep.index,
+              followUpCount: currentStep.followUpCount,
               tutorExplanation: currentStep.tutorExplanation,
               socraticQuestions: currentStep.socraticQuestions,
               conversationHistory: widget.session.conversationHistory
@@ -464,6 +465,7 @@ class _FullscreenPanelOverlay extends ConsumerWidget {
           ? SocraticTutorChat(
               key: ValueKey('fullscreen_socratic_${currentStep.index}'),
               stepIndex: currentStep.index,
+              followUpCount: currentStep.followUpCount,
               tutorExplanation: currentStep.tutorExplanation,
               socraticQuestions: currentStep.socraticQuestions,
               conversationHistory: session.conversationHistory
@@ -2045,6 +2047,7 @@ class _MobileTabbedWorkspaceState extends ConsumerState<_MobileTabbedWorkspace>
           'mobile_socratic_${widget.session.sessionId}_${step.index}',
         ),
         stepIndex: step.index,
+        followUpCount: step.followUpCount as int? ?? 0,
         tutorExplanation: step.tutorExplanation,
         socraticQuestions: step.socraticQuestions,
         conversationHistory: ref

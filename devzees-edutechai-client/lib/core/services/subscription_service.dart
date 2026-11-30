@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/admin/subscription_tier_model.dart';
 import '../../data/models/subscription/payment_models.dart';
 import '../constants/api_constants.dart';
 import 'api_client.dart';
@@ -12,6 +13,11 @@ final subscriptionServiceProvider = Provider<SubscriptionService>((ref) {
 final pricingCatalogProvider = FutureProvider<PricingCatalogModel>((ref) async {
   final service = ref.watch(subscriptionServiceProvider);
   return await service.getPricingCatalog();
+});
+
+final publicTiersProvider = FutureProvider<List<SubscriptionTierModel>>((ref) async {
+  final service = ref.watch(subscriptionServiceProvider);
+  return await service.getPublicTiers();
 });
 
 class SubscriptionService {
@@ -114,6 +120,24 @@ class SubscriptionService {
       return PricingCatalogModel.defaultCatalog;
     } catch (_) {
       return PricingCatalogModel.defaultCatalog;
+    }
+  }
+
+  /// Fetches active public subscription tiers with dynamic limits from the backend.
+  Future<List<SubscriptionTierModel>> getPublicTiers() async {
+    try {
+      final response = await _dio.get(ApiConstants.subscriptionTiers);
+      final list = response.data as List? ?? [];
+      return list
+          .map(
+            (item) =>
+                SubscriptionTierModel.fromJson(item as Map<String, dynamic>),
+          )
+          .toList();
+    } on DioException {
+      return const <SubscriptionTierModel>[];
+    } catch (_) {
+      return const <SubscriptionTierModel>[];
     }
   }
 }

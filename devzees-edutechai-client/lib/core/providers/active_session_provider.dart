@@ -82,6 +82,7 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
   int _currentTrackingStepIndex = 0;
   bool _isStepGenerationActive = false;
   bool _isRegenerating = false;
+  int? _pendingFollowUpStepIndex;
   CancelToken? _startJourneyCancelToken;
   String? _pendingSessionId;
 
@@ -99,11 +100,28 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
         _wsService.disconnect();
         _startJourneyCancelToken?.cancel();
         _isStepGenerationActive = false;
+        _pendingFollowUpStepIndex = null;
         state = ActiveSessionState();
       }
     });
 
     return ActiveSessionState();
+  }
+
+  void _updateStepFollowUpCount(int stepIndex, int count) {
+    final currentSession = state.session;
+    if (currentSession == null ||
+        stepIndex < 0 ||
+        stepIndex >= currentSession.steps.length) {
+      return;
+    }
+    final updatedSteps = List<MilestoneStep>.from(currentSession.steps);
+    updatedSteps[stepIndex] = updatedSteps[stepIndex].copyWith(
+      followUpCount: count < 0 ? 0 : count,
+    );
+    state = state.copyWith(
+      session: currentSession.copyWith(steps: updatedSteps),
+    );
   }
 
   void _onWebSocketEvent(Map<String, dynamic> event) {
@@ -301,12 +319,50 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
       return;
     }
 
+    if (type == 'explanation_chunk') {
+      if (event['is_final'] == true) {
+        final pendingIdx = _pendingFollowUpStepIndex;
+        _pendingFollowUpStepIndex = null;
+        final serverCount = (event['follow_up_count'] as num?)?.toInt();
+        final stepIdx =
+            (event['step_index'] as num?)?.toInt() ??
+            pendingIdx ??
+            state.activeStepIndex;
+        if (serverCount != null) {
+          _updateStepFollowUpCount(stepIdx, serverCount);
+        }
+      }
+      return;
+    }
+
     if (type == 'error') {
       debugPrint('❌ [Client WS] Error event received: ${event['message']}');
       _isStepGenerationActive = false;
       _isRegenerating = false;
       _stepTotalStopwatch.stop();
       _backendStopwatch.stop();
+
+      final serverCount = (event['follow_up_count'] as num?)?.toInt();
+      final eventStepIdx = (event['step_index'] as num?)?.toInt();
+      final pendingIdx = _pendingFollowUpStepIndex;
+      _pendingFollowUpStepIndex = null;
+
+      if (serverCount != null && eventStepIdx != null) {
+        _updateStepFollowUpCount(eventStepIdx, serverCount);
+      } else if (pendingIdx != null &&
+          pendingIdx >= 0 &&
+          pendingIdx < session.steps.length) {
+        _updateStepFollowUpCount(
+          pendingIdx,
+          session.steps[pendingIdx].followUpCount - 1,
+        );
+      }
+
+      if (event['error_code'] == 'FOLLOW_UP_LIMIT_REACHED') {
+        ref.read(sessionQuotaProvider.notifier).refreshQuota();
+        return;
+      }
+
       state = state.copyWith(
         isLoading: false,
         isSynthesizing: false,
@@ -935,8 +991,18 @@ class ActiveSessionNotifier extends Notifier<ActiveSessionState> {
             ));
   }
 
-  void sendFollowUpChat(String content) {
+  void sendFollowUpChat(String content, {int? stepIndex}) {
     final session = state.session;
+    final targetIdx = stepIndex ?? state.activeStepIndex;
+    if (session != null &&
+        targetIdx >= 0 &&
+        targetIdx < session.steps.length) {
+      _pendingFollowUpStepIndex = targetIdx;
+      _updateStepFollowUpCount(
+        targetIdx,
+        session.steps[targetIdx].followUpCount + 1,
+      );
+    }
     if (session != null && !_wsService.isConnected) {
       debugPrint('Reconnecting WebSocket for session ${session.sessionId}...');
       _wsService.connect(session.sessionId);

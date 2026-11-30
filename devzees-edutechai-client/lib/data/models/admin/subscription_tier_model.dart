@@ -43,6 +43,36 @@ class SubscriptionTierModel {
   bool get isUnlimitedFollowUps => followUpLimitPerStep == null;
   bool get isUnlimitedYoutube => youtubeLimitPerStep == null;
 
+  static String formatFollowUpLabel(
+    int? limit, {
+    String unlimitedLabel = 'Unlimited Follow-Up Chat',
+  }) {
+    if (limit == null) return unlimitedLabel;
+    if (limit == 1) return '1 Follow-Up Question / step';
+    return '$limit Follow-Up Questions / step';
+  }
+
+  static String followUpLabelForSlug(
+    List<SubscriptionTierModel> tiers,
+    String slug, {
+    required int? fallbackLimit,
+    String unlimitedLabel = 'Unlimited Follow-Up Chat',
+  }) {
+    final normalized = slug.toLowerCase().trim();
+    for (final tier in tiers) {
+      if (tier.slug == normalized) {
+        return formatFollowUpLabel(
+          tier.followUpLimitPerStep,
+          unlimitedLabel: unlimitedLabel,
+        );
+      }
+    }
+    return formatFollowUpLabel(
+      fallbackLimit,
+      unlimitedLabel: unlimitedLabel,
+    );
+  }
+
   factory SubscriptionTierModel.fromJson(Map<String, dynamic> json) {
     return SubscriptionTierModel(
       id: json['id'] as String? ?? '',

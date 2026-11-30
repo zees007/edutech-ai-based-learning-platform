@@ -618,6 +618,7 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
             "Subscription tier '${newTier.name}' created successfully!",
       );
       ref.invalidate(pricingCatalogProvider);
+      ref.invalidate(publicTiersProvider);
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -644,6 +645,7 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
             "Subscription tier '${updated.name}' updated successfully!",
       );
       ref.invalidate(pricingCatalogProvider);
+      ref.invalidate(publicTiersProvider);
       return true;
     } catch (e) {
       state = state.copyWith(
@@ -667,6 +669,7 @@ class AdminTiersNotifier extends Notifier<AdminTiersState> {
         successMessage: 'Subscription tier retired successfully.',
       );
       ref.invalidate(pricingCatalogProvider);
+      ref.invalidate(publicTiersProvider);
       return true;
     } catch (e) {
       state = state.copyWith(

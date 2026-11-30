@@ -499,12 +499,12 @@ async def _handle_chat(session_id: str, memory: SharedMemory, question: str):
     from sqlalchemy.orm import selectinload
     from sqlalchemy import select
     from models.db_models import User, Role, Subscription
-    from app.dependencies import has_privilege
+    from app.dependencies import resolve_user_followup_limit
     from config import get_settings
 
     settings = get_settings()
     is_unlimited = False
-    limit = settings.free_followup_limit
+    limit: int | None = settings.free_followup_limit
 
     if memory.user_id:
         try:
@@ -519,31 +519,20 @@ async def _handle_chat(session_id: str, memory: SharedMemory, question: str):
                 )
                 user = res.scalar_one_or_none()
             if user:
-                is_admin = has_privilege(user, "ET_ALL") or any(r.name.lower() == "admin" for r in user.roles if not r.retired)
-                tier_ref = user.subscription.tier_ref if user.subscription and user.subscription.status == "active" else None
-
-                if is_admin or (tier_ref is not None and tier_ref.follow_up_limit_per_step is None):
-                    is_unlimited = True
-                elif tier_ref is not None and tier_ref.follow_up_limit_per_step is not None:
-                    limit = tier_ref.follow_up_limit_per_step
-                else:
-                    user_roles = [r.name.lower() for r in user.roles if not r.retired]
-                    if "ultra" in user_roles:
-                        is_unlimited = True
-                    elif "pro" in user_roles:
-                        limit = settings.pro_followup_limit
-                    else:
-                        limit = settings.free_followup_limit
+                is_unlimited, limit = resolve_user_followup_limit(user)
         except Exception as e:
             logger.warning(f"Failed to check user privileges for chat: {e}")
-        
-    if not is_unlimited and step.follow_up_count >= limit:
+
+    if not is_unlimited and limit is not None and step.follow_up_count >= limit:
         await ws.send_json({
             "event_type": "error",
-            "message": f"Follow-up limit reached for this step. Upgrade for more questions.",
+            "error_code": "FOLLOW_UP_LIMIT_REACHED",
+            "step_index": step_index,
+            "follow_up_count": step.follow_up_count,
+            "message": "Follow-up limit reached for this step. Upgrade for more questions.",
         })
         return
-            
+
     step.follow_up_count += 1
     memory.add_conversation_turn("student", question, step_index=step_index)
 
@@ -558,7 +547,11 @@ async def _handle_chat(session_id: str, memory: SharedMemory, question: str):
             await manager.send_event(session_id, event)
 
         final_event = synthesizer.create_explanation_chunk_event(
-            memory, step_index, "", is_final=True
+            memory,
+            step_index,
+            "",
+            is_final=True,
+            follow_up_count=step.follow_up_count,
         )
         await manager.send_event(session_id, final_event)
         
@@ -568,6 +561,7 @@ async def _handle_chat(session_id: str, memory: SharedMemory, question: str):
             logger.error(f"Failed to persist chat response for session {session_id}: {e}")
 
     except Exception as e:
+        step.follow_up_count = max(0, step.follow_up_count - 1)
         logger.error(f"Chat response failed: {e}")
         error_event = ErrorEvent(
             session_id=session_id,
