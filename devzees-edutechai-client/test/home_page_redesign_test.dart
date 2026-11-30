@@ -6,16 +6,24 @@ import 'package:devzees_edutechai_client/presentation/widgets/scroll_fade_in.dar
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/home_navbar.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/cta_footer.dart';
-import 'package:devzees_edutechai_client/presentation/pages/home/widgets/agents_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_topic_try_bar.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/trust_metrics_strip.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/how_it_works_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/workspace_preview_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/analytics_showcase_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/use_cases_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/gamified_mastery_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/comparison_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/modes_and_levels_section.dart';
-import 'package:devzees_edutechai_client/presentation/pages/home/widgets/about_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/pricing_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/faq_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/wall_of_love_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/learning/widgets/subscription/plan_card.dart';
 import 'package:devzees_edutechai_client/core/services/subscription_service.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
+import 'package:devzees_edutechai_client/core/theme/app_theme.dart';
 import 'package:devzees_edutechai_client/data/models/subscription/payment_models.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   group('ScrollFadeIn Widget Tests', () {
@@ -71,16 +79,62 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2000));
 
+      expect(find.text('ADAPTIVE AI LEARNING PLATFORM'), findsOneWidget);
       expect(find.text('Master Any Subject with a'), findsOneWidget);
       expect(find.text('Team of AI Agents'), findsOneWidget);
       expect(find.text('Start Learning for Free'), findsOneWidget);
       expect(find.text('Watch a Demo'), findsOneWidget);
+      // Confirm the 3-image background slider remains intact
+      expect(
+        find.byKey(const ValueKey<String>('assets/images/home/hero-pic.jpg')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('assets/images/home/hero-pic2.jpg')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('assets/images/home/hero-pic3.jpg')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   });
 
-  group('AgentsSection Widget Tests', () {
-    testWidgets('renders all 6 autonomous agents without raw emojis', (
+  group('New SaaS Homepage Sections Widget Tests', () {
+    testWidgets(
+      'HeroTopicTryBar updates roadmap preview on preset & level tap',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(child: HeroTopicTryBar()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('INSTANT ROADMAP PREVIEW'), findsOneWidget);
+        expect(find.text('Roadmap: Quantum Superposition'), findsOneWidget);
+
+        await tester.tap(find.text('System Design'));
+        await tester.pumpAndSettle();
+        expect(find.text('Roadmap: System Design'), findsOneWidget);
+
+        await tester.tap(find.text('Bite-Sized'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Capped at 4 rapid steps'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('TrustMetricsStrip renders all 4 platform metrics', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1200, 900);
@@ -89,50 +143,96 @@ void main() {
 
       await tester.pumpWidget(
         const MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: AgentsSection())),
+          home: Scaffold(
+            body: SingleChildScrollView(child: TrustMetricsStrip()),
+          ),
         ),
       );
-
-      await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('AUTONOMOUS AGENT SQUAD'), findsOneWidget);
-      expect(find.text('Supervisor Orchestrator'), findsOneWidget);
-      expect(find.text('Socratic Tutor'), findsOneWidget);
-      expect(find.text('YouTube Curator'), findsOneWidget);
-      expect(find.text('Academic Scout'), findsOneWidget);
-      expect(find.text('Formative Quiz Agent'), findsOneWidget);
-      expect(find.text('Synthesizer Agent'), findsOneWidget);
+      expect(find.text('PLATFORM SCALE & COVERAGE'), findsOneWidget);
+      expect(find.text('250M+'), findsOneWidget);
+      expect(find.text('Research Papers'), findsOneWidget);
+      expect(find.text('Education Levels'), findsOneWidget);
+      expect(find.text('Learning Modes'), findsOneWidget);
+      expect(find.text('Free Sessions / Mo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('HowItWorksSection renders all 3 learner workflow steps', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: HowItWorksSection()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('HOW EDUTECH AI WORKS'), findsOneWidget);
+      expect(find.text('01'), findsOneWidget);
+      expect(find.text('02'), findsOneWidget);
+      expect(find.text('03'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets(
-      'renders mobile carousel and auto-rotates agents every 3 seconds',
+      'AnalyticsShowcaseSection renders accuracy curve & weak concept remediation',
       (tester) async {
-        tester.view.physicalSize = const Size(375, 812);
+        tester.view.physicalSize = const Size(1200, 900);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
 
         await tester.pumpWidget(
           const MaterialApp(
-            home: Scaffold(body: SingleChildScrollView(child: AgentsSection())),
+            home: Scaffold(
+              body: SingleChildScrollView(child: AnalyticsShowcaseSection()),
+            ),
           ),
         );
-
-        await tester.pump();
         await tester.pumpAndSettle();
 
-        expect(find.text('AUTONOMOUS AGENT SQUAD'), findsOneWidget);
-        expect(find.text('Supervisor Orchestrator'), findsOneWidget);
+        expect(find.text('PERFORMANCE & WEAK-SPOT ANALYTICS'), findsOneWidget);
+        expect(find.text('Quiz Accuracy Curve'), findsOneWidget);
+        expect(find.text('Concepts Needing Reinforcement'), findsOneWidget);
 
-        // Fast-forward by 3 seconds to verify auto-rotation to Socratic Tutor
-        await tester.pump(const Duration(seconds: 3));
+        await tester.tap(find.text('Preview Remediation').first);
         await tester.pumpAndSettle();
-
-        expect(find.text('Socratic Tutor'), findsOneWidget);
+        expect(
+          find.textContaining('Revisit the 90s visual clip'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('UseCasesSection renders all 4 learner personas', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: UseCasesSection())),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('BUILT FOR EVERY LEARNER'), findsOneWidget);
+      expect(find.text('HIGH SCHOOL & EXAM PREP'), findsOneWidget);
+      expect(find.text('UNIVERSITY & STEM MAJORS'), findsOneWidget);
+      expect(find.text('RESEARCHERS & ENGINEERS'), findsOneWidget);
+      expect(find.text('LIFELONG & CAREER LEARNERS'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('GamifiedMasterySection Widget Tests', () {
@@ -166,11 +266,14 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Instant Quiz Feedback (+30 XP Bonus)'),
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
           findsOneWidget,
         );
         expect(find.text('10-Level Mastery Ladder'), findsOneWidget);
-        expect(find.text('Obsidian, Notion & PDF Export'), findsOneWidget);
+        expect(
+          find.text('PDF, Interactive HTML & Markdown Export'),
+          findsOneWidget,
+        );
 
         // Verify the 4 glowing slider dots are rendered
         final sliderDotFinders = find.byType(AnimatedContainer);
@@ -199,7 +302,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on the 2nd feature card
-      await tester.tap(find.text('Instant Quiz Feedback (+30 XP Bonus)'));
+      await tester.tap(
+        find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+      );
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
@@ -252,7 +357,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on the 2nd feature card (Instant Quiz Feedback)
-      await tester.tap(find.text('Instant Quiz Feedback (+30 XP Bonus)'));
+      await tester.tap(
+        find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+      );
       await tester.pumpAndSettle();
 
       // Verify tile2 is active
@@ -370,7 +477,9 @@ void main() {
   });
 
   group('ModesAndLevelsSection Widget Tests', () {
-    testWidgets('renders modes and cognitive levels switcher', (tester) async {
+    testWidgets('renders modes and all 5 education levels switcher', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -391,44 +500,35 @@ void main() {
       expect(find.text('Deep Dive Mode'), findsOneWidget);
       expect(find.text('Bite-Sized Mode'), findsOneWidget);
       expect(find.text('HOW THIS MODE WORKS:'), findsOneWidget);
+      expect(find.text('Middle School'), findsOneWidget);
+      expect(find.text('High School'), findsOneWidget);
+      expect(find.text('Undergraduate'), findsOneWidget);
+      expect(find.text('Graduate'), findsOneWidget);
+      expect(find.text('General Curious'), findsOneWidget);
 
-      // Tap Deep Dive Mode
+      // Tap Deep Dive Mode and verify manual selection stays locked
       await tester.tap(find.text('Deep Dive Mode'));
       await tester.pumpAndSettle();
       expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
 
-      // Verify auto-switch to next mode (Bite-Sized) after 3 seconds
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(find.text('Fast Revision (<10 Mins)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  });
+      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
 
-  group('AboutSection Widget Tests', () {
-    testWidgets('renders mission and mastery stats', (tester) async {
-      tester.view.physicalSize = const Size(1200, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: AboutSection())),
-        ),
-      );
-
-      await tester.pump();
+      // Tap Graduate level
+      await tester.ensureVisible(find.text('Graduate'));
       await tester.pumpAndSettle();
-
-      expect(find.text('COGNITIVE RESEARCH & ARCHITECTURE'), findsOneWidget);
-      expect(find.text('Our Mission'), findsOneWidget);
-      expect(find.text('Cognitive Scaffolding'), findsOneWidget);
+      await tester.tap(find.text('Graduate'));
+      await tester.pumpAndSettle();
+      expect(find.text('RESEARCH & SEMINAR'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
 
   group('PricingSection Widget Tests', () {
-    testWidgets('renders transparent tiered plans', (tester) async {
+    testWidgets('renders unified PlanCards matching SubscriptionPage', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -452,12 +552,68 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('TRANSPARENT TIERED PLANS'), findsOneWidget);
+      expect(find.byType(PlanCard), findsNWidgets(3));
       expect(find.text('Free'), findsOneWidget);
       expect(find.text('Pro'), findsOneWidget);
       expect(find.text('Ultra'), findsOneWidget);
-      expect(find.text('MOST POPULAR'), findsOneWidget);
+      expect(find.text('POPULAR'), findsOneWidget);
+      expect(find.textContaining('MOST POPULAR'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'selecting Pro when logged out routes to /auth with /subscription redirect',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        String? navigatedUri;
+        final router = GoRouter(
+          initialLocation: '/',
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const Scaffold(
+                body: SingleChildScrollView(child: PricingSection()),
+              ),
+            ),
+            GoRoute(
+              path: '/auth',
+              builder: (context, state) {
+                navigatedUri = state.uri.toString();
+                return const Scaffold(body: Text('Auth Screen'));
+              },
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              pricingCatalogProvider.overrideWith(
+                (ref) => Future.value(PricingCatalogModel.defaultCatalog),
+              ),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final upgradeProFinder = find.text('Upgrade to Pro ⚡');
+        await tester.ensureVisible(upgradeProFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(upgradeProFinder);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Auth Screen'), findsOneWidget);
+        expect(navigatedUri, isNotNull);
+        expect(
+          Uri.parse(navigatedUri!).queryParameters['redirect'],
+          '/subscription?tier=pro&cycle=annual',
+        );
+      },
+    );
   });
 
   group('FaqSection Widget Tests', () {
@@ -501,10 +657,11 @@ void main() {
 
       expect(find.text('EduTech'), findsOneWidget);
       expect(find.text('AI'), findsOneWidget);
-      expect(find.text('Workspace'), findsOneWidget);
-      expect(find.text('Modes'), findsOneWidget);
+      expect(find.text('Preview'), findsOneWidget);
+      expect(find.text('How It Works'), findsOneWidget);
       expect(find.text('Compare'), findsOneWidget);
-      expect(find.text('Agents'), findsOneWidget);
+      expect(find.text('Modes'), findsOneWidget);
+      expect(find.text('Analytics'), findsOneWidget);
       expect(find.text('Pricing'), findsOneWidget);
       expect(find.text('FAQ'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
@@ -583,7 +740,123 @@ void main() {
       expect(find.text('Get Started Free →'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Terms of Service'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Privacy Policy'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Privacy Policy'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Open EduTech AI'), findsOneWidget);
+      await tester.tap(find.text('Close'));
+      await tester.pump(const Duration(milliseconds: 300));
       expect(tester.takeException(), isNull);
     });
+  });
+
+  group('WorkspacePreviewSection Widget Tests', () {
+    testWidgets(
+      'interactive follow-up and paper preview actions respond cleanly',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: WorkspacePreviewSection()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Toggle interactive follow-up response
+        final followUpFinder = find.text(
+          'Tap to preview a Socratic follow-up exchange...',
+        );
+        await tester.ensureVisible(followUpFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(followUpFinder);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(
+            'Imagine catching that spinning coin in your palm',
+          ),
+          findsOneWidget,
+        );
+
+        // Switch to Academic Preprints tab and tap Download PDF
+        await tester.ensureVisible(find.text('Academic Preprints'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Academic Preprints'));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Download PDF'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Download PDF'));
+        await tester.pumpAndSettle();
+        expect(find.text('Direct PDF Access'), findsOneWidget);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('Homepage Dark Theme Isolation Tests', () {
+    testWidgets(
+      'WorkspacePreviewSection and PlanCard keep dark palette even when global AppColors is light',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        AppColors.setBrightness(Brightness.light);
+        addTearDown(() {
+          AppColors.setBrightness(Brightness.dark);
+          tester.view.resetPhysicalSize();
+        });
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              pricingCatalogProvider.overrideWith(
+                (ref) => Future.value(PricingCatalogModel.defaultCatalog),
+              ),
+              publicTiersProvider.overrideWith((ref) => Future.value([])),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      WorkspacePreviewSection(),
+                      PricingSection(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final socraticAgentText = tester.widget<Text>(
+          find.text('Socratic Tutor Agent'),
+        );
+        expect(
+          socraticAgentText.style?.color,
+          AppColors.darkPalette.textPrimary,
+        );
+
+        final proPriceText = tester.widget<Text>(find.text(r'$180').first);
+        expect(proPriceText.style?.color, AppColors.darkPalette.textPrimary);
+
+        final featureText = tester.widget<Text>(
+          find.text('10 AI Sessions / month').first,
+        );
+        expect(featureText.style?.color, const Color(0xFFE2E8F0));
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

@@ -16,15 +16,21 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/shimmer_app_shell.dart';
 import '../learning/widgets/subscription/checkout_review_dialog.dart';
 import '../learning/widgets/subscription/ultra_extension_dialog.dart';
-import '../learning/widgets/subscription/plan_card.dart';
-import '../learning/widgets/subscription/mobile_plan_deck.dart';
+import '../learning/widgets/subscription/subscription_plans_grid.dart';
 import '../../widgets/promo_announcement_bar.dart';
 import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 
 class SubscriptionPage extends ConsumerStatefulWidget {
   final bool autoClaim;
+  final String? initialTier;
+  final String? initialBillingCycle;
 
-  const SubscriptionPage({super.key, this.autoClaim = false});
+  const SubscriptionPage({
+    super.key,
+    this.autoClaim = false,
+    this.initialTier,
+    this.initialBillingCycle,
+  });
 
   @override
   ConsumerState<SubscriptionPage> createState() => _SubscriptionPageState();
@@ -36,15 +42,47 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
   String _billingCycle = 'monthly'; // 'monthly' or 'annual'
   bool _isCanceling = false;
   bool _hasTriggeredAutoClaim = false;
+  bool _hasTriggeredInitialTier = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    final cycle = widget.initialBillingCycle?.toLowerCase().trim();
+    if (cycle == 'annual' || cycle == 'monthly') {
+      _billingCycle = cycle!;
+    }
 
     if (widget.autoClaim) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerAutoClaim());
+    } else if (widget.initialTier != null && widget.initialTier!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerInitialTier());
     }
+  }
+
+  void _checkAndTriggerInitialTier() {
+    if (_hasTriggeredInitialTier || !mounted) return;
+    final targetTier = widget.initialTier?.toLowerCase().trim();
+    if (targetTier == null || (targetTier != 'pro' && targetTier != 'ultra')) {
+      return;
+    }
+
+    final catalogAsync = ref.read(pricingCatalogProvider);
+    final userAsync = ref.read(userProvider);
+    if (catalogAsync.isLoading || userAsync.isLoading) return;
+
+    final catalog = catalogAsync.value;
+    final user = userAsync.value;
+    if (catalog == null) return;
+
+    _hasTriggeredInitialTier = true;
+    final currentTier = user?.subscription?.tier.toLowerCase() ?? 'free';
+    if (currentTier == targetTier || (currentTier == 'ultra' && targetTier == 'pro')) {
+      return;
+    }
+
+    final rawPrice = catalog.getPrice(targetTier, _billingCycle);
+    _openCheckout(targetTier, rawPrice, billingCycle: _billingCycle);
   }
 
   void _checkAndTriggerAutoClaim() {
@@ -206,6 +244,25 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
       final userAsync = ref.watch(userProvider);
       if (catalogAsync.hasValue && !userAsync.isLoading) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerAutoClaim());
+      }
+    } else if (!widget.autoClaim &&
+        widget.initialTier != null &&
+        !_hasTriggeredInitialTier) {
+      ref.listen<AsyncValue<PricingCatalogModel>>(pricingCatalogProvider, (_, next) {
+        if (next.hasValue && !_hasTriggeredInitialTier) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerInitialTier());
+        }
+      });
+      ref.listen<AsyncValue<UserCurrentProfileResponse?>>(userProvider, (_, next) {
+        if (next.hasValue && !_hasTriggeredInitialTier) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerInitialTier());
+        }
+      });
+
+      final catalogAsync = ref.watch(pricingCatalogProvider);
+      final userAsync = ref.watch(userProvider);
+      if (catalogAsync.hasValue && !userAsync.isLoading) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndTriggerInitialTier());
       }
     }
 
@@ -559,237 +616,24 @@ class _SubscriptionPageState extends ConsumerState<SubscriptionPage>
     final publicTiers =
         ref.watch(publicTiersProvider).value ?? const <SubscriptionTierModel>[];
 
-    final isAnnual = _billingCycle == 'annual';
-
-    final proRawPrice = catalog.getPrice('pro', _billingCycle);
-    final ultraRawPrice = catalog.getPrice('ultra', _billingCycle);
-
-    final proPrice = proRawPrice == proRawPrice.toInt()
-        ? '\$${proRawPrice.toInt()}'
-        : '\$${proRawPrice.toStringAsFixed(2)}';
-    final ultraPrice = ultraRawPrice == ultraRawPrice.toInt()
-        ? '\$${ultraRawPrice.toInt()}'
-        : '\$${ultraRawPrice.toStringAsFixed(2)}';
-
-    final cardPadding = isMobile
-        ? const EdgeInsets.symmetric(horizontal: 20, vertical: 22)
-        : const EdgeInsets.all(28);
-
-    final cardFree = PlanCard(
-      title: 'Free',
-      price: '\$0',
-      billingCycle: isAnnual ? 'yr' : 'mo',
-      description: 'Essential AI tutoring for curious learners starting out.',
-      features: [
-        '10 AI Sessions / month',
-        SubscriptionTierModel.followUpLabelForSlug(
-          publicTiers,
-          'free',
-          fallbackLimit: 1,
-        ),
-        '1 YouTube Video / step',
-        'Bite-Sized & Visual Modes',
-        'Milestone Quizzes & XP',
-        'Curated Paper Summaries',
-        'Session History & Recovery',
-      ],
-      buttonText: currentTier == 'free' ? 'Current Plan' : 'Downgrade to Free',
-      isCurrentPlan: currentTier == 'free',
-      badgeText: 'STARTER',
-      onButtonTap: null,
-      padding: cardPadding,
-      width: isMobile ? double.infinity : 350,
-    );
-
-    final cardPro = PlanCard(
-      title: 'Pro',
-      price: proPrice,
-      billingCycle: isAnnual ? 'yr' : 'mo',
-      description: 'Full agent squad, deep dive modes, & Markdown export.',
-      features: [
-        'Unlimited AI Sessions',
-        SubscriptionTierModel.followUpLabelForSlug(
-          publicTiers,
-          'pro',
-          fallbackLimit: 5,
-        ),
-        '3 YouTube Videos / step',
-        'Unlock Deep Dive Mode',
-        'Read Academic Papers & PDFs',
-        'Step Content Regeneration',
-        'Markdown & HTML Export',
-        '1.5x Daily Streak XP Multiplier',
-      ],
-      buttonText: currentTier == 'pro' ? 'Current Plan' : 'Upgrade to Pro ⚡',
-      isCurrentPlan: currentTier == 'pro',
-      isFeatured: true,
-      badgeText: isAnnual
-          ? 'SAVE ${catalog.getAnnualSavingsPercent("pro")}% • MOST POPULAR'
-          : 'MOST POPULAR',
-      onButtonTap: currentTier == 'pro'
-          ? null
-          : () => _openCheckout('pro', proRawPrice),
-      padding: cardPadding,
-      width: isMobile ? double.infinity : 350,
-    );
-
-    final cardUltra = PlanCard(
-      title: 'Ultra',
-      price: ultraPrice,
-      billingCycle: isAnnual ? 'yr' : 'mo',
-      description: 'Unrestricted multi-agent squad, live research search, PDF export & 2x Streak XP.',
-      features: [
-        'Everything in Pro +',
-        SubscriptionTierModel.followUpLabelForSlug(
-          publicTiers,
-          'ultra',
-          fallbackLimit: null,
-        ),
-        '5 YouTube Videos / step',
-        'Live Academic Paper Search',
-        'PDF (.pdf) Export',
-        'Priority Multi-Agent Exec',
-        '2x Daily Streak XP Multiplier',
-      ],
-      buttonText: currentTier == 'ultra' ? 'Current Plan' : 'Select Ultra ✨',
-      isCurrentPlan: currentTier == 'ultra',
-      badgeText: isAnnual
-          ? 'SAVE ${catalog.getAnnualSavingsPercent("ultra")}% • MAX POWER'
-          : 'MAX POWER',
-      onButtonTap: currentTier == 'ultra'
-          ? null
-          : () => _openCheckout('ultra', ultraRawPrice),
-      padding: cardPadding,
-      width: isMobile ? double.infinity : 350,
-    );
-
     return Column(
       children: [
-        // ── Monthly vs Annual Toggle Switch ──
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: context.isDarkMode
-                ? const Color(0xFF16182B)
-                : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: context.appColors.border),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(26),
-                onTap: () => setState(() => _billingCycle = 'monthly'),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 20,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: !isAnnual ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Text(
-                    isMobile ? 'Monthly' : 'Monthly Billing',
-                    style: TextStyle(
-                      color: !isAnnual ? Colors.white : context.appColors.textSecondary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(26),
-                onTap: () => setState(() => _billingCycle = 'annual'),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isMobile ? 12 : 20,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isAnnual ? AppColors.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(26),
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        isMobile ? 'Annual' : 'Annual Billing',
-                        style: TextStyle(
-                          color: isAnnual ? Colors.white : context.appColors.textSecondary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentAmber,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          catalog.getGlobalAnnualDiscountBadge(),
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 36),
-
-        // ── Responsive Pricing Cards Deck ──
-        LayoutBuilder(
-          builder: (context, constraints) {
-            if (constraints.maxWidth >= 1080) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Expanded(child: cardFree),
-                  const SizedBox(width: 24),
-                  Expanded(child: cardPro),
-                  const SizedBox(width: 24),
-                  Expanded(child: cardUltra),
-                ],
-              );
-            } else if (constraints.maxWidth >= 720) {
-              return Wrap(
-                spacing: 24,
-                runSpacing: 24,
-                alignment: WrapAlignment.center,
-                children: [
-                  SizedBox(width: (constraints.maxWidth - 24) / 2, child: cardFree),
-                  SizedBox(width: (constraints.maxWidth - 24) / 2, child: cardPro),
-                  SizedBox(width: constraints.maxWidth, child: cardUltra),
-                ],
-              );
-            } else {
-              final initialIdx = currentTier == 'ultra'
-                  ? 2
-                  : (currentTier == 'pro' ? 1 : 1);
-              return MobilePlanDeck(
-                cards: [cardFree, cardPro, cardUltra],
-                planTitles: const ['Starter', 'Pro ⭐', 'Ultra ✨'],
-                initialIndex: initialIdx,
-                cardHeight: 640,
-              );
-            }
+        SubscriptionPlansGrid(
+          catalog: catalog,
+          publicTiers: publicTiers,
+          billingCycle: _billingCycle,
+          onBillingCycleChanged: (cycle) =>
+              setState(() => _billingCycle = cycle),
+          isMobile: isMobile,
+          currentTier: currentTier,
+          highlightedTier: widget.initialTier,
+          isMarketingMode: false,
+          onSelectPlan: (tierSlug, rawPrice) {
+            if (tierSlug == 'free') return;
+            _openCheckout(tierSlug, rawPrice);
           },
         ),
-
         const SizedBox(height: 60),
-
-        // ── Frequently Asked Questions ──
         _buildFaqSection(isMobile),
       ],
     );

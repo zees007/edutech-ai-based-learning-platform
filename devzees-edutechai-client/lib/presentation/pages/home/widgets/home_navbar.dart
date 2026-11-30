@@ -21,11 +21,7 @@ class HomeNavbar extends ConsumerWidget {
   final Function(String)? onNavTap;
   final bool isScrolled;
 
-  const HomeNavbar({
-    super.key,
-    this.onNavTap,
-    this.isScrolled = false,
-  });
+  const HomeNavbar({super.key, this.onNavTap, this.isScrolled = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +41,9 @@ class HomeNavbar extends ConsumerWidget {
         constraints: const BoxConstraints(minHeight: 56),
         decoration: BoxDecoration(
           color: isScrolled
-              ? const Color(0xE8080914) // Deeper frosted near-black when scrolled
+              ? const Color(
+                  0xE8080914,
+                ) // Deeper frosted near-black when scrolled
               : const Color(0xCC080914), // Frosted near-black at rest
           borderRadius: BorderRadius.circular(9999),
           border: Border.all(
@@ -61,7 +59,9 @@ class HomeNavbar extends ConsumerWidget {
               offset: const Offset(0, 10),
             ),
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: isScrolled ? 0.16 : 0.12),
+              color: AppColors.primary.withValues(
+                alpha: isScrolled ? 0.16 : 0.12,
+              ),
               blurRadius: isScrolled ? 28 : 24,
               spreadRadius: -4,
               offset: const Offset(0, 4),
@@ -132,7 +132,7 @@ class HomeNavbar extends ConsumerWidget {
                                 child: Text(
                                   'AI',
                                   style: AppTextStyles.labelSmall.copyWith(
-                                    color: AppColors.primary,
+                                    color: AppColors.blueLight,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -166,9 +166,7 @@ class HomeNavbar extends ConsumerWidget {
                         ),
                       ] else ...[
                         if (isDesktop) ...[
-                          _NavbarSignInButton(
-                            onTap: () => context.go('/auth'),
-                          ),
+                          _NavbarSignInButton(onTap: () => context.go('/auth')),
                           const SizedBox(width: 8),
                         ],
                         GradientButton(
@@ -209,27 +207,34 @@ class HomeNavbar extends ConsumerWidget {
                         Expanded(
                           child: Center(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     _NavPill(
-                                      title: 'Workspace',
+                                      title: 'Preview',
                                       onTap: () => onNavTap?.call('preview'),
                                     ),
                                     _NavPill(
-                                      title: 'Modes',
-                                      onTap: () => onNavTap?.call('modes'),
+                                      title: 'How It Works',
+                                      onTap: () =>
+                                          onNavTap?.call('how-it-works'),
                                     ),
                                     _NavPill(
                                       title: 'Compare',
                                       onTap: () => onNavTap?.call('comparison'),
                                     ),
                                     _NavPill(
-                                      title: 'Agents',
-                                      onTap: () => onNavTap?.call('agents'),
+                                      title: 'Modes',
+                                      onTap: () => onNavTap?.call('modes'),
+                                    ),
+                                    _NavPill(
+                                      title: 'Analytics',
+                                      onTap: () => onNavTap?.call('analytics'),
                                     ),
                                     _NavPill(
                                       title: 'Pricing',
@@ -509,9 +514,10 @@ class _MobileMenuButtonState extends State<_MobileMenuButton> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildMenuItem('Workspace Preview', 'preview'),
-                          _buildMenuItem('Learning Modes', 'modes'),
+                          _buildMenuItem('How It Works', 'how-it-works'),
                           _buildMenuItem('Why Us vs Chatbots', 'comparison'),
-                          _buildMenuItem('AI Agents', 'agents'),
+                          _buildMenuItem('Modes & Levels', 'modes'),
+                          _buildMenuItem('Analytics & Progress', 'analytics'),
                           _buildMenuItem('Pricing', 'pricing'),
                           _buildMenuItem('FAQ', 'faq'),
                           Divider(

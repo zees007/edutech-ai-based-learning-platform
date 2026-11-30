@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 
@@ -13,8 +15,10 @@ class ModesAndLevelsSection extends StatefulWidget {
 
 class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
   int _selectedMode = 0; // 0: Visual, 1: Deep Dive, 2: Bite-Sized
+  int _selectedLevel = 2; // Default: Undergraduate
   Timer? _modeTimer;
   bool _isHovered = false;
+  bool _hasManualSelection = false;
 
   @override
   void initState() {
@@ -24,9 +28,10 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
 
   void _startModeTimer() {
     _modeTimer?.cancel();
-    _modeTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
+    if (_hasManualSelection) return;
+    _modeTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
       if (!mounted) return;
-      if (_isHovered) return; // Pause auto-rotation when user is hovering
+      if (_isHovered || _hasManualSelection) return;
       setState(() {
         _selectedMode = (_selectedMode + 1) % _modes.length;
       });
@@ -34,12 +39,56 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
   }
 
   void _onModeSelected(int index) {
+    _hasManualSelection = true;
+    _modeTimer?.cancel();
     if (_selectedMode == index) return;
     setState(() {
       _selectedMode = index;
     });
-    _startModeTimer(); // Reset auto-switch timer on manual selection
   }
+
+  static const List<Map<String, dynamic>> _educationLevels = [
+    {
+      'name': 'Middle School',
+      'icon': Icons.apartment_rounded,
+      'color': Color(0xFF00F5D4),
+      'badge': 'AGES 11–14 • FOUNDATION',
+      'detail':
+          'Everyday analogies, approachable vocabulary, and visual intuition—skips dense research papers to prevent overload.',
+    },
+    {
+      'name': 'High School',
+      'icon': Icons.backpack_rounded,
+      'color': AppColors.blueLight,
+      'badge': 'EXAM & AP READY',
+      'detail':
+          'Clear formulas, guided problem-solving hints, and focused video segments tailored for class mastery and test prep.',
+    },
+    {
+      'name': 'Undergraduate',
+      'icon': Icons.account_balance_rounded,
+      'color': AppColors.purpleLight,
+      'badge': 'UNIVERSITY RIGOR',
+      'detail':
+          'Full theoretical mechanics, Mermaid architecture diagrams, and 3–4 curated scholarly papers from arXiv & OpenAlex.',
+    },
+    {
+      'name': 'Graduate',
+      'icon': Icons.school_rounded,
+      'color': Color(0xFFF59E0B),
+      'badge': 'RESEARCH & SEMINAR',
+      'detail':
+          'Formal derivations, peer-reviewed preprints with DOIs, and probing Socratic challenges built for thesis-level depth.',
+    },
+    {
+      'name': 'General Curious',
+      'icon': Icons.lightbulb_rounded,
+      'color': Color(0xFF10B981),
+      'badge': 'LIFELONG LEARNER',
+      'detail':
+          'Jargon-free big-picture mental models and real-world case studies—learn any new domain without academic prerequisites.',
+    },
+  ];
 
   @override
   void dispose() {
@@ -67,7 +116,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
       'name': 'Deep Dive Mode',
       'icon': Icons.biotech_rounded,
       'tag': 'Comprehensive & Academic Depth',
-      'color': Color(0xFF8B5CF6),
+      'color': AppColors.purpleLight,
       'description':
           'Engineered for students, researchers, and professionals who require rigorous proofs, deep technical depth, and peer-reviewed citations.',
       'specs': [
@@ -87,7 +136,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
           'Built for busy schedules and fast exam prep. Get the core takeaways and key concepts in quick, easy-to-digest breakdowns.',
       'specs': [
         'Ideal Pace: Strictly capped at 4 quick steps (under 10 minutes total)',
-        'Straight to the Point: Straight to the Point: Crisp, high-impact summaries covering only essential concepts — no fluff, no unnecessary reading',
+        'Straight to the Point: Crisp, high-impact summaries covering only essential concepts — no fluff, no unnecessary reading',
         'Single Best Video: Handpicks the single best clip for fast, focused viewing',
         'Distraction-Free: Skips heavy academic papers and complex charts so you can focus purely on the key takeaway',
         'Quick Knowledge Checks: 30-second rapid quizzes to lock in what you just learned',
@@ -102,55 +151,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
     return Column(
       children: [
         // Section Header Badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF00F5D4).withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: const Color(0xFF00F5D4).withValues(alpha: 0.28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF00F5D4).withValues(alpha: 0.16),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(0xFF00F5D4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0xFF00F5D4),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'ADAPTIVE LEARNING MODES',
-                  style: TextStyle(
-                    color: Color(0xFFCCFBF1),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+        const SectionBadgePill(label: 'ADAPTIVE LEARNING MODES'),
         const SizedBox(height: 18),
         GradientText(
           'Learn At Your Pace, In Your Style',
@@ -204,7 +205,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                           minWidth: double.infinity,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xDD0A0D1D),
+                          color: const Color(0xE0090A14),
                           borderRadius: BorderRadius.circular(
                             isMobile ? 18 : 22,
                           ),
@@ -300,7 +301,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                             Text(
                               'HOW THIS MODE WORKS:',
                               style: TextStyle(
-                                color: const Color(0xFF64748B),
+                                color: AppColors.darkPalette.textSecondary,
                                 fontSize: isMobile ? 10 : 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.2,
@@ -309,76 +310,83 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                             SizedBox(height: isMobile ? 12 : 14),
                             ...(_modes[_selectedMode]['specs'] as List<String>)
                                 .map((spec) {
-                              final int colonIndex = spec.indexOf(':');
-                              final bool hasLabel = colonIndex != -1;
-                              final String label = hasLabel
-                                  ? spec.substring(0, colonIndex + 1)
-                                  : '';
-                              final String body = hasLabel
-                                  ? spec.substring(colonIndex + 1)
-                                  : spec;
+                                  final int colonIndex = spec.indexOf(':');
+                                  final bool hasLabel = colonIndex != -1;
+                                  final String label = hasLabel
+                                      ? spec.substring(0, colonIndex + 1)
+                                      : '';
+                                  final String body = hasLabel
+                                      ? spec.substring(colonIndex + 1)
+                                      : spec;
 
-                              return Padding(
-                                padding: EdgeInsets.only(
-                                  bottom: isMobile ? 11 : 10,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      margin: const EdgeInsets.only(top: 2.5),
-                                      width: isMobile ? 15 : 16,
-                                      height: isMobile ? 15 : 16,
-                                      decoration: BoxDecoration(
-                                        color:
-                                            (_modes[_selectedMode]['color']
-                                                    as Color)
-                                                .withValues(alpha: 0.18),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.check_rounded,
-                                        size: isMobile ? 10 : 11,
-                                        color:
-                                            _modes[_selectedMode]['color']
-                                                as Color,
-                                      ),
+                                  return Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: isMobile ? 11 : 10,
                                     ),
-                                    SizedBox(width: isMobile ? 10 : 12),
-                                    Expanded(
-                                      child: Text.rich(
-                                        TextSpan(
-                                          children: [
-                                            if (hasLabel)
-                                              TextSpan(
-                                                text: label,
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: isMobile
-                                                      ? 12.5
-                                                      : 13.5,
-                                                ),
-                                              ),
-                                            TextSpan(
-                                              text: body,
-                                              style: TextStyle(
-                                                color: const Color(0xFFCBD5E1),
-                                                fontSize: isMobile
-                                                    ? 12.5
-                                                    : 13.5,
-                                              ),
-                                            ),
-                                          ],
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          margin: const EdgeInsets.only(
+                                            top: 2.5,
+                                          ),
+                                          width: isMobile ? 15 : 16,
+                                          height: isMobile ? 15 : 16,
+                                          decoration: BoxDecoration(
+                                            color:
+                                                (_modes[_selectedMode]['color']
+                                                        as Color)
+                                                    .withValues(alpha: 0.18),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.check_rounded,
+                                            size: isMobile ? 10 : 11,
+                                            color:
+                                                _modes[_selectedMode]['color']
+                                                    as Color,
+                                          ),
                                         ),
-                                        style: const TextStyle(height: 1.45),
-                                      ),
+                                        SizedBox(width: isMobile ? 10 : 12),
+                                        Expanded(
+                                          child: Text.rich(
+                                            TextSpan(
+                                              children: [
+                                                if (hasLabel)
+                                                  TextSpan(
+                                                    text: label,
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: isMobile
+                                                          ? 12.5
+                                                          : 13.5,
+                                                    ),
+                                                  ),
+                                                TextSpan(
+                                                  text: body,
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                      0xFFCBD5E1,
+                                                    ),
+                                                    fontSize: isMobile
+                                                        ? 12.5
+                                                        : 13.5,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            style: const TextStyle(
+                                              height: 1.45,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              );
-                            }),
+                                  );
+                                }),
                           ],
                         ),
                       ),
@@ -389,7 +397,147 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
             ],
           ),
         ),
+        SizedBox(height: isMobile ? 28 : 36),
+        _buildEducationLevelsBlock(isMobile),
       ],
+    );
+  }
+
+  Widget _buildEducationLevelsBlock(bool isMobile) {
+    final activeLevel = _educationLevels[_selectedLevel];
+    final Color accent = activeLevel['color'] as Color;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 18 : 26),
+      decoration: BoxDecoration(
+        color: const Color(0xE0090A14),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: accent.withValues(alpha: 0.30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            'CALIBRATED ACROSS ALL 5 EDUCATION LEVELS',
+            style: TextStyle(
+              color: accent,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.3,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: List.generate(_educationLevels.length, (i) {
+              final lvl = _educationLevels[i];
+              final isSelected = _selectedLevel == i;
+              final Color c = lvl['color'] as Color;
+              return MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: InkWell(
+                  onTap: () => setState(() => _selectedLevel = i),
+                  borderRadius: BorderRadius.circular(9999),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? c.withValues(alpha: 0.18)
+                          : Colors.white.withValues(alpha: 0.04),
+                      borderRadius: BorderRadius.circular(9999),
+                      border: Border.all(
+                        color: isSelected
+                            ? c
+                            : Colors.white.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          lvl['icon'] as IconData,
+                          size: 15,
+                          color: isSelected ? c : const Color(0xFF94A3B8),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          lvl['name'] as String,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFFCBD5E1),
+                            fontSize: 12.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 16),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Container(
+              key: ValueKey(_selectedLevel),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.darkPalette.chipBackground,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      activeLevel['badge'] as String,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    activeLevel['detail'] as String,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFCBD5E1),
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -414,7 +562,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
         width: double.infinity,
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xDD0A0D1D),
+          color: const Color(0xE0090A14),
           borderRadius: BorderRadius.circular(9999),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.10),
@@ -440,30 +588,30 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
       child: Container(
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: const Color(0xDD0A0D1D),
-        borderRadius: BorderRadius.circular(9999),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
+          color: const Color(0xE0090A14),
+          borderRadius: BorderRadius.circular(9999),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.10),
+            width: 1.0,
           ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 20,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(_modes.length, (i) {
+            return Padding(
+              padding: EdgeInsets.only(right: i < _modes.length - 1 ? 6 : 0),
+              child: _buildSegmentItem(i, isMobile: false),
+            );
+          }),
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: List.generate(_modes.length, (i) {
-          return Padding(
-            padding: EdgeInsets.only(right: i < _modes.length - 1 ? 6 : 0),
-            child: _buildSegmentItem(i, isMobile: false),
-          );
-        }),
-      ),
-    ),
     );
   }
 
@@ -483,59 +631,63 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
           borderRadius: BorderRadius.circular(9999),
           splashColor: color.withValues(alpha: 0.20),
           hoverColor: color.withValues(alpha: 0.08),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 6 : 22,
-            vertical: isMobile ? 11 : 12,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? color.withValues(alpha: 0.16)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: isSelected
-                  ? color.withValues(alpha: 0.45)
-                  : Colors.transparent,
-              width: 1.2,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.symmetric(
+              horizontal: isMobile ? 6 : 22,
+              vertical: isMobile ? 11 : 12,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.28),
-                      blurRadius: isMobile ? 10 : 16,
-                    ),
-                  ]
-                : null,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  m['icon'] as IconData,
-                  size: isMobile ? 16 : 19,
-                  color: isSelected ? color : const Color(0xFF94A3B8),
-                ),
-                SizedBox(width: isMobile ? 5 : 9),
-                Text(
-                  m['name'],
-                  style: TextStyle(
-                    color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
-                    fontSize: isMobile ? 12.5 : 14,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    letterSpacing: -0.1,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? color.withValues(alpha: 0.16)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(9999),
+              border: Border.all(
+                color: isSelected
+                    ? color.withValues(alpha: 0.45)
+                    : Colors.transparent,
+                width: 1.2,
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.28),
+                        blurRadius: isMobile ? 10 : 16,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    m['icon'] as IconData,
+                    size: isMobile ? 16 : 19,
+                    color: isSelected ? color : const Color(0xFF94A3B8),
                   ),
-                ),
-              ],
+                  SizedBox(width: isMobile ? 5 : 9),
+                  Text(
+                    m['name'],
+                    style: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFFCBD5E1),
+                      fontSize: isMobile ? 12.5 : 14,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

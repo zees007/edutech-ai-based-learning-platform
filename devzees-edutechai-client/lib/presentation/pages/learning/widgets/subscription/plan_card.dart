@@ -74,7 +74,9 @@ class PlanCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isFeatured
               ? AppColors.primary.withValues(alpha: 0.18)
-              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.05)),
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.black.withValues(alpha: 0.05)),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isFeatured
@@ -85,7 +87,9 @@ class PlanCard extends StatelessWidget {
         child: Text(
           badgeText!,
           style: TextStyle(
-            color: isFeatured ? (isDark ? AppColors.blueSoft : AppColors.primary) : context.appColors.textSecondary,
+            color: isFeatured
+                ? (isDark ? AppColors.blueSoft : AppColors.primary)
+                : context.appColors.textSecondary,
             fontSize: 11,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.8,
@@ -100,8 +104,7 @@ class PlanCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isCurrentPlan || badgeText != null)
-          Center(child: badgeWidget),
+        if (isCurrentPlan || badgeText != null) Center(child: badgeWidget),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -110,7 +113,9 @@ class PlanCard extends StatelessWidget {
               style: AppTextStyles.h3.copyWith(
                 color: isFeatured
                     ? AppColors.accentPink
-                    : (isDark ? context.appColors.textPrimary : const Color(0xFF0F172A)),
+                    : (isDark
+                          ? context.appColors.textPrimary
+                          : const Color(0xFF0F172A)),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -141,6 +146,7 @@ class PlanCard extends StatelessWidget {
             Text(
               price,
               style: AppTextStyles.h1.copyWith(
+                color: context.appColors.textPrimary,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -1.0,
               ),
@@ -167,37 +173,42 @@ class PlanCard extends StatelessWidget {
         const SizedBox(height: 20),
         Divider(color: context.appColors.border),
         const SizedBox(height: 20),
-        ...features.map((f) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    margin: const EdgeInsets.only(top: 2),
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check,
-                      color: AppColors.primary,
-                      size: 14,
+        ...features.map(
+          (f) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.check,
+                    color: isDark ? AppColors.blueLight : AppColors.primary,
+                    size: 14,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    f,
+                    style: AppTextStyles.body2.copyWith(
+                      color: isDark
+                          ? const Color(0xFFE2E8F0)
+                          : context.appColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      f,
-                      style: AppTextStyles.body2.copyWith(
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            )),
+                ),
+              ],
+            ),
+          ),
+        ),
         if (useSpacer) const Spacer() else const SizedBox(height: 24),
         if (!isCurrentPlan) ...[
           GradientButton(
@@ -222,7 +233,11 @@ class PlanCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 18),
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.emerald,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Your Active Plan',
@@ -244,10 +259,12 @@ class PlanCard extends StatelessWidget {
       child: GlassCard(
         isGlowing: isFeatured || isCurrentPlan,
         padding: padding ?? const EdgeInsets.all(28),
-        child: SingleChildScrollView(
-          physics: const NeverScrollableScrollPhysics(),
-          child: content,
-        ),
+        child: useSpacer
+            ? content
+            : SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: content,
+              ),
       ),
     );
   }

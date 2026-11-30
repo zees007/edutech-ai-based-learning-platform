@@ -2,7 +2,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/glow_background.dart';
-import 'package:devzees_edutechai_client/presentation/widgets/n8n_canvas.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/scroll_fade_in.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/app_theme.dart';
@@ -13,13 +12,16 @@ import 'package:devzees_edutechai_client/presentation/widgets/promo_announcement
 
 import 'widgets/home_navbar.dart';
 import 'widgets/hero_section.dart';
+import 'widgets/hero_topic_try_bar.dart';
+import 'widgets/trust_metrics_strip.dart';
 import 'widgets/workspace_preview_section.dart';
+import 'widgets/how_it_works_section.dart';
 import 'widgets/comparison_section.dart';
 import 'widgets/modes_and_levels_section.dart';
-import 'widgets/agents_section.dart';
+import 'widgets/analytics_showcase_section.dart';
 import 'widgets/gamified_mastery_section.dart';
+import 'widgets/use_cases_section.dart';
 import 'widgets/wall_of_love_section.dart';
-import 'widgets/about_section.dart';
 import 'widgets/pricing_section.dart';
 import 'widgets/faq_section.dart';
 import 'widgets/cta_footer.dart';
@@ -35,14 +37,16 @@ class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
   bool _showScrollToTop = false;
 
+  final GlobalKey _topicTryKey = GlobalKey();
+  final GlobalKey _trustKey = GlobalKey();
   final GlobalKey _previewKey = GlobalKey();
-  final GlobalKey _canvasKey = GlobalKey();
+  final GlobalKey _howItWorksKey = GlobalKey();
   final GlobalKey _comparisonKey = GlobalKey();
   final GlobalKey _modesKey = GlobalKey();
-  final GlobalKey _agentsKey = GlobalKey();
+  final GlobalKey _analyticsKey = GlobalKey();
   final GlobalKey _gamifiedKey = GlobalKey();
+  final GlobalKey _useCasesKey = GlobalKey();
   final GlobalKey _testimonialsKey = GlobalKey();
-  final GlobalKey _aboutKey = GlobalKey();
   final GlobalKey _pricingKey = GlobalKey();
   final GlobalKey _faqKey = GlobalKey();
 
@@ -76,35 +80,47 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
     BuildContext? targetContext;
     switch (section) {
+      case 'try':
+      case 'topic-try':
+        targetContext = _topicTryKey.currentContext;
+        break;
+      case 'trust':
+        targetContext = _trustKey.currentContext;
+        break;
       case 'preview':
       case 'workspace':
+      case 'demo':
         targetContext = _previewKey.currentContext;
         break;
-      case 'canvas':
+      case 'how-it-works':
       case 'architecture':
-        targetContext = _canvasKey.currentContext;
+      case 'agents':
+        targetContext = _howItWorksKey.currentContext;
         break;
       case 'comparison':
       case 'compare':
         targetContext = _comparisonKey.currentContext;
         break;
       case 'modes':
+      case 'levels':
         targetContext = _modesKey.currentContext;
         break;
-      case 'agents':
-        targetContext = _agentsKey.currentContext;
+      case 'analytics':
+      case 'dashboard':
+        targetContext = _analyticsKey.currentContext;
         break;
       case 'mastery':
       case 'gamified':
       case 'gamification':
         targetContext = _gamifiedKey.currentContext;
         break;
+      case 'use-cases':
+      case 'personas':
+        targetContext = _useCasesKey.currentContext;
+        break;
       case 'testimonials':
       case 'reviews':
         targetContext = _testimonialsKey.currentContext;
-        break;
-      case 'about':
-        targetContext = _aboutKey.currentContext;
         break;
       case 'pricing':
         targetContext = _pricingKey.currentContext;
@@ -134,6 +150,9 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = Responsive.isMobile(context);
+    final double sectionGap = isMobile ? 52.0 : 80.0;
+
     return Theme(
       data: AppTheme.darkTheme,
       child: Scaffold(
@@ -144,123 +163,175 @@ class _HomePageState extends ConsumerState<HomePage> {
               CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  // ─── 1. Cinematic Full-Width Header & Hero (Zero Margin / Edge-to-Edge) ───
+                  // ─── 1. Hero with Top 3-Image Background Slider Preserved ───
                   SliverToBoxAdapter(
                     child: HeroSection(
                       header: const _HeroHeaderSpacer(),
-                      onExploreTap: () => _scrollToSection('architecture'),
+                      onExploreTap: () => _scrollToSection('preview'),
                     ),
                   ),
 
-              // ─── 2. Rest of Sections (Centered maxWidth: 1200) ───
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1200),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24.0,
-                        vertical: 24.0,
-                      ),
-                      child: Column(
-                        children: [
-                          // ─── 1. The Unfair Advantage (Comparison Section: Beyond Generic AI Chatbots) ───
-                          const SizedBox(height: 60),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            delay: const Duration(milliseconds: 100),
-                            child: ComparisonSection(key: _comparisonKey),
+                  // ─── 2. High-Converting SaaS Funnel Sections (maxWidth: 1200) ───
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24.0,
+                            vertical: 24.0,
                           ),
+                          child: Column(
+                            children: [
+                              // ─── 2. Interactive "Try Any Topic" Roadmap Hook ───
+                              SizedBox(height: isMobile ? 16.0 : 28.0),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 30),
+                                  duration: const Duration(milliseconds: 700),
+                                  child: HeroTopicTryBar(key: _topicTryKey),
+                                ),
+                              ),
 
-                          // ─── 2. N8n Interactive Blackboard DAG Canvas (The Visual Proof) ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 30),
-                            duration: const Duration(milliseconds: 700),
-                            child: N8nCanvas(key: _canvasKey),
-                          ),
+                              // ─── 3. Trust & Platform Coverage Strip ───
+                              SizedBox(height: isMobile ? 36.0 : 56.0),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 30),
+                                  duration: const Duration(milliseconds: 700),
+                                  child: TrustMetricsStrip(key: _trustKey),
+                                ),
+                              ),
 
-                          // ─── 3. Autonomous Agent Squad Section ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: AgentsSection(key: _agentsKey),
-                          ),
+                              // ─── 4. Live Dual-Panel Workspace Preview (Moved High in Funnel) ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: WorkspacePreviewSection(
+                                    key: _previewKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 4. Gamified Mastery Ladder Section ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: GamifiedMasterySection(key: _gamifiedKey),
-                          ),
+                              // ─── 5. How EduTech AI Works in 3 Steps ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: HowItWorksSection(
+                                    key: _howItWorksKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 5. Adaptive Cognitive Calibration (Modes & Levels) ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: ModesAndLevelsSection(key: _modesKey),
-                          ),
+                              // ─── 6. Beyond Generic AI Chatbots (Comparison) ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: ComparisonSection(
+                                    key: _comparisonKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 6. Live Workspace Preview ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: WorkspacePreviewSection(key: _previewKey),
-                          ),
+                              // ─── 7. Adaptive Learning Modes & All 5 Education Levels ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: ModesAndLevelsSection(key: _modesKey),
+                                ),
+                              ),
 
-                          // ─── 7. Wall of Love / Testimonials (Proof of Results) ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: WallOfLoveSection(key: _testimonialsKey),
-                          ),
+                              // ─── 8. Performance & Weak-Concept Analytics Showcase ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: AnalyticsShowcaseSection(
+                                    key: _analyticsKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 8. Cognitive Pedagogy & Research (About) ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: AboutSection(key: _aboutKey),
-                          ),
+                              // ─── 9. Gamified Mastery & Portable Exports ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: GamifiedMasterySection(
+                                    key: _gamifiedKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 9. Transparent Tiered Pricing ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            delay: const Duration(milliseconds: 120),
-                            child: PricingSection(key: _pricingKey),
-                          ),
+                              // ─── 10. Built for Every Learner (Use Cases) ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: UseCasesSection(key: _useCasesKey),
+                                ),
+                              ),
 
-                          // ─── 10. Frequently Asked Questions (FAQ) ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 40),
-                            duration: const Duration(milliseconds: 800),
-                            child: FaqSection(key: _faqKey),
-                          ),
+                              // ─── 11. Wall of Love / Testimonials ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: WallOfLoveSection(
+                                    key: _testimonialsKey,
+                                  ),
+                                ),
+                              ),
 
-                          // ─── 11. Terminal CTA Footer ───
-                          const SizedBox(height: 120),
-                          ScrollFadeIn(
-                            offset: const Offset(0, 30),
-                            duration: const Duration(milliseconds: 700),
-                            child: const CtaFooter(),
+                              // ─── 12. Transparent Tiered Pricing (Matched to SubscriptionPage) ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: PricingSection(key: _pricingKey),
+                                ),
+                              ),
+
+                              // ─── 13. Frequently Asked Questions (FAQ) ───
+                              SizedBox(height: sectionGap),
+                              RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: const Offset(0, 40),
+                                  duration: const Duration(milliseconds: 800),
+                                  child: FaqSection(key: _faqKey),
+                                ),
+                              ),
+
+                              // ─── 14. Terminal CTA Footer ───
+                              SizedBox(height: sectionGap),
+                              const RepaintBoundary(
+                                child: ScrollFadeIn(
+                                  offset: Offset(0, 30),
+                                  duration: Duration(milliseconds: 700),
+                                  child: CtaFooter(),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
 
           // ─── Floating Sticky Navigation Header (Pinned at top on scroll) ───
           Positioned(
@@ -331,7 +402,9 @@ class _HeroHeaderSpacer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogAsync = ref.watch(pricingCatalogProvider);
-    final hasPromo = catalogAsync.value?.promoBanner?.isActive ?? false;
+    final isPromoDismissed = ref.watch(promoBannerDismissedProvider);
+    final hasPromo =
+        !isPromoDismissed && (catalogAsync.value?.promoBanner?.isActive ?? false);
     final isMobile = Responsive.isMobile(context);
 
     // Height of HomeNavbar (minHeight 56 + vertical padding 16 = ~72px, 64px on mobile)
@@ -365,7 +438,9 @@ class _StickyHomeHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalogAsync = ref.watch(pricingCatalogProvider);
-    final hasPromo = catalogAsync.value?.promoBanner?.isActive ?? false;
+    final isPromoDismissed = ref.watch(promoBannerDismissedProvider);
+    final hasPromo =
+        !isPromoDismissed && (catalogAsync.value?.promoBanner?.isActive ?? false);
     final isMobile = Responsive.isMobile(context);
     final isTablet = Responsive.isTablet(context);
 

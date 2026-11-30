@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:devzees_edutechai_client/core/services/subscription_service.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/providers/auth_provider.dart';
@@ -27,7 +28,13 @@ class PromoAnnouncementBar extends ConsumerStatefulWidget {
 }
 
 class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
-  bool _dismissed = false;
+  bool _localDismissed = false;
+
+  void _dismissBanner() {
+    setState(() => _localDismissed = true);
+    ref.read(promoBannerDismissedProvider.notifier).dismiss();
+    widget.onDismiss?.call();
+  }
 
   void _handleClaim(BuildContext context) {
     if (widget.onClaim != null) {
@@ -48,18 +55,21 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+            const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 18),
             const SizedBox(width: 8),
             Text(
               'Coupon "$code" copied to clipboard!',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
             ),
           ],
         ),
-        backgroundColor: const Color(0xFFD97706),
+        backgroundColor: AppColors.darkPalette.popoverBackground,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: AppColors.accentAmber.withValues(alpha: 0.45)),
+        ),
         margin: const EdgeInsets.all(16),
       ),
     );
@@ -67,7 +77,8 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (_dismissed) return const SizedBox.shrink();
+    final isGloballyDismissed = ref.watch(promoBannerDismissedProvider);
+    if (_localDismissed || isGloballyDismissed) return const SizedBox.shrink();
 
     final catalogAsync = ref.watch(pricingCatalogProvider);
     final catalog = catalogAsync.value;
@@ -90,22 +101,27 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF831843), // deep rose/wine
-            Color(0xFF7C2D12), // deep festive amber/terracotta
-            Color(0xFF4C1D95), // deep royal purple
+            Color(0xF20B0D1D), // Deep obsidian midnight
+            Color(0xF215122B), // Royal violet dark glass
+            Color(0xF20D1426), // Deep royal blue glass
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFFFBBF24).withValues(alpha: 0.4),
+          color: AppColors.accentAmber.withValues(alpha: 0.35),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
-            blurRadius: 18,
+            color: AppColors.primary.withValues(alpha: 0.20),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 16,
             offset: const Offset(0, 4),
           ),
         ],
@@ -119,11 +135,11 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
               right: -20,
               top: -20,
               child: Container(
-                width: 100,
-                height: 100,
+                width: 110,
+                height: 110,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.25),
+                  color: AppColors.accentPink.withValues(alpha: 0.16),
                 ),
               ),
             ),
@@ -268,25 +284,41 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
         ],
 
         // CTA Button
-        ElevatedButton(
-          onPressed: () => _handleClaim(context),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFF59E0B),
-            foregroundColor: Colors.black,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: const [
-              Text(
-                'Claim Offer',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppColors.primaryGradient,
+            borderRadius: BorderRadius.circular(9999),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.35),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
               ),
-              SizedBox(width: 4),
-              Icon(Icons.arrow_forward_rounded, size: 14),
             ],
+          ),
+          child: ElevatedButton(
+            onPressed: () => _handleClaim(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9999),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Text(
+                  'Claim Offer',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(width: 4),
+                Icon(Icons.arrow_forward_rounded, size: 14),
+              ],
+            ),
           ),
         ),
 
@@ -294,10 +326,7 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
 
         // Dismiss X button
         IconButton(
-          onPressed: () {
-            setState(() => _dismissed = true);
-            widget.onDismiss?.call();
-          },
+          onPressed: _dismissBanner,
           icon: const Icon(Icons.close_rounded, size: 18, color: Colors.white70),
           splashRadius: 16,
           tooltip: 'Dismiss banner',
@@ -335,10 +364,7 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
               ),
             ),
             InkWell(
-              onTap: () {
-                setState(() => _dismissed = true);
-                widget.onDismiss?.call();
-              },
+              onTap: _dismissBanner,
               child: const Padding(
                 padding: EdgeInsets.all(2.0),
                 child: Icon(Icons.close_rounded, size: 16, color: Colors.white70),
@@ -434,12 +460,12 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
                 ],
                 InkWell(
                   onTap: () => _handleClaim(context),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(9999),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B),
-                      borderRadius: BorderRadius.circular(6),
+                      gradient: AppColors.primaryGradient,
+                      borderRadius: BorderRadius.circular(9999),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -449,11 +475,11 @@ class _PromoAnnouncementBarState extends ConsumerState<PromoAnnouncementBar> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                            color: Colors.white,
                           ),
                         ),
                         SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.black),
+                        Icon(Icons.arrow_forward_rounded, size: 12, color: Colors.white),
                       ],
                     ),
                   ),

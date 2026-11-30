@@ -232,7 +232,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'subscription',
             builder: (context, state) {
               final autoClaim = state.uri.queryParameters['claim'] == 'true';
-              return SubscriptionPage(autoClaim: autoClaim);
+              final initialTier = state.uri.queryParameters['tier'];
+              final initialCycle = state.uri.queryParameters['cycle'];
+              return SubscriptionPage(
+                autoClaim: autoClaim,
+                initialTier: initialTier,
+                initialBillingCycle: initialCycle,
+              );
             },
           ),
           GoRoute(

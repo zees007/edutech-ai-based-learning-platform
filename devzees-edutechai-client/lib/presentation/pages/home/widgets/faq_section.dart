@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 
@@ -15,40 +17,43 @@ class _FaqSectionState extends State<FaqSection> {
 
   final List<Map<String, String>> _faqs = [
     {
-      'category': 'ARCHITECTURE',
-      'question': 'How does EduTech AI differ from conversational LLMs like ChatGPT or Claude?',
+      'category': 'LEARNING METHOD',
+      'question':
+          'How does EduTech AI differ from generic AI chatbots like ChatGPT or Claude?',
       'answer':
-          'Standard chatbots generate long, unstructured text dumps that encourage passive skimming and low retention. EduTech AI orchestrates six autonomous agents around a central blackboard state: breaking topics into 4–7 milestones, teaching through Socratic guided inquiry, verifying timestamped video clips via vector embeddings, curating live academic papers from arXiv/OpenAlex, and evaluating your comprehension with grounded quizzes.',
+          'Standard chatbots generate long walls of text that are easy to skim and forget. EduTech AI turns any topic into a structured 4–7 milestone roadmap, teaches through Socratic analogies and visual diagrams, pairs each step with exact-timestamp YouTube segments and open-access research papers, and checks your comprehension with instant quizzes.',
     },
     {
       'category': 'ACCURACY & GROUNDING',
-      'question': 'How do you prevent AI hallucinations in lessons and quizzes?',
+      'question': 'How do you keep lessons, videos, and quizzes accurate?',
       'answer':
-          'We implement strict grounding constraints. The Quiz Agent is explicitly restricted to context derived from the active Socratic lesson. The YouTube Curator verifies video content using transcript chunk semantic search in ChromaDB. Academic papers are resolved against verified live APIs (OpenAlex, Semantic Scholar, arXiv) with real DOIs and direct full-text PDF links.',
+          'Quizzes are generated directly from the active lesson step so questions stay strictly relevant to what you just studied. Video clips are matched against verified video transcripts to drop you at the exact explanation timestamp, and academic citations pull directly from live OpenAlex, Semantic Scholar, and arXiv records with real DOIs and PDF links.',
     },
     {
-      'category': 'MODELS & LATENCY',
-      'question': 'What neural models power the autonomous agents?',
+      'category': 'LEVELS & SUBJECTS',
+      'question': 'What subjects and education levels does EduTech AI support?',
       'answer':
-          'EduTech AI utilizes a multi-model routing pipeline powered by state-of-the-art LLMs (including Meta Llama 3.1 and Google Gemini). Each agent is calibrated with task-specific temperatures: low temperature (0.3) for deterministic milestone planning in the Orchestrator, and balanced temperature (0.7) for engaging analogies in the Socratic Tutor.',
+          'You can enter any subject—from physics, calculus, and computer science to biology, economics, and history—and calibrate depth across 5 education levels (Middle School, High School, Undergraduate, Graduate, and General Curious) plus 3 modes (Visual, Deep Dive, and Bite-Sized).',
     },
     {
-      'category': 'BILLING & ACCESS',
-      'question': 'Can I cancel, upgrade, or downgrade my plan anytime?',
+      'category': 'PRICING & ACCESS',
+      'question':
+          'What is included in the Free plan, and can I cancel paid plans anytime?',
       'answer':
-          'Yes, absolutely. You can upgrade, downgrade, or cancel your subscription at any time with a single click in your profile settings. When you cancel, you keep full access to your plan until the end of your billing cycle and retain permanent ownership of all exported study notes.',
+          'The Free plan gives you 10 AI learning sessions every month with no credit card required—including Bite-Sized and Visual modes, quizzes, XP, and all 5 education levels. Paid Pro and Ultra plans unlock unlimited sessions, Deep Dive mode, research paper access, and full exports, and you can upgrade, downgrade, or cancel auto-renewal in one click.',
     },
     {
-      'category': 'SECOND BRAIN',
-      'question': 'How do session exports work with Obsidian and Notion?',
+      'category': 'STUDY EXPORTS',
+      'question': 'Can I download and keep my study notes offline?',
       'answer':
-          'Pro and Ultra subscribers can export their entire learning session with one click. Markdown (.md) exports include session metadata tables, Socratic dialogues, video links, quiz results, and raw Mermaid.js diagrams that render natively inside Obsidian, Notion, Logseq, and GitHub.',
+          'Yes! Once you complete a learning journey, Pro subscribers can export sessions as clean Markdown (.md) with Mermaid diagrams or standalone Interactive HTML documents, and Ultra subscribers unlock professionally styled PDF (.pdf) study guides—yours to keep forever.',
     },
     {
-      'category': 'PERSISTENCE',
-      'question': 'Is my learning history, XP, and progress saved?',
+      'category': 'PROGRESS & ANALYTICS',
+      'question':
+          'Does EduTech AI track my progress and weak concepts over time?',
       'answer':
-          'Yes. Every session, milestone step, quiz score, streak, and XP reward is automatically persisted to PostgreSQL. If you leave or switch devices, you can resume your exact learning journey right where you left off from your session history.',
+          'Yes. Every completed session, milestone, quiz score, study duration, daily streak, and XP rank is saved to your account. Your Performance Dashboard automatically highlights weak concepts where quiz accuracy dipped so you can jump back to that exact step for targeted review.',
     },
   ];
 
@@ -59,45 +64,9 @@ class _FaqSectionState extends State<FaqSection> {
     return Column(
       children: [
         // Section Header Badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF8B5CF6).withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.28)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF8B5CF6).withValues(alpha: 0.16),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF8B5CF6),
-                  boxShadow: [
-                    BoxShadow(color: Color(0xFF8B5CF6), blurRadius: 8, spreadRadius: 1),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'FREQUENTLY ASKED QUESTIONS',
-                style: TextStyle(
-                  color: Color(0xFFDDD6FE),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                ),
-              ),
-            ],
-          ),
+        const SectionBadgePill(
+          label: 'FREQUENTLY ASKED QUESTIONS',
+          dotColor: AppColors.purpleLight,
         ),
         const SizedBox(height: 18),
         GradientText(
@@ -135,18 +104,20 @@ class _FaqSectionState extends State<FaqSection> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   decoration: BoxDecoration(
-                    color: isExpanded ? const Color(0xFF0F132C) : const Color(0xDD0A0D1D),
+                    color: isExpanded
+                        ? AppColors.darkPalette.chipBackground
+                        : const Color(0xE0090A14),
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: isExpanded
-                          ? const Color(0xFF3B82F6).withValues(alpha: 0.55)
-                          : Colors.white.withValues(alpha: 0.08),
+                          ? AppColors.primary.withValues(alpha: 0.55)
+                          : Colors.white.withValues(alpha: 0.09),
                       width: 1.2,
                     ),
                     boxShadow: isExpanded
                         ? [
                             BoxShadow(
-                              color: const Color(0xFF3B82F6).withValues(alpha: 0.16),
+                              color: AppColors.primary.withValues(alpha: 0.16),
                               blurRadius: 24,
                               offset: const Offset(0, 4),
                             ),
@@ -182,17 +153,24 @@ class _FaqSectionState extends State<FaqSection> {
                               children: [
                                 // Number & Category Tag
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isExpanded
-                                        ? const Color(0xFF3B82F6).withValues(alpha: 0.2)
+                                        ? AppColors.primary.withValues(
+                                            alpha: 0.22,
+                                          )
                                         : Colors.white.withValues(alpha: 0.05),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
                                     indexNumber,
                                     style: TextStyle(
-                                      color: isExpanded ? const Color(0xFF60A5FA) : const Color(0xFF94A3B8),
+                                      color: isExpanded
+                                          ? AppColors.blueLight
+                                          : const Color(0xFF94A3B8),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 0.5,
@@ -204,14 +182,15 @@ class _FaqSectionState extends State<FaqSection> {
                                 // Question Title
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         faq['category']!,
                                         style: TextStyle(
                                           color: isExpanded
-                                              ? const Color(0xFF60A5FA)
-                                              : const Color(0xFF64748B),
+                                              ? AppColors.blueLight
+                                              : const Color(0xFF94A3B8),
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: 1.2,
@@ -238,7 +217,9 @@ class _FaqSectionState extends State<FaqSection> {
                                   height: 28,
                                   decoration: BoxDecoration(
                                     color: isExpanded
-                                        ? const Color(0xFF3B82F6).withValues(alpha: 0.20)
+                                        ? AppColors.primary.withValues(
+                                            alpha: 0.22,
+                                          )
                                         : Colors.white.withValues(alpha: 0.04),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -248,7 +229,7 @@ class _FaqSectionState extends State<FaqSection> {
                                     child: Icon(
                                       Icons.keyboard_arrow_down_rounded,
                                       color: isExpanded
-                                          ? const Color(0xFF60A5FA)
+                                          ? AppColors.blueLight
                                           : const Color(0xFF94A3B8),
                                       size: 18,
                                     ),
@@ -258,7 +239,9 @@ class _FaqSectionState extends State<FaqSection> {
                             ),
                             if (isExpanded) ...[
                               const SizedBox(height: 16),
-                              Divider(color: Colors.white.withValues(alpha: 0.08)),
+                              Divider(
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
                               const SizedBox(height: 14),
                               Padding(
                                 padding: const EdgeInsets.only(left: 42),

@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/glass_card.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
-import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
 
 class WorkspacePreviewSection extends StatefulWidget {
   const WorkspacePreviewSection({super.key});
 
   @override
-  State<WorkspacePreviewSection> createState() => _WorkspacePreviewSectionState();
+  State<WorkspacePreviewSection> createState() =>
+      _WorkspacePreviewSectionState();
 }
 
 class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
-  int _activeContextTab = 0; // 0: Video Clip, 1: Academic Paper, 2: Formative Quiz
+  int _activeContextTab =
+      0; // 0: Video Clip, 1: Academic Paper, 2: Formative Quiz
   int? _selectedQuizAnswer;
   bool _quizSubmitted = false;
-  bool _showStudioRender = false;
+  bool _showFollowUpAnswer = false;
 
   @override
   Widget build(BuildContext context) {
@@ -27,46 +30,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
     return Column(
       children: [
         // Section Header Badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                blurRadius: 16,
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF00F5D4),
-                  boxShadow: [
-                    BoxShadow(color: Color(0xFF00F5D4), blurRadius: 6),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Text(
-                'LIVE WORKSPACE PREVIEW',
-                style: TextStyle(
-                  color: Color(0xFFD4D8E8),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
+        const SectionBadgePill(label: 'LIVE WORKSPACE PREVIEW'),
         const SizedBox(height: 16),
         GradientText(
           'Dual-Panel Cognitive Workspace',
@@ -82,6 +46,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
             'See how our autonomous agent squad turns passive reading into an active, multi-modal masterclass. Socratic dialogue on the left, verified multimedia and grounded quizzes on the right.',
             textAlign: TextAlign.center,
             style: AppTextStyles.body1.copyWith(
+              color: AppColors.darkPalette.textSecondary,
               fontSize: isMobile ? 15 : 17,
               height: 1.5,
             ),
@@ -89,329 +54,111 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         ),
         const SizedBox(height: 28),
 
-        // Dual-Mode View Switcher (Interactive Prototype vs 8K Studio Blueprint)
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xEE090A14),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.14),
-              width: 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.5),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildViewModeToggle(
-                  isSelected: !_showStudioRender,
-                  icon: Icons.touch_app_rounded,
-                  label: 'Interactive Simulator',
-                  onTap: () => setState(() => _showStudioRender = false),
-                  isMobile: isMobile,
-                ),
-                const SizedBox(width: 4),
-                _buildViewModeToggle(
-                  isSelected: _showStudioRender,
-                  icon: Icons.photo_library_rounded,
-                  label: '8K Hi-Fi Blueprint',
-                  badge: '16:9',
-                  onTap: () => setState(() => _showStudioRender = true),
-                  isMobile: isMobile,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 32),
-
-        if (_showStudioRender)
-          _buildStudioBlueprintShowcase(isMobile)
-        else ...[
-          // Interactive Context Tab Switcher
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
-            children: [
-              _buildTabPill(
-                index: 0,
-                icon: Icons.smart_display_rounded,
-                label: 'Timestamped Video Clip',
-                badge: 'Semantic Vector Search',
-              ),
-              _buildTabPill(
-                index: 1,
-                icon: Icons.menu_book_rounded,
-                label: 'Academic Preprints',
-                badge: 'arXiv & OpenAlex',
-              ),
-              _buildTabPill(
-                index: 2,
-                icon: Icons.quiz_rounded,
-                label: 'Dynamic Formative Quiz',
-                badge: 'Grounded Assessment',
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-
-          // Workspace Container Mockup
-          Interactive3DCard(
-            maxTiltAngle: 0.045, // Subtle tilt for large workspace container
-            perspective: 0.0006,
-            hoverScale: 1.008,
-            glareColor: AppColors.primary,
-            maxGlareOpacity: 0.10,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xEE090A14),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  width: 1.0,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.65),
-                    blurRadius: 48,
-                    offset: const Offset(0, 16),
-                  ),
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    blurRadius: 40,
-                    spreadRadius: -4,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Column(
-                  children: [
-                    _buildMockWorkspaceHeader(isMobile),
-                    Divider(height: 1, color: context.appColors.border.withValues(alpha: 0.5)),
-                    if (isMobile)
-                      Column(
-                        children: [
-                          _buildLeftTutorPanel(isMobile),
-                          Divider(height: 1, color: context.appColors.border.withValues(alpha: 0.5)),
-                          _buildRightContextPanel(isMobile),
-                        ],
-                      )
-                    else
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(flex: 6, child: _buildLeftTutorPanel(isMobile)),
-                            VerticalDivider(width: 1, color: context.appColors.border.withValues(alpha: 0.5)),
-                            Expanded(flex: 5, child: _buildRightContextPanel(isMobile)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildViewModeToggle({
-    required bool isSelected,
-    required IconData icon,
-    required String label,
-    String? badge,
-    required VoidCallback onTap,
-    required bool isMobile,
-  }) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      opaque: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 12 : 16,
-            vertical: isMobile ? 7 : 8,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(9999),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.45),
-                      blurRadius: 14,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: isMobile ? 13 : 15,
-                color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-                  fontSize: isMobile ? 11 : 12.5,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-              if (badge != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white.withValues(alpha: 0.25)
-                        : const Color(0xFF00F5D4).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    badge,
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : const Color(0xFF00F5D4),
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStudioBlueprintShowcase(bool isMobile) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.4),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.25),
-            blurRadius: 48,
-            offset: const Offset(0, 12),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.7),
-            blurRadius: 36,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
+        // Interactive Context Tab Switcher
+        Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          alignment: WrapAlignment.center,
           children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image.asset(
-                'assets/images/home/new-workspace-preview.png',
-                fit: BoxFit.cover,
-              ),
+            _buildTabPill(
+              index: 0,
+              icon: Icons.smart_display_rounded,
+              label: 'Timestamped Video Clip',
+              badge: 'Auto-Cued Moment',
             ),
-            Positioned(
-              top: isMobile ? 10 : 16,
-              left: isMobile ? 10 : 16,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xDD090A14),
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
-                    color: const Color(0xFF00F5D4).withValues(alpha: 0.5),
-                    width: 1.0,
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF00F5D4),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: Color(0xFF00F5D4), blurRadius: 6),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'DUAL-PANEL COGNITIVE ARCHITECTURE',
-                        style: TextStyle(
-                          color: const Color(0xFFEEF0F6),
-                          fontSize: isMobile ? 9 : 11,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            _buildTabPill(
+              index: 1,
+              icon: Icons.menu_book_rounded,
+              label: 'Academic Preprints',
+              badge: 'arXiv & OpenAlex',
             ),
-            Positioned(
-              bottom: isMobile ? 10 : 16,
-              right: isMobile ? 10 : 16,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xEE090A14),
-                  borderRadius: BorderRadius.circular(9999),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'SOCRATIC TUTOR (55%) • MULTI-MODAL CURATION (45%)',
-                    style: TextStyle(
-                      color: const Color(0xFF94A3B8),
-                      fontSize: isMobile ? 8 : 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                ),
-              ),
+            _buildTabPill(
+              index: 2,
+              icon: Icons.quiz_rounded,
+              label: 'Dynamic Formative Quiz',
+              badge: 'Instant Grading',
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 28),
+
+        // Workspace Container Mockup
+        Interactive3DCard(
+          maxTiltAngle: 0.045, // Subtle tilt for large workspace container
+          perspective: 0.0006,
+          hoverScale: 1.008,
+          glareColor: AppColors.primary,
+          maxGlareOpacity: 0.10,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: const Color(0xE0090A14),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.10),
+                width: 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.65),
+                  blurRadius: 48,
+                  offset: const Offset(0, 16),
+                ),
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.15),
+                  blurRadius: 40,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Column(
+                children: [
+                  _buildMockWorkspaceHeader(isMobile),
+                  Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                  if (isMobile)
+                    Column(
+                      children: [
+                        _buildLeftTutorPanel(isMobile),
+                        Divider(
+                          height: 1,
+                          color: Colors.white.withValues(alpha: 0.08),
+                        ),
+                        _buildRightContextPanel(isMobile),
+                      ],
+                    )
+                  else
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 6,
+                            child: _buildLeftTutorPanel(isMobile),
+                          ),
+                          VerticalDivider(
+                            width: 1,
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                          Expanded(
+                            flex: 5,
+                            child: _buildRightContextPanel(isMobile),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -434,72 +181,81 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.22)
-              : AppColors.surfaceMid.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
             color: isSelected
-                ? AppColors.primary
-                : context.appColors.border.withValues(alpha: 0.5),
-            width: isSelected ? 1.5 : 1,
+                ? AppColors.primary.withValues(alpha: 0.22)
+                : AppColors.darkPalette.chipBackground.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : Colors.white.withValues(alpha: 0.10),
+              width: isSelected ? 1.5 : 1,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 14,
+                    ),
+                  ]
+                : null,
           ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.3),
-                    blurRadius: 14,
-                  ),
-                ]
-              : null,
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isSelected ? Colors.white : context.appColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : context.appColors.textSecondary,
-                  fontSize: 13,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
                   color: isSelected
-                      ? AppColors.primary.withValues(alpha: 0.35)
-                      : AppColors.surfaceDark.withValues(alpha: 0.6),
-                  borderRadius: BorderRadius.circular(6),
+                      ? Colors.white
+                      : AppColors.darkPalette.textSecondary,
                 ),
-                child: Text(
-                  badge,
+                const SizedBox(width: 8),
+                Text(
+                  label,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : context.appColors.textSecondary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                    color: isSelected
+                        ? Colors.white
+                        : AppColors.darkPalette.textSecondary,
+                    fontSize: 13,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.35)
+                        : AppColors.darkPalette.surface,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    badge,
+                    style: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : AppColors.darkPalette.textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildMockWorkspaceHeader(bool isMobile) {
     return Container(
@@ -507,7 +263,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         horizontal: isMobile ? 12 : 20,
         vertical: isMobile ? 10 : 14,
       ),
-      color: AppColors.surfaceDark.withValues(alpha: 0.8),
+      color: AppColors.darkPalette.surface.withValues(alpha: 0.9),
       child: isMobile
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -530,16 +286,16 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                           Text(
                             'Quantum Computing & Superposition',
                             style: TextStyle(
-                              color: context.appColors.textPrimary,
+                              color: AppColors.darkPalette.textPrimary,
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
-                          Text(
+                          const Text(
                             'Step 2 of 5: The Superposition Principle',
                             style: TextStyle(
-                              color: (context.isDarkMode ? AppColors.lavender : AppColors.primaryViolet),
+                              color: AppColors.lavender,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -583,16 +339,16 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                             Text(
                               'Quantum Computing & Superposition',
                               style: TextStyle(
-                                color: context.appColors.textPrimary,
+                                color: AppColors.darkPalette.textPrimary,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
-                            Text(
+                            const Text(
                               'Step 2 of 5: The Superposition Principle & Bloch Sphere',
                               style: TextStyle(
-                                color: (context.isDarkMode ? AppColors.lavender : AppColors.primaryViolet),
+                                color: AppColors.lavender,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -629,9 +385,20 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.local_fire_department_rounded, size: 14, color: AppColors.accentAmber),
+          Icon(
+            Icons.local_fire_department_rounded,
+            size: 14,
+            color: AppColors.accentAmber,
+          ),
           const SizedBox(width: 4),
-          Text('3 DAYS', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppColors.accentAmber)),
+          Text(
+            '3 DAYS',
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: AppColors.accentAmber,
+            ),
+          ),
         ],
       ),
     );
@@ -657,7 +424,11 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
           SizedBox(width: 4),
           Text(
             '720 XP',
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
         ],
       ),
@@ -684,7 +455,11 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                     shape: BoxShape.circle,
                   ),
                   child: const Center(
-                    child: Icon(Icons.psychology_rounded, color: Colors.white, size: 18),
+                    child: Icon(
+                      Icons.psychology_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -695,7 +470,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                       Text(
                         'Socratic Tutor Agent',
                         style: TextStyle(
-                          color: context.appColors.textPrimary,
+                          color: AppColors.darkPalette.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -704,7 +479,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                       Text(
                         'Pedagogical Scaffolding • Level: Undergraduate',
                         style: TextStyle(
-                          color: context.appColors.textSecondary,
+                          color: AppColors.darkPalette.textSecondary,
                           fontSize: 10,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -714,18 +489,33 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accentGreen.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.accentGreen.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: AppColors.accentGreen.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(radius: 3, backgroundColor: AppColors.accentGreen),
+                      CircleAvatar(
+                        radius: 3,
+                        backgroundColor: AppColors.accentGreen,
+                      ),
                       SizedBox(width: 5),
-                      Text('Active Turn', style: TextStyle(color: AppColors.accentGreen, fontSize: 10, fontWeight: FontWeight.bold)),
+                      Text(
+                        'Active Turn',
+                        style: TextStyle(
+                          color: AppColors.accentGreen,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -739,7 +529,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               style: AppTextStyles.body1.copyWith(
                 fontSize: 14,
                 height: 1.5,
-                color: context.appColors.textPrimary,
+                color: AppColors.darkPalette.textPrimary,
               ),
             ),
             const SizedBox(height: 14),
@@ -749,17 +539,23 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.surfaceDark.withValues(alpha: 0.9),
+                color: AppColors.darkPalette.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.28),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  const Row(
                     children: [
-                      Icon(Icons.account_tree_outlined, size: 14, color: (context.isDarkMode ? AppColors.lavender : AppColors.primaryViolet)),
-                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.account_tree_outlined,
+                        size: 14,
+                        color: AppColors.lavender,
+                      ),
+                      SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'CONCEPT FLOW DIAGRAM (MERMAID.JS)',
@@ -767,7 +563,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1,
-                            color: (context.isDarkMode ? AppColors.lavender : AppColors.primaryViolet),
+                            color: AppColors.lavender,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -779,11 +575,23 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        _buildDiagramNode('Classical Bit', 'Deterministic [0 OR 1]', AppColors.accentBlue),
+                        _buildDiagramNode(
+                          'Classical Bit',
+                          'Deterministic [0 OR 1]',
+                          AppColors.blueLight,
+                        ),
                         _buildDiagramArrow('Superposition'),
-                        _buildDiagramNode('Quantum Qubit', '|ψ⟩ = α|0⟩ + β|1⟩', AppColors.accentPurple),
+                        _buildDiagramNode(
+                          'Quantum Qubit',
+                          '|ψ⟩ = α|0⟩ + β|1⟩',
+                          AppColors.purpleLight,
+                        ),
                         _buildDiagramArrow('Measurement'),
-                        _buildDiagramNode('State Collapse', 'Eigenvalue |0⟩ or |1⟩', AppColors.accentGreen),
+                        _buildDiagramNode(
+                          'State Collapse',
+                          'Eigenvalue |0⟩ or |1⟩',
+                          AppColors.accentGreen,
+                        ),
                       ],
                     ),
                   ),
@@ -798,14 +606,20 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               decoration: BoxDecoration(
                 color: AppColors.accentPurple.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accentPurple.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.accentPurple.withValues(alpha: 0.3),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: const [
-                      Icon(Icons.tips_and_updates_rounded, color: AppColors.accentAmber, size: 16),
+                      Icon(
+                        Icons.tips_and_updates_rounded,
+                        color: AppColors.accentAmber,
+                        size: 16,
+                      ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -824,7 +638,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                   Text(
                     'What physical mechanism causes the probability wave function to collapse upon observation? Can a qubit perform computations while in superposition?',
                     style: TextStyle(
-                      color: context.appColors.textSecondary,
+                      color: AppColors.darkPalette.textSecondary,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -834,35 +648,88 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
             ),
             const SizedBox(height: 14),
 
-            // Follow-up Chat Input Bar Mockup
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceDark,
+            // Interactive Follow-up Chat Input Bar Mockup
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: InkWell(
+                onTap: () =>
+                    setState(() => _showFollowUpAnswer = !_showFollowUpAnswer),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: context.appColors.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.chat_bubble_outline, size: 16, color: context.appColors.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Ask the Socratic Tutor a follow-up question...',
-                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.darkPalette.chipBackground,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: _showFollowUpAnswer
+                          ? AppColors.primary
+                          : Colors.white.withValues(alpha: 0.12),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.arrow_upward, size: 12, color: Colors.white),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 16,
+                        color: AppColors.darkPalette.textSecondary,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _showFollowUpAnswer
+                              ? 'You: "Why does observation collapse the state?"'
+                              : 'Tap to preview a Socratic follow-up exchange...',
+                          style: TextStyle(
+                            color: _showFollowUpAnswer
+                                ? Colors.white
+                                : AppColors.darkPalette.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _showFollowUpAnswer
+                              ? Icons.expand_less_rounded
+                              : Icons.arrow_upward,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
+            if (_showFollowUpAnswer) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.30),
+                  ),
+                ),
+                child: const Text(
+                  'Tutor: Imagine catching that spinning coin in your palm—to observe it, your detector must interact with the qubit, coupling it with the environment and locking it into |0⟩ or |1⟩.',
+                  style: TextStyle(
+                    color: Color(0xFFE2E8F0),
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -879,9 +746,22 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       ),
       child: Column(
         children: [
-          Text(title, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(subtitle, style: TextStyle(color: context.appColors.textSecondary, fontSize: 9)),
+          Text(
+            subtitle,
+            style: TextStyle(
+              color: AppColors.darkPalette.textSecondary,
+              fontSize: 9,
+            ),
+          ),
         ],
       ),
     );
@@ -892,12 +772,26 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Column(
         children: [
-          Text(label, style: TextStyle(color: context.appColors.textSecondary, fontSize: 8)),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.darkPalette.textSecondary,
+              fontSize: 8,
+            ),
+          ),
           const SizedBox(height: 2),
           Row(
             children: [
-              Container(width: 24, height: 1.5, color: context.appColors.border),
-              Icon(Icons.chevron_right, size: 12, color: context.appColors.border),
+              Container(
+                width: 24,
+                height: 1.5,
+                color: Colors.white.withValues(alpha: 0.22),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 12,
+                color: Colors.white.withValues(alpha: 0.45),
+              ),
             ],
           ),
         ],
@@ -908,7 +802,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
   Widget _buildRightContextPanel(bool isMobile) {
     return Container(
       padding: EdgeInsets.all(isMobile ? 16 : 24),
-      color: AppColors.surfaceDark.withValues(alpha: 0.4),
+      color: AppColors.darkPalette.surface.withValues(alpha: 0.45),
       child: SingleChildScrollView(
         physics: const NeverScrollableScrollPhysics(),
         child: AnimatedSwitcher(
@@ -938,13 +832,17 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       children: [
         Row(
           children: [
-            const Icon(Icons.play_circle_fill_rounded, color: AppColors.accentRose, size: 20),
+            const Icon(
+              Icons.play_circle_fill_rounded,
+              color: AppColors.accentRose,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Curated YouTube Deep-Link',
                 style: TextStyle(
-                  color: context.appColors.textPrimary,
+                  color: AppColors.darkPalette.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -957,9 +855,18 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               decoration: BoxDecoration(
                 color: AppColors.accentRose.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.accentRose.withValues(alpha: 0.4)),
+                border: Border.all(
+                  color: AppColors.accentRose.withValues(alpha: 0.4),
+                ),
               ),
-              child: const Text('AUTO-SEEK: 03:42', style: TextStyle(color: AppColors.accentRose, fontSize: 10, fontWeight: FontWeight.w800)),
+              child: const Text(
+                'AUTO-SEEK: 03:42',
+                style: TextStyle(
+                  color: AppColors.accentRose,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ],
         ),
@@ -971,12 +878,12 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
           height: 180,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              colors: [AppColors.slate900, AppColors.slate800],
+            gradient: LinearGradient(
+              colors: [AppColors.darkPalette.surface, const Color(0xFF090A14)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            border: Border.all(color: context.appColors.border),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -988,21 +895,29 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      color: Colors.red.withValues(alpha: 0.9),
+                      color: AppColors.accentRose.withValues(alpha: 0.92),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.red.withValues(alpha: 0.4),
+                          color: AppColors.accentRose.withValues(alpha: 0.4),
                           blurRadius: 20,
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.play_arrow, color: Colors.white, size: 28),
+                    child: const Icon(
+                      Icons.play_arrow,
+                      color: Colors.white,
+                      size: 28,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
                     'Veritasium: How Quantum Computers Break Encryption',
-                    style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -1012,7 +927,10 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                 right: 12,
                 child: Row(
                   children: [
-                    const Text('03:42', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                    const Text(
+                      '03:42',
+                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: ClipRRect(
@@ -1020,13 +938,18 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                         child: LinearProgressIndicator(
                           value: 0.32,
                           backgroundColor: Colors.white24,
-                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.redAccent),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.accentRose,
+                          ),
                           minHeight: 4,
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text('14:20', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                    const Text(
+                      '14:20',
+                      style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 10),
+                    ),
                   ],
                 ),
               ),
@@ -1037,9 +960,9 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceMid.withValues(alpha: 0.5),
+            color: AppColors.darkPalette.chipBackground,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: context.appColors.border),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
           ),
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1049,7 +972,12 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               Expanded(
                 child: Text(
                   'Transcript Match: "...and when the electron traverses both slits at once, it creates an interference pattern characteristic of quantum superposition..."',
-                  style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.white70, height: 1.4),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                    color: Color(0xFFCBD5E1),
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -1066,13 +994,17 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       children: [
         Row(
           children: [
-            const Icon(Icons.menu_book_rounded, color: AppColors.accentGreen, size: 20),
+            const Icon(
+              Icons.menu_book_rounded,
+              color: AppColors.accentGreen,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Curated Academic Literature',
                 style: TextStyle(
-                  color: context.appColors.textPrimary,
+                  color: AppColors.darkPalette.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1085,9 +1017,18 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               decoration: BoxDecoration(
                 color: AppColors.accentGreen.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.accentGreen.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.accentGreen.withValues(alpha: 0.3),
+                ),
               ),
-              child: const Text('arXiv:2308.10928', style: TextStyle(color: AppColors.accentGreen, fontSize: 10, fontWeight: FontWeight.bold)),
+              child: const Text(
+                'arXiv:2308.10928',
+                style: TextStyle(
+                  color: AppColors.accentGreen,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         ),
@@ -1101,7 +1042,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               Text(
                 'Experimental Demonstration of Multi-Qubit Quantum Superposition in Superconducting Circuits',
                 style: TextStyle(
-                  color: context.appColors.textPrimary,
+                  color: AppColors.darkPalette.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
@@ -1110,7 +1051,10 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               const SizedBox(height: 6),
               Text(
                 'Authors: J. Martinez, E. Chen et al. • Physical Review Letters',
-                style: TextStyle(color: context.appColors.textSecondary, fontSize: 10),
+                style: TextStyle(
+                  color: AppColors.darkPalette.textSecondary,
+                  fontSize: 10,
+                ),
               ),
               const SizedBox(height: 12),
               Container(
@@ -1118,22 +1062,40 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                 decoration: BoxDecoration(
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: const [
-                        Icon(Icons.lightbulb_rounded, size: 12, color: AppColors.accentBlue),
+                        Icon(
+                          Icons.lightbulb_rounded,
+                          size: 12,
+                          color: AppColors.blueLight,
+                        ),
                         SizedBox(width: 4),
-                        Text('AI KEY TAKEAWAY', style: TextStyle(color: AppColors.accentBlue, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
+                        Text(
+                          'AI KEY TAKEAWAY',
+                          style: TextStyle(
+                            color: AppColors.blueLight,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Achieves 99.8% fidelity in maintaining coherent superposition states across 12 entangled Josephson junction qubits at 15mK.',
-                      style: TextStyle(color: context.appColors.textSecondary, fontSize: 11, height: 1.4),
+                      style: TextStyle(
+                        color: AppColors.darkPalette.textSecondary,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -1144,22 +1106,42 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => _showPaperActionPreview(
+                      'Direct PDF Access',
+                      'In an active session, EduTech AI links straight to open-access full-text PDFs from arXiv and OpenAlex with zero paywalls.',
+                    ),
                     icon: const Icon(Icons.picture_as_pdf, size: 14),
-                    label: const Text('Download PDF', style: TextStyle(fontSize: 11)),
+                    label: const Text(
+                      'Download PDF',
+                      style: TextStyle(fontSize: 11),
+                    ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: context.appColors.textPrimary,
-                      side: BorderSide(color: context.appColors.border),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      foregroundColor: AppColors.darkPalette.textPrimary,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () {},
+                    onPressed: () => _showPaperActionPreview(
+                      'Verified OpenAlex DOI',
+                      'Every paper citation includes verified metadata, author list, AI-generated TL;DR takeaway, and a direct DOI link.',
+                    ),
                     icon: const Icon(Icons.open_in_new, size: 14),
-                    label: const Text('OpenAlex DOI', style: TextStyle(fontSize: 11)),
+                    label: const Text(
+                      'OpenAlex DOI',
+                      style: TextStyle(fontSize: 11),
+                    ),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.accentBlue,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      foregroundColor: AppColors.blueLight,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                     ),
                   ),
                 ],
@@ -1185,13 +1167,17 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
       children: [
         Row(
           children: [
-            const Icon(Icons.quiz_rounded, color: AppColors.accentAmber, size: 20),
+            const Icon(
+              Icons.quiz_rounded,
+              color: AppColors.accentAmber,
+              size: 20,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Formative Knowledge Check',
                 style: TextStyle(
-                  color: context.appColors.textPrimary,
+                  color: AppColors.darkPalette.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1204,9 +1190,18 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               decoration: BoxDecoration(
                 color: AppColors.accentAmber.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.accentAmber.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.accentAmber.withValues(alpha: 0.3),
+                ),
               ),
-              child: const Text('+20 XP REWARD', style: TextStyle(color: AppColors.accentAmber, fontSize: 10, fontWeight: FontWeight.w800)),
+              child: const Text(
+                '+20 XP REWARD',
+                style: TextStyle(
+                  color: AppColors.accentAmber,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ],
         ),
@@ -1214,7 +1209,7 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         Text(
           'According to the Copenhagen interpretation, what precipitates the collapse of a superposition wave function into a single state?',
           style: TextStyle(
-            color: context.appColors.textPrimary,
+            color: AppColors.darkPalette.textPrimary,
             fontSize: 12,
             fontWeight: FontWeight.w600,
             height: 1.4,
@@ -1225,16 +1220,16 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
         ...List.generate(options.length, (i) {
           final isSelected = _selectedQuizAnswer == i;
           final isCorrect = i == 0;
-          Color cardBorder = context.appColors.border;
-          Color cardBg = AppColors.surfaceDark;
+          Color cardBorder = Colors.white.withValues(alpha: 0.10);
+          Color cardBg = AppColors.darkPalette.chipBackground;
 
           if (_quizSubmitted) {
             if (isCorrect) {
               cardBorder = AppColors.accentGreen;
               cardBg = AppColors.accentGreen.withValues(alpha: 0.15);
             } else if (isSelected && !isCorrect) {
-              cardBorder = Colors.redAccent;
-              cardBg = Colors.redAccent.withValues(alpha: 0.15);
+              cardBorder = AppColors.accentRose;
+              cardBg = AppColors.accentRose.withValues(alpha: 0.15);
             }
           } else if (isSelected) {
             cardBorder = AppColors.primary;
@@ -1253,7 +1248,10 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               },
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(8),
@@ -1266,7 +1264,9 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 11,
-                        color: isSelected ? AppColors.accentBlue : context.appColors.textSecondary,
+                        color: isSelected
+                            ? AppColors.blueLight
+                            : AppColors.darkPalette.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1275,12 +1275,16 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
                         options[i],
                         style: TextStyle(
                           fontSize: 11,
-                          color: context.appColors.textPrimary,
+                          color: AppColors.darkPalette.textPrimary,
                         ),
                       ),
                     ),
                     if (_quizSubmitted && isCorrect)
-                      const Icon(Icons.check_circle, color: AppColors.accentGreen, size: 16),
+                      const Icon(
+                        Icons.check_circle,
+                        color: AppColors.accentGreen,
+                        size: 16,
+                      ),
                   ],
                 ),
               ),
@@ -1296,12 +1300,19 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               child: _quizSubmitted
                   ? const Text(
                       '✅ Correct! +20 XP awarded to profile.',
-                      style: TextStyle(color: AppColors.accentGreen, fontSize: 11, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: AppColors.accentGreen,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     )
-                  : const Text(
+                  : Text(
                       'Select an answer to verify mastery',
-                      style: TextStyle(color: Colors.white54, fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.darkPalette.textSecondary,
+                        fontSize: 10,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
             ),
@@ -1318,17 +1329,74 @@ class _WorkspacePreviewSectionState extends State<WorkspacePreviewSection> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: Text(
                 _quizSubmitted ? 'Reset' : 'Submit Answer',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  void _showPaperActionPreview(String title, String description) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.darkPalette.popoverBackground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFFF8FAFC),
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          description,
+          style: const TextStyle(
+            color: Color(0xFFCBD5E1),
+            fontSize: 13.5,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Close',
+              style: TextStyle(color: Color(0xFF94A3B8)),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.go('/auth');
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Start Free Session →'),
+          ),
+        ],
+      ),
     );
   }
 }
