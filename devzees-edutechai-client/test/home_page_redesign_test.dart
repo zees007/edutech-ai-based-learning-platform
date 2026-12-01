@@ -379,48 +379,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('TrustMetricsStrip renders unified 2x2 grid on mobile without overflow', (
-      tester,
-    ) async {
-      addTearDown(() => tester.view.resetPhysicalSize());
-      for (final width in [320.0, 360.0, 390.0, 768.0]) {
-        tester.view.physicalSize = Size(width, 844);
-        tester.view.devicePixelRatio = 1.0;
+    testWidgets(
+      'TrustMetricsStrip renders unified 2x2 grid on mobile without overflow',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [320.0, 360.0, 390.0, 768.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1.0;
 
-        await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24),
-                  child: TrustMetricsStrip(),
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: TrustMetricsStrip(),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
+          );
+          await tester.pumpAndSettle();
 
-        expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w is SingleChildScrollView &&
-                w.scrollDirection == Axis.horizontal,
-          ),
-          findsNothing,
-        );
-        expect(find.text('250M+'), findsOneWidget);
-        expect(find.text('Research Papers'), findsOneWidget);
-        expect(find.text('Education Levels'), findsOneWidget);
-        expect(find.text('Learning Modes'), findsOneWidget);
-        expect(find.text('Free Study Journeys / Mo'), findsOneWidget);
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'Overflow at width $width',
-        );
-      }
-    });
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is SingleChildScrollView &&
+                  w.scrollDirection == Axis.horizontal,
+            ),
+            findsNothing,
+          );
+          expect(find.text('250M+'), findsOneWidget);
+          expect(find.text('Research Papers'), findsOneWidget);
+          expect(find.text('Education Levels'), findsOneWidget);
+          expect(find.text('Learning Modes'), findsOneWidget);
+          expect(find.text('Free Study Journeys / Mo'), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
+      },
+    );
 
     testWidgets('HowItWorksSection renders all 3 learner workflow steps', (
       tester,
@@ -491,8 +492,7 @@ void main() {
       );
       final horizontalScroll = find.byWidgetPredicate(
         (w) =>
-            w is SingleChildScrollView &&
-            w.scrollDirection == Axis.horizontal,
+            w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
       );
       expect(horizontalScroll, findsOneWidget);
       await tester.drag(horizontalScroll, const Offset(-320, 0));
@@ -505,7 +505,17 @@ void main() {
       tester,
     ) async {
       addTearDown(() => tester.view.resetPhysicalSize());
-      for (final width in [320.0, 360.0, 390.0, 600.0, 768.0, 900.0, 1024.0, 1200.0, 1440.0]) {
+      for (final width in [
+        320.0,
+        360.0,
+        390.0,
+        600.0,
+        768.0,
+        900.0,
+        1024.0,
+        1200.0,
+        1440.0,
+      ]) {
         tester.view.physicalSize = Size(width, 900);
         tester.view.devicePixelRatio = 1.0;
 
@@ -522,7 +532,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'Overflow at width $width');
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow at width $width',
+        );
       }
     });
 
@@ -568,7 +582,10 @@ void main() {
         expect(find.text('Period Quiz Accuracy'), findsOneWidget);
 
         // Quiz trend & weak concepts cards
-        expect(find.text('Quiz Comprehension & Accuracy Curve'), findsOneWidget);
+        expect(
+          find.text('Quiz Comprehension & Accuracy Curve'),
+          findsOneWidget,
+        );
         expect(
           find.text('Performance progression across milestone quizzes'),
           findsOneWidget,
@@ -776,11 +793,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify tile2 is active
+      // Verify slide 1 (Instant Quiz Feedback) mockup is active
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
 
@@ -795,37 +810,73 @@ void main() {
       await gesture.moveTo(sliderCenter);
       await tester.pumpAndSettle();
 
-      // Active slide must still be tile 2!
+      // Active slide must still be slide 1!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
 
       // Now click the next chevron button
+      await tester.ensureVisible(find.byKey(const Key('slider_next_chevron')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('slider_next_chevron')));
       await tester.pumpAndSettle();
 
-      // Active slide must now be tile 3!
+      // Active slide must now be slide 2 (10-Level Mastery Ladder)!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile3.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_2')),
         findsOneWidget,
       );
 
       // Now click the prev chevron button
+      await tester.ensureVisible(find.byKey(const Key('slider_prev_chevron')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('slider_prev_chevron')));
       await tester.pumpAndSettle();
 
-      // Active slide must now be back to tile 2!
+      // Active slide must now be back to slide 1!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('all 4 UI mockups render cleanly on mobile without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: GamifiedMasterySection()),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('feature_cards_column_mobile')),
+        findsOneWidget,
+      );
+
+      for (int i = 0; i < 4; i++) {
+        expect(
+          find.byKey(ValueKey<String>('gamification_mockup_$i')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(
+          find.byKey(const Key('slider_next_chevron')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('slider_next_chevron')));
+        await tester.pumpAndSettle();
+      }
     });
   });
 
