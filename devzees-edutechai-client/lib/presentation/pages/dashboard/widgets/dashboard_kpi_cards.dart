@@ -24,8 +24,13 @@ import '../../../../core/theme/theme_palette.dart';
 /// - Ultra-narrow fallback (<340px): Adapts to a 1-column list to guarantee zero horizontal overflow.
 class DashboardKpiCards extends StatefulWidget {
   final DashboardSummary summary;
+  final String journeysLabel;
 
-  const DashboardKpiCards({super.key, required this.summary});
+  const DashboardKpiCards({
+    super.key,
+    required this.summary,
+    this.journeysLabel = 'Journeys Completed',
+  });
 
   @override
   State<DashboardKpiCards> createState() => _DashboardKpiCardsState();
@@ -982,8 +987,8 @@ class _DashboardKpiCardsState extends State<DashboardKpiCards>
         endColor: const Color(0xFF0284C7),
       ),
       _KpiMetricData(
-        title: 'Journeys Completed',
-        shortTitle: 'Journeys',
+        title: widget.journeysLabel,
+        shortTitle: 'Topics',
         value: '${summary.completedSessions} / ${summary.totalSessions}',
         subtitle:
             '${summary.completionRate.toStringAsFixed(1)}% completion rate',

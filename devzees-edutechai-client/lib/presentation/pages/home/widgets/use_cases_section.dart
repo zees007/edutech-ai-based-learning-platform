@@ -141,13 +141,22 @@ class UseCasesSection extends StatelessWidget {
   }
 }
 
-class _PersonaCard extends StatelessWidget {
+class _PersonaCard extends StatefulWidget {
   final _UseCasePersona persona;
 
   const _PersonaCard({required this.persona});
 
   @override
+  State<_PersonaCard> createState() => _PersonaCardState();
+}
+
+class _PersonaCardState extends State<_PersonaCard> {
+  bool _isHovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final persona = widget.persona;
+
     return Interactive3DCard(
       maxTiltAngle: 0.05,
       perspective: 0.001,
@@ -155,38 +164,62 @@ class _PersonaCard extends StatelessWidget {
       glareColor: persona.color,
       maxGlareOpacity: 0.13,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: const Color(0xE0090A14),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: _isHovered
+                ? Color.alphaBlend(
+                    persona.color.withValues(alpha: 0.045),
+                    const Color(0xE0090A14),
+                  )
+                : const Color(0xE0090A14),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: _isHovered
+                  ? persona.color.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.09),
+              width: 1.2,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: persona.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: persona.color.withValues(alpha: 0.38),
-                    ),
-                  ),
-                  child: Icon(persona.icon, color: persona.color, size: 21),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: _isHovered ? 0.55 : 0.45),
+                blurRadius: _isHovered ? 28 : 20,
+                offset: Offset(0, _isHovered ? 12 : 8),
+              ),
+              if (_isHovered)
+                BoxShadow(
+                  color: persona.color.withValues(alpha: 0.14),
+                  blurRadius: 22,
                 ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: persona.color.withValues(
+                        alpha: _isHovered ? 0.22 : 0.14,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: persona.color.withValues(
+                          alpha: _isHovered ? 0.55 : 0.38,
+                        ),
+                      ),
+                    ),
+                    child: Icon(persona.icon, color: persona.color, size: 21),
+                  ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -256,8 +289,9 @@ class _PersonaCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );

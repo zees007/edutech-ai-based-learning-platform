@@ -736,7 +736,7 @@ class LearnerStandingHud extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final isMobile = width < 780;
+        final isMobile = width < 820;
 
         return GlassCard(
           borderRadius: 18,
@@ -781,7 +781,7 @@ class LearnerStandingHud extends ConsumerWidget {
                   totalTrophies: totalTrophies,
                   achievements: achievements,
                   isDark: isDark,
-                  isCompact: false,
+                  isCompact: width < 1050,
                   effectiveLeading: leading,
                   effectiveTrailing: trailing,
                 ),
