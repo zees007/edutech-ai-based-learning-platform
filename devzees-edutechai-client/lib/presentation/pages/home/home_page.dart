@@ -97,6 +97,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       case 'compare':
         targetContext = _comparisonKey.currentContext;
         break;
+      case 'features':
       case 'modes':
       case 'levels':
         targetContext = _modesKey.currentContext;

@@ -1122,10 +1122,8 @@ void main() {
 
       expect(find.text('EduTech'), findsOneWidget);
       expect(find.text('AI'), findsOneWidget);
-      expect(find.text('Preview'), findsOneWidget);
       expect(find.text('How It Works'), findsOneWidget);
-      expect(find.text('Compare'), findsOneWidget);
-      expect(find.text('Modes'), findsOneWidget);
+      expect(find.text('Why Us'), findsOneWidget);
       expect(find.text('Analytics'), findsOneWidget);
       expect(find.text('Pricing'), findsOneWidget);
       expect(find.text('FAQ'), findsOneWidget);

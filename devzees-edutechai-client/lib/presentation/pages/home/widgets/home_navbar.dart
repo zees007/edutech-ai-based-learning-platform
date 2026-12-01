@@ -21,6 +21,14 @@ class HomeNavbar extends ConsumerWidget {
   final Function(String)? onNavTap;
   final bool isScrolled;
 
+  static const List<({String title, String target})> _navItems = [
+    (title: 'How It Works', target: 'how-it-works'),
+    (title: 'Why Us', target: 'comparison'),
+    (title: 'Analytics', target: 'analytics'),
+    (title: 'Pricing', target: 'pricing'),
+    (title: 'FAQ', target: 'faq'),
+  ];
+
   const HomeNavbar({super.key, this.onNavTap, this.isScrolled = false});
 
   @override
@@ -215,35 +223,12 @@ class HomeNavbar extends ConsumerWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    _NavPill(
-                                      title: 'Preview',
-                                      onTap: () => onNavTap?.call('preview'),
-                                    ),
-                                    _NavPill(
-                                      title: 'How It Works',
-                                      onTap: () =>
-                                          onNavTap?.call('how-it-works'),
-                                    ),
-                                    _NavPill(
-                                      title: 'Compare',
-                                      onTap: () => onNavTap?.call('comparison'),
-                                    ),
-                                    _NavPill(
-                                      title: 'Modes',
-                                      onTap: () => onNavTap?.call('modes'),
-                                    ),
-                                    _NavPill(
-                                      title: 'Analytics',
-                                      onTap: () => onNavTap?.call('analytics'),
-                                    ),
-                                    _NavPill(
-                                      title: 'Pricing',
-                                      onTap: () => onNavTap?.call('pricing'),
-                                    ),
-                                    _NavPill(
-                                      title: 'FAQ',
-                                      onTap: () => onNavTap?.call('faq'),
-                                    ),
+                                    for (final item in _navItems)
+                                      _NavPill(
+                                        title: item.title,
+                                        onTap: () =>
+                                            onNavTap?.call(item.target),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -513,13 +498,8 @@ class _MobileMenuButtonState extends State<_MobileMenuButton> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildMenuItem('Workspace Preview', 'preview'),
-                          _buildMenuItem('How It Works', 'how-it-works'),
-                          _buildMenuItem('Why Us vs Chatbots', 'comparison'),
-                          _buildMenuItem('Modes & Levels', 'modes'),
-                          _buildMenuItem('Analytics & Progress', 'analytics'),
-                          _buildMenuItem('Pricing', 'pricing'),
-                          _buildMenuItem('FAQ', 'faq'),
+                          for (final item in HomeNavbar._navItems)
+                            _buildMenuItem(item.title, item.target),
                           Divider(
                             color: Colors.white.withValues(alpha: 0.10),
                             height: 1,
