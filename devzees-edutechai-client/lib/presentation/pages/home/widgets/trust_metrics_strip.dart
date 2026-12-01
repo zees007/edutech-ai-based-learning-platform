@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
@@ -66,7 +67,7 @@ class TrustMetricsStrip extends StatelessWidget {
         const SizedBox(height: 20),
         LayoutBuilder(
           builder: (context, constraints) {
-            final bool isCompact = constraints.maxWidth < 900;
+            final bool isCompact = !Responsive.isDesktop(context);
             if (isCompact) {
               return Container(
                 width: double.infinity,
@@ -306,7 +307,8 @@ class _MetricCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double iconBoxSize = compact ? 30 : 40;
+    final bool isVeryNarrow = MediaQuery.sizeOf(context).width < 360;
+    final double iconBoxSize = compact ? (isVeryNarrow ? 26 : 30) : 40;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,18 +336,18 @@ class _MetricCardContent extends StatelessWidget {
                   ),
                   child: Icon(
                     metric.icon,
-                    size: compact ? 15 : 20,
+                    size: compact ? (isVeryNarrow ? 14 : 15) : 20,
                     color: metric.color,
                   ),
                 ),
-                SizedBox(width: compact ? 8 : 12),
+                SizedBox(width: compact ? (isVeryNarrow ? 6 : 8) : 12),
                 Expanded(
                   child: Text(
                     metric.title,
-                    maxLines: 2,
+                    maxLines: compact ? 3 : 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: compact ? 12.5 : 14.5,
+                      fontSize: compact ? (isVeryNarrow ? 11.5 : 12.5) : 14.5,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFFF8FAFC),
                       letterSpacing: compact ? 0.0 : -0.2,

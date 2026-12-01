@@ -229,7 +229,7 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
             ),
           ),
         ),
-        const SizedBox(height: 48),
+        SizedBox(height: isMobile ? 28 : 48),
 
         // ─── 3D Cylindrical Wheel Carousel ───
         publicFeedbackAsync.when(
@@ -262,16 +262,19 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
               builder: (context, constraints) {
                 final double viewportWidth = constraints.maxWidth;
 
-                // Responsive cylindrical geometry parameters:
+                // Responsive cylindrical geometry parameters aligned to Responsive breakpoints:
+                final bool isMobileViewport = Responsive.isMobile(context);
+                final bool isLargeViewport =
+                    Responsive.isLargeDesktop(context) || viewportWidth >= 1200;
                 final double maxVisibleDelta;
                 final double spacingRadius;
                 final double angleStep;
 
-                if (viewportWidth >= 1200) {
+                if (isLargeViewport) {
                   maxVisibleDelta = 3.5;
                   spacingRadius = 880.0;
                   angleStep = 0.40;
-                } else if (viewportWidth >= 800) {
+                } else if (!isMobileViewport) {
                   maxVisibleDelta = 2.5;
                   spacingRadius = 600.0;
                   angleStep = 0.44;

@@ -178,13 +178,17 @@ class _AccentBadgePill extends StatelessWidget {
             Icon(icon, color: color, size: 12),
             const SizedBox(width: 4),
           ],
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.3,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
         ],
@@ -393,7 +397,9 @@ class _StreakMultiplierMockup extends StatelessWidget {
             final bool isToday = i == _days.length - 1;
             return Expanded(
               child: Padding(
-                padding: EdgeInsets.only(right: i == _days.length - 1 ? 0 : 6),
+                padding: EdgeInsets.only(
+                  right: i == _days.length - 1 ? 0 : (isCompact ? 3 : 6),
+                ),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween<double>(begin: 0.88, end: 1.0),
                   duration: Duration(milliseconds: 280 + (i * 55)),
@@ -402,6 +408,7 @@ class _StreakMultiplierMockup extends StatelessWidget {
                       Transform.scale(scale: scale, child: child),
                   child: Container(
                     padding: EdgeInsets.symmetric(
+                      horizontal: isCompact ? 2 : 4,
                       vertical: isCompact ? 8 : 10,
                     ),
                     decoration: BoxDecoration(
@@ -427,15 +434,18 @@ class _StreakMultiplierMockup extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _days[i],
-                          style: TextStyle(
-                            color: isToday
-                                ? Colors.white
-                                : const Color(0xFFCBD5E1),
-                            fontSize: 10.5,
-                            fontWeight:
-                                isToday ? FontWeight.w800 : FontWeight.w600,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _days[i],
+                            style: TextStyle(
+                              color: isToday
+                                  ? Colors.white
+                                  : const Color(0xFFCBD5E1),
+                              fontSize: 10.5,
+                              fontWeight:
+                                  isToday ? FontWeight.w800 : FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -444,17 +454,20 @@ class _StreakMultiplierMockup extends StatelessWidget {
                           color: isToday
                               ? const Color(0xFFFBBF24)
                               : accentColor,
-                          size: isCompact ? 16 : 18,
+                          size: isCompact ? 15 : 18,
                         ),
                         const SizedBox(height: 3),
-                        Text(
-                          '+${(i + 1) * 10}%',
-                          style: TextStyle(
-                            color: isToday
-                                ? const Color(0xFFFDE68A)
-                                : accentColor.withValues(alpha: 0.9),
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '+${(i + 1) * 10}%',
+                            style: TextStyle(
+                              color: isToday
+                                  ? const Color(0xFFFDE68A)
+                                  : accentColor.withValues(alpha: 0.9),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -752,12 +765,16 @@ class _XpBreakdownChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '$label: ',
-            style: const TextStyle(
-              color: Color(0xFFCBD5E1),
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+          Flexible(
+            child: Text(
+              '$label: ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFCBD5E1),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Text(
@@ -1096,12 +1113,16 @@ class _ExportFormatsMockup extends StatelessWidget {
                           size: 13,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          item,
-                          style: const TextStyle(
-                            color: Color(0xFFE2E8F0),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            item,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE2E8F0),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],

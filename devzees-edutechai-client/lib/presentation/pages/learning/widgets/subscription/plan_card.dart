@@ -139,28 +139,32 @@ class PlanCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(
-              price,
-              style: AppTextStyles.h1.copyWith(
-                color: context.appColors.textPrimary,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.0,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                price,
+                style: AppTextStyles.h1.copyWith(
+                  color: context.appColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.0,
+                ),
               ),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              '/$billingCycle',
-              style: TextStyle(
-                color: context.appColors.textSecondary,
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
+              const SizedBox(width: 4),
+              Text(
+                '/$billingCycle',
+                style: TextStyle(
+                  color: context.appColors.textSecondary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Text(

@@ -28,7 +28,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final double screenWidth = MediaQuery.of(context).size.width;
-    final bool isCompact = screenWidth < 880;
+    final bool isCompact = !Responsive.isDesktop(context);
     final double tableWidth = (screenWidth - 48).clamp(720.0, 1200.0);
 
     const comparisonItems = [
@@ -128,7 +128,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        SizedBox(height: isMobile ? 24 : 32),
 
         // ─── Compact / Mobile View Switcher (Table View vs Feature Cards) ───
         if (isCompact) ...[
@@ -173,15 +173,19 @@ class _ComparisonSectionState extends State<ComparisonSection> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 18 : 24),
         ],
 
         // ─── Content Render: Table Matrix or Dimension Cards ───
         if (isCompact && _viewMode == _ComparisonViewMode.cards)
           Column(
-            children: comparisonItems
-                .map((item) => _buildMobileComparisonCard(item))
-                .toList(),
+            children: List.generate(
+              comparisonItems.length,
+              (i) => _buildMobileComparisonCard(
+                comparisonItems[i],
+                isLast: i == comparisonItems.length - 1,
+              ),
+            ),
           )
         else
           _buildTable(
@@ -665,9 +669,12 @@ class _ComparisonSectionState extends State<ComparisonSection> {
     return tableBox;
   }
 
-  Widget _buildMobileComparisonCard(_ComparisonItem item) {
+  Widget _buildMobileComparisonCard(
+    _ComparisonItem item, {
+    bool isLast = false,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: isLast ? 0 : 16),
       decoration: BoxDecoration(
         color: const Color(0xE0090A14),
         borderRadius: BorderRadius.circular(20),

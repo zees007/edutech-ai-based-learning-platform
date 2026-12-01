@@ -28,10 +28,10 @@ class _GamificationTileItem {
 /// - Centered Header with 'GAMIFICATION & REWARDS' badge, gradient headline,
 ///   and motivational subtitle
 /// - Two-panel responsive layout:
-///   - Desktop (>= 960px): Side-by-side with 4 interactive feature cards on the
+///   - Desktop (>= 1024px): Side-by-side with 4 interactive feature cards on the
 ///     LEFT (flex: 4) and live animated Flutter UI mockup showcase on the RIGHT
 ///     (flex: 7) matched to the cards' height
-///   - Mobile/Tablet (< 960px): Vertically stacked showcase on top, cards below
+///   - Mobile/Tablet (< 1024px): Vertically stacked showcase on top, cards below
 /// - Interactive controls: clicking any card, indicator pill, or prev/next
 ///   chevron navigates immediately and pauses auto-rotation on hover.
 class GamifiedMasterySection extends StatefulWidget {
@@ -69,7 +69,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
       accentColor: AppColors.emerald,
       title: 'PDF, Interactive HTML & Markdown Export',
       description:
-          'Own your knowledge forever. Export full sessions as clean Markdown (.md), standalone HTML, or styled PDFs with formulas and video links.',
+          'Own your knowledge forever. Export full sessions as clean Markdown, standalone HTML, or styled PDFs with formulas and video links.',
     ),
   ];
 
@@ -123,15 +123,14 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
 
   @override
   Widget build(BuildContext context) {
-    final double screenWidth = MediaQuery.of(context).size.width;
     final bool isMobile = Responsive.isMobile(context);
-    final bool isDesktop = screenWidth >= 960;
+    final bool isDesktop = Responsive.isDesktop(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Center(child: _buildSectionHeader(context, isMobile: isMobile)),
-        SizedBox(height: isMobile ? 32 : 48),
+        SizedBox(height: isMobile ? 28 : 44),
         if (isDesktop)
           Stack(
             clipBehavior: Clip.none,
@@ -221,7 +220,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
 
   Widget _buildShowcaseSlider(BuildContext context, {required bool isMobile}) {
     final _GamificationTileItem activeTile = _tiles[_currentIndex];
-    final bool isDesktop = MediaQuery.of(context).size.width >= 960;
+    final bool isDesktop = Responsive.isDesktop(context);
 
     final Widget stageBody = Padding(
       padding: EdgeInsets.all(isMobile ? 16 : 22),
@@ -310,10 +309,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xF20D1020),
-                      const Color(0xE8080A14),
-                    ],
+                    colors: [const Color(0xF20D1020), const Color(0xE8080A14)],
                   ),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
@@ -640,15 +636,15 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                   color: widget.isSelected
                       ? widget.iconColor.withValues(alpha: 0.24)
                       : (_isHovered
-                          ? widget.iconColor.withValues(alpha: 0.18)
-                          : widget.iconColor.withValues(alpha: 0.10)),
+                            ? widget.iconColor.withValues(alpha: 0.18)
+                            : widget.iconColor.withValues(alpha: 0.10)),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: widget.isSelected
                         ? widget.iconColor
                         : (_isHovered
-                            ? widget.iconColor.withValues(alpha: 0.60)
-                            : widget.iconColor.withValues(alpha: 0.25)),
+                              ? widget.iconColor.withValues(alpha: 0.60)
+                              : widget.iconColor.withValues(alpha: 0.25)),
                     width: 1.1,
                   ),
                   boxShadow: widget.isSelected

@@ -103,39 +103,45 @@ class UseCasesSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 36),
+        SizedBox(height: isMobile ? 24 : 36),
 
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final bool twoCol = constraints.maxWidth >= 720;
-            if (!twoCol) {
-              return Column(
-                children: List.generate(_personas.length, (i) {
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: i < _personas.length - 1 ? 14 : 0,
-                    ),
-                    child: _PersonaCard(persona: _personas[i]),
-                  );
-                }),
+        if (isMobile)
+          Column(
+            children: List.generate(_personas.length, (i) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: i < _personas.length - 1 ? 14 : 0,
+                ),
+                child: _PersonaCard(persona: _personas[i]),
               );
-            }
-
-            final double itemWidth = (constraints.maxWidth - 20) / 2;
-            return Wrap(
-              spacing: 20,
-              runSpacing: 20,
-              children: _personas
-                  .map(
-                    (p) => SizedBox(
-                      width: itemWidth,
-                      child: _PersonaCard(persona: p),
-                    ),
-                  )
-                  .toList(),
-            );
-          },
-        ),
+            }),
+          )
+        else
+          Column(
+            children: [
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _PersonaCard(persona: _personas[0])),
+                    const SizedBox(width: 20),
+                    Expanded(child: _PersonaCard(persona: _personas[1])),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _PersonaCard(persona: _personas[2])),
+                    const SizedBox(width: 20),
+                    Expanded(child: _PersonaCard(persona: _personas[3])),
+                  ],
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -200,95 +206,108 @@ class _PersonaCardState extends State<_PersonaCard> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: persona.color.withValues(
-                        alpha: _isHovered ? 0.22 : 0.14,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: persona.color.withValues(
+                            alpha: _isHovered ? 0.22 : 0.14,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: persona.color.withValues(
+                              alpha: _isHovered ? 0.55 : 0.38,
+                            ),
+                          ),
+                        ),
+                        child: Icon(persona.icon, color: persona.color, size: 21),
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: persona.color.withValues(
-                          alpha: _isHovered ? 0.55 : 0.38,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: persona.color.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(9999),
+                          border: Border.all(
+                            color: persona.color.withValues(alpha: 0.30),
+                          ),
+                        ),
+                        child: Text(
+                          persona.badge,
+                          style: TextStyle(
+                            color: persona.color,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
-                    ),
-                    child: Icon(persona.icon, color: persona.color, size: 21),
+                    ],
                   ),
-                Container(
+                  const SizedBox(height: 16),
+                  Text(
+                    persona.persona,
+                    style: TextStyle(
+                      color: persona.color,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    persona.headline,
+                    style: const TextStyle(
+                      color: Color(0xFFF8FAFC),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    persona.description,
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 13.5,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 4,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: persona.color.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(9999),
+                    color: AppColors.darkPalette.chipBackground,
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: persona.color.withValues(alpha: 0.30),
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
                   child: Text(
-                    persona.badge,
-                    style: TextStyle(
-                      color: persona.color,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                    persona.recommendedSetup,
+                    style: const TextStyle(
+                      color: Color(0xFFCBD5E1),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              persona.persona,
-              style: TextStyle(
-                color: persona.color,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.1,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              persona.headline,
-              style: const TextStyle(
-                color: Color(0xFFF8FAFC),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              persona.description,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 13.5,
-                height: 1.55,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.darkPalette.chipBackground,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-              child: Text(
-                persona.recommendedSetup,
-                style: const TextStyle(
-                  color: Color(0xFFCBD5E1),
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
               ),
             ],
           ),

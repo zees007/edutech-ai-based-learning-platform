@@ -87,46 +87,49 @@ class _MobilePlanDeckState extends State<MobilePlanDeck> {
       children: [
         // ── Quick Plan Selector Pills (Top) ──
         if (widget.showPillSelector && titles != null && titles.isNotEmpty) ...[
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkPalette.chipBackground : const Color(0xFFE2E8F0),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: context.appColors.border),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(titles.length, (i) {
-                final isSelected = _currentPage == i;
-                return GestureDetector(
-                  onTap: () => _goToPage(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : Colors.transparent,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.35),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      titles[i],
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : context.appColors.textSecondary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.darkPalette.chipBackground : const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: context.appColors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(titles.length, (i) {
+                  final isSelected = _currentPage == i;
+                  return GestureDetector(
+                    onTap: () => _goToPage(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: isSelected ? AppColors.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(alpha: 0.35),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        titles[i],
+                        style: TextStyle(
+                          color: isSelected ? Colors.white : context.appColors.textSecondary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
           ),
           const SizedBox(height: 16),

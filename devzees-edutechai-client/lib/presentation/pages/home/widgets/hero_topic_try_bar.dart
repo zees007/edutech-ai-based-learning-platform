@@ -1027,16 +1027,13 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
 
           // Unified Prompt Composer + Live Milestone Roadmap Container
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1020),
+            constraints: const BoxConstraints(maxWidth: 1200),
             child: MouseRegion(
               onEnter: (_) => setState(() => _isContainerHovered = true),
               onExit: (_) => setState(() => _isContainerHovered = false),
               child: Container(
                 width: double.infinity,
-                margin: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 4 : 16,
-                  vertical: 8,
-                ),
+                margin: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xEC090A14),
                   borderRadius: BorderRadius.circular(24),

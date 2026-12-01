@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
@@ -95,14 +96,15 @@ class HowItWorksSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 36),
+        SizedBox(height: isMobile ? 24 : 36),
 
         LayoutBuilder(
           builder: (context, constraints) {
-            final bool isHorizontalScroll = constraints.maxWidth < 900;
+            final bool isHorizontalScroll = !Responsive.isDesktop(context);
             if (isHorizontalScroll) {
+              final double minCardWidth = math.min(280.0, constraints.maxWidth);
               final double cardWidth = (constraints.maxWidth * 0.84).clamp(
-                288.0,
+                minCardWidth,
                 350.0,
               );
               return Column(
@@ -170,12 +172,21 @@ class HowItWorksSection extends StatelessWidget {
               );
             }
 
+            final double desktopCardWidth =
+                ((constraints.maxWidth - ((_steps.length - 1) * 40.0)) /
+                        _steps.length)
+                    .floorToDouble();
+
             return IntrinsicHeight(
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: List.generate(_steps.length, (i) {
                   return [
-                    Expanded(child: _HowItWorksCard(step: _steps[i])),
+                    SizedBox(
+                      width: desktopCardWidth,
+                      child: _HowItWorksCard(step: _steps[i]),
+                    ),
                     if (i < _steps.length - 1)
                       _StepConnector(
                         fromColor: _steps[i].color,
@@ -200,8 +211,8 @@ class _StepConnector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+    return SizedBox(
+      width: 40,
       child: Center(
         child: Container(
           width: 28,
@@ -373,28 +384,26 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
                           color: step.color.withValues(alpha: 0.22),
                         ),
                       ),
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 5),
-                                child: Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 12,
-                                  color: step.color,
-                                ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 12,
+                            color: step.color,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              tag,
+                              style: const TextStyle(
+                                color: Color(0xFFCBD5E1),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            TextSpan(text: tag),
-                          ],
-                        ),
-                        style: const TextStyle(
-                          color: Color(0xFFCBD5E1),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+                          ),
+                        ],
                       ),
                     );
                   }).toList(),

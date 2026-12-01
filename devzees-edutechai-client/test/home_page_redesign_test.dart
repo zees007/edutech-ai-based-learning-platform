@@ -470,6 +470,55 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets(
+      'HowItWorksSection renders without bottom or horizontal overflow across desktop and mobile widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [
+          320.0,
+          375.0,
+          768.0,
+          900.0,
+          960.0,
+          1024.0,
+          1100.0,
+          1200.0,
+          1440.0,
+        ]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24),
+                        child: HowItWorksSection(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('01'), findsOneWidget);
+          expect(find.text('02'), findsOneWidget);
+          expect(find.text('03'), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
+      },
+    );
+
     testWidgets('HowItWorksSection scrolls horizontally on mobile', (
       tester,
     ) async {
@@ -609,6 +658,60 @@ void main() {
           AppColors.accentAmber,
         );
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AnalyticsShowcaseSection renders without overflow across desktop and mobile widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [
+          375.0,
+          390.0,
+          768.0,
+          800.0,
+          900.0,
+          960.0,
+          1024.0,
+          1100.0,
+          1200.0,
+          1440.0,
+        ]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.darkTheme,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24),
+                          child: AnalyticsShowcaseSection(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Quiz Comprehension & Accuracy Curve'),
+            findsOneWidget,
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
       },
     );
 

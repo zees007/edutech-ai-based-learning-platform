@@ -850,7 +850,8 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
   /// preserving the original design.
   Widget _buildSuggestedTopics() {
     final isDark = context.isDarkMode;
-    final bool isNarrowViewport = MediaQuery.sizeOf(context).width < 600;
+    final bool isNarrowViewport = Responsive.isMobile(context);
+    final double screenWidth = MediaQuery.sizeOf(context).width;
 
     final List<String> suggestions =
         widget.suggestedPrompts ??
@@ -887,8 +888,10 @@ class _JourneyPromptCardState extends ConsumerState<JourneyPromptCard> {
                 context: context,
                 position: position,
                 constraints: BoxConstraints(
-                  minWidth: 280,
-                  maxWidth: isNarrowViewport ? 340 : 640,
+                  minWidth: isNarrowViewport ? 240 : 280,
+                  maxWidth: isNarrowViewport
+                      ? (screenWidth - 32).clamp(240.0, 360.0)
+                      : 640,
                   maxHeight: 420,
                 ),
                 color: isDark ? const Color(0xFF1E2034) : Colors.white,

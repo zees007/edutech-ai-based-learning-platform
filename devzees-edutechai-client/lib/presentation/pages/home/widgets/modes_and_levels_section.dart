@@ -189,6 +189,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                   final double minHeight = _calculateCardMinHeight(
                     constraints.maxWidth,
                     isMobile,
+                    Responsive.isTablet(context),
                   );
 
                   return ConstrainedBox(
@@ -543,7 +544,11 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
 
   /// Calculates a snug, height-locked viewport for the card based on actual content dimensions,
   /// guaranteeing that all 3 modes maintain the exact same height without ugly blank space.
-  double _calculateCardMinHeight(double cardWidth, bool isMobile) {
+  double _calculateCardMinHeight(
+    double cardWidth,
+    bool isMobile,
+    bool isTablet,
+  ) {
     if (isMobile) {
       // Mobile view: 18px padding, compact typography (~470-510px natural content height)
       if (cardWidth < 340) return 545; // Very narrow screens (e.g. 320px Fold)
@@ -552,8 +557,8 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
     }
 
     // Tablet & Desktop view: 32px padding, relaxed typography (~420-460px natural content height)
-    if (cardWidth < 900) return 470; // Tablet
-    return 440; // Desktop
+    if (isTablet) return 470; // Tablet (768 - 1023)
+    return 440; // Desktop (>= 1024)
   }
 
   Widget _buildModeSwitcher(bool isMobile) {
@@ -635,7 +640,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
             padding: EdgeInsets.symmetric(
-              horizontal: isMobile ? 6 : 22,
+              horizontal: isMobile ? 4 : 22,
               vertical: isMobile ? 11 : 12,
             ),
             decoration: BoxDecoration(
@@ -665,17 +670,17 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                 children: [
                   Icon(
                     m['icon'] as IconData,
-                    size: isMobile ? 16 : 19,
+                    size: isMobile ? 15 : 19,
                     color: isSelected ? color : const Color(0xFF94A3B8),
                   ),
-                  SizedBox(width: isMobile ? 5 : 9),
+                  SizedBox(width: isMobile ? 4 : 9),
                   Text(
                     m['name'],
                     style: TextStyle(
                       color: isSelected
                           ? Colors.white
                           : const Color(0xFFCBD5E1),
-                      fontSize: isMobile ? 12.5 : 14,
+                      fontSize: isMobile ? 11.5 : 14,
                       fontWeight: isSelected
                           ? FontWeight.w800
                           : FontWeight.w600,

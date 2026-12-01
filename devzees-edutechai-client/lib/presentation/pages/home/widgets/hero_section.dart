@@ -94,14 +94,14 @@ class _HeroSectionState extends State<HeroSection> {
     final bool isDesktop = Responsive.isDesktop(context);
 
     // Symmetrical vertical spacing above and below the hero text & action button block,
-    // balancing the content within the full-height slider (860 desktop / 680 tablet / 540 mobile)
-    final double verticalMargin = isMobile ? 24.0 : (isTablet ? 96.0 : 180.0);
+    // balancing the content within the full-height slider (860 desktop / 660 tablet / 520 mobile)
+    final double verticalMargin = isMobile ? 32.0 : (isTablet ? 96.0 : 180.0);
 
     final heroContent = Container(
       width: double.infinity,
       color: const Color(0xFF04050C),
       constraints: BoxConstraints(
-        minHeight: isMobile ? 540 : (isTablet ? 680 : 860),
+        minHeight: isMobile ? 520 : (isTablet ? 660 : 860),
       ),
       child: Stack(
         children: [
@@ -152,11 +152,15 @@ class _HeroSectionState extends State<HeroSection> {
                           const Color(0xFF04050C).withValues(alpha: 0.96),
                           const Color(
                             0xFF04050C,
-                          ).withValues(alpha: isTablet ? 0.70 : 0.45),
-                          const Color(0xFF04050C).withValues(alpha: 0.10),
+                          ).withValues(alpha: isTablet ? 0.82 : 0.45),
+                          const Color(
+                            0xFF04050C,
+                          ).withValues(alpha: isTablet ? 0.35 : 0.10),
                           Colors.transparent,
                         ],
-                        stops: const [0.0, 0.32, 0.58, 1.0],
+                        stops: isTablet
+                            ? const [0.0, 0.45, 0.72, 1.0]
+                            : const [0.0, 0.32, 0.58, 1.0],
                       ),
               ),
             ),
@@ -212,8 +216,8 @@ class _HeroSectionState extends State<HeroSection> {
                 // Hero Content (Centered on mobile for a unified premium look; left-aligned on desktop/tablet)
                 Padding(
                   padding: EdgeInsets.only(
-                    left: isMobile ? 20.0 : (isTablet ? 36.0 : 56.0),
-                    right: isMobile ? 20.0 : 36.0,
+                    left: isMobile ? 16.0 : (isTablet ? 28.0 : 56.0),
+                    right: isMobile ? 16.0 : (isTablet ? 28.0 : 40.0),
                   ),
                   child: Align(
                     alignment: isMobile

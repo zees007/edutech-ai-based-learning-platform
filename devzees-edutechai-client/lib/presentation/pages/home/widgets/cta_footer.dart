@@ -97,7 +97,7 @@ class CtaFooter extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 80),
+        SizedBox(height: isMobile ? 48 : 80),
 
         // ─── 2. Footer Bar ───
         Container(

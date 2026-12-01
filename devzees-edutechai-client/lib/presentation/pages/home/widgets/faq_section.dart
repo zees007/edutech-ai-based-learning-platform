@@ -89,7 +89,7 @@ class _FaqSectionState extends State<FaqSection> {
             ),
           ),
         ),
-        const SizedBox(height: 48),
+        SizedBox(height: isMobile ? 28 : 48),
 
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),
@@ -244,7 +244,7 @@ class _FaqSectionState extends State<FaqSection> {
                               ),
                               const SizedBox(height: 14),
                               Padding(
-                                padding: const EdgeInsets.only(left: 42),
+                                padding: EdgeInsets.only(left: isMobile ? 0 : 42),
                                 child: Text(
                                   faq['answer']!,
                                   style: const TextStyle(

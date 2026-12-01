@@ -121,6 +121,8 @@ class AnalyticsShowcaseSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
+    final bool isDesktop = Responsive.isDesktop(context);
 
     return Column(
       children: [
@@ -150,12 +152,12 @@ class AnalyticsShowcaseSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 30),
+        SizedBox(height: isMobile ? 24 : 30),
 
         // Unified Dashboard Showcase Container
         Container(
           width: double.infinity,
-          padding: EdgeInsets.all(isMobile ? 14 : 24),
+          padding: EdgeInsets.all(isMobile ? 14 : (isTablet ? 20 : 24)),
           decoration: BoxDecoration(
             color: const Color(0xE0090A14),
             borderRadius: BorderRadius.circular(24),
@@ -190,27 +192,38 @@ class AnalyticsShowcaseSection extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-              // 3. Two-Column Analytics Content
-              if (isMobile) ...[
+              // 3. Analytics Content: Stacked on Mobile & Tablet, Two-Column on Desktop
+              if (!isDesktop) ...[
                 _buildAccuracyTrendCard(_trendPoints),
                 const SizedBox(height: 16),
                 _buildWeakConceptsPanel(context),
               ] else
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: _buildAccuracyTrendCard(_trendPoints),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final double available =
+                        (constraints.maxWidth - 18.0).clamp(0.0, double.infinity);
+                    final double leftWidth =
+                        (available * (6 / 11)).floorToDouble();
+                    final double rightWidth =
+                        (available - leftWidth).floorToDouble();
+
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: leftWidth,
+                            child: _buildAccuracyTrendCard(_trendPoints),
+                          ),
+                          const SizedBox(width: 18),
+                          SizedBox(
+                            width: rightWidth,
+                            child: _buildWeakConceptsPanel(context),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        flex: 5,
-                        child: _buildWeakConceptsPanel(context),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
             ],
           ),
@@ -291,6 +304,7 @@ class AnalyticsShowcaseSection extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              const SizedBox(width: 8),
               Flexible(
                 child: Wrap(
                   spacing: 4,
@@ -369,6 +383,8 @@ class AnalyticsShowcaseSection extends StatelessWidget {
               const Expanded(
                 child: Text(
                   'Concepts to Review',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Color(0xFFF8FAFC),
                     fontSize: 14,
