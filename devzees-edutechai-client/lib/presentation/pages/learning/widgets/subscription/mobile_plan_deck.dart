@@ -90,7 +90,7 @@ class _MobilePlanDeckState extends State<MobilePlanDeck> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF16182B) : const Color(0xFFE2E8F0),
+              color: isDark ? AppColors.darkPalette.chipBackground : const Color(0xFFE2E8F0),
               borderRadius: BorderRadius.circular(30),
               border: Border.all(color: context.appColors.border),
             ),

@@ -99,7 +99,7 @@ class _HeroSectionState extends State<HeroSection> {
 
     final heroContent = Container(
       width: double.infinity,
-      color: const Color(0xFF030712),
+      color: const Color(0xFF04050C),
       constraints: BoxConstraints(
         minHeight: isMobile ? 540 : (isTablet ? 680 : 860),
       ),
@@ -138,10 +138,10 @@ class _HeroSectionState extends State<HeroSection> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          const Color(0xFF030712).withValues(alpha: 0.78),
-                          const Color(0xFF030712).withValues(alpha: 0.66),
-                          const Color(0xFF030712).withValues(alpha: 0.70),
-                          const Color(0xFF030712).withValues(alpha: 0.80),
+                          const Color(0xFF04050C).withValues(alpha: 0.78),
+                          const Color(0xFF04050C).withValues(alpha: 0.66),
+                          const Color(0xFF04050C).withValues(alpha: 0.72),
+                          const Color(0xFF04050C).withValues(alpha: 0.92),
                         ],
                         stops: const [0.0, 0.25, 0.70, 1.0],
                       )
@@ -149,15 +149,37 @@ class _HeroSectionState extends State<HeroSection> {
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                         colors: [
-                          const Color(0xFF030712).withValues(alpha: 0.96),
+                          const Color(0xFF04050C).withValues(alpha: 0.96),
                           const Color(
-                            0xFF030712,
+                            0xFF04050C,
                           ).withValues(alpha: isTablet ? 0.70 : 0.45),
-                          const Color(0xFF030712).withValues(alpha: 0.10),
+                          const Color(0xFF04050C).withValues(alpha: 0.10),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.32, 0.58, 1.0],
                       ),
+              ),
+            ),
+          ),
+
+          // ─── Bottom Edge Fade into GlowBackground Canvas (#04050C) ───
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 72,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      const Color(0xFF04050C).withValues(alpha: 0.96),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -279,7 +301,7 @@ class _HeroSectionState extends State<HeroSection> {
                             durationMs: 700,
                             fromOffset: const Offset(0, 16),
                             child: Text(
-                              'Stop skimming passive chatbot text. Our supervisor agent decomposes any topic into adaptive milestones, orchestrating verified Socratic dialogue, timestamped YouTube video clips, live arXiv citations, research papers, and interactive assessments in real time.',
+                              'Stop skimming walls of chatbot text. EduTech AI breaks any subject into a personalized step-by-step roadmap—combining Socratic tutoring, exact-timestamp video clips, open-access research papers, and interactive mastery quizzes.',
                               textAlign: isMobile
                                   ? TextAlign.center
                                   : TextAlign.start,

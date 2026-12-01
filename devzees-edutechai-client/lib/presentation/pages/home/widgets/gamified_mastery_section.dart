@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 
 /// Metadata definition for each gamification feature tile & slider item.
@@ -56,7 +58,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _GamificationTileItem(
       imagePath: 'assets/images/gamification/tile1.png',
       icon: Icons.trending_up_rounded,
-      accentColor: Color(0xFFF59E0B),
+      accentColor: AppColors.accentAmber,
       title: 'Streak Multipliers (+10% Daily XP Boost)',
       description:
           'Build an unstoppable daily habit. Each consecutive day adds +10% bonus XP so you level up twice as fast.',
@@ -64,7 +66,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _GamificationTileItem(
       imagePath: 'assets/images/gamification/tile2.png',
       icon: Icons.bolt_rounded,
-      accentColor: Color(0xFF3B82F6),
+      accentColor: AppColors.blueLight,
       title: 'Instant Quiz Feedback (+10 XP Accuracy Bonus)',
       description:
           'Test your comprehension at each milestone with dynamic quizzes, immediate rationales, and bonus XP for 100% accuracy.',
@@ -72,7 +74,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _GamificationTileItem(
       imagePath: 'assets/images/gamification/tile3.png',
       icon: Icons.military_tech_rounded,
-      accentColor: Color(0xFFA855F7),
+      accentColor: AppColors.purpleLight,
       title: '10-Level Mastery Ladder',
       description:
           'Advance from Curious Explorer (Level 1) to Grand Sage (Level 10) by conquering milestones across every subject.',
@@ -80,10 +82,10 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _GamificationTileItem(
       imagePath: 'assets/images/gamification/tile4.png',
       icon: Icons.download_for_offline_rounded,
-      accentColor: Color(0xFF10B981),
-      title: 'Obsidian, Notion & PDF Export',
+      accentColor: AppColors.emerald,
+      title: 'PDF, Interactive HTML & Markdown Export',
       description:
-          'Own your knowledge forever. Export full sessions as clean Markdown, HTML, or styled PDFs with formulas and video links.',
+          'Own your knowledge forever. Export full sessions as clean Markdown (.md), standalone HTML, or styled PDFs with formulas and video links.',
     ),
   ];
 
@@ -218,44 +220,9 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // Section Header Pill Badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.20),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Icon(
-                  Icons.military_tech_rounded,
-                  color: Color(0xFFF59E0B),
-                  size: 15,
-                ),
-                SizedBox(width: 8),
-                Text(
-                  'GAMIFICATION & REWARDS',
-                  style: TextStyle(
-                    color: Color(0xFFFCD34D),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        const SectionBadgePill(
+          label: 'GAMIFICATION & REWARDS',
+          dotColor: AppColors.accentAmber,
         ),
         const SizedBox(height: 18),
 
@@ -617,7 +584,7 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                 ? widget.iconColor.withValues(alpha: 0.13)
                 : (_isHovered
                       ? widget.iconColor.withValues(alpha: 0.09)
-                      : const Color(0xDD090B18)),
+                      : const Color(0xE0090A14)),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: widget.isSelected

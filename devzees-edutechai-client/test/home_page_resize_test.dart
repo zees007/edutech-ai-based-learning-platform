@@ -19,14 +19,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Scroll through the page to mount all sections
-    for (double offset = 0; offset <= 5000; offset += 600) {
+    // Scroll through the full page to mount all sections
+    for (double offset = 0; offset <= 6600; offset += 600) {
       final scrollable = find.byType(Scrollable).first;
       await tester.drag(scrollable, const Offset(0, -600));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // Resize at various scroll positions
-      final widths = [1200.0, 1000.0, 800.0, 750.0, 500.0, 380.0, 1200.0];
+      // Resize at various scroll positions across desktop, tablet, and mobile breakpoints
+      final widths = [1400.0, 1024.0, 768.0, 500.0, 375.0, 1200.0];
       for (final w in widths) {
         tester.view.physicalSize = Size(w, 850);
         await tester.pump(const Duration(milliseconds: 50));

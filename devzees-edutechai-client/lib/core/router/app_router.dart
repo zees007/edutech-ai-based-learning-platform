@@ -20,22 +20,16 @@ class AppRouterNotifier extends ChangeNotifier {
   final Ref _ref;
 
   AppRouterNotifier(this._ref) {
-    _ref.listen<AuthState>(
-      authProvider,
-      (previous, next) {
-        if (previous?.status != next.status || previous?.user != next.user) {
-          notifyListeners();
-        }
-      },
-    );
+    _ref.listen<AuthState>(authProvider, (previous, next) {
+      if (previous?.status != next.status || previous?.user != next.user) {
+        notifyListeners();
+      }
+    });
 
     // Also listen to onboarding state changes to trigger router refresh
-    _ref.listen<bool>(
-      onboardingProvider,
-      (previous, next) {
-        notifyListeners();
-      },
-    );
+    _ref.listen<bool>(onboardingProvider, (previous, next) {
+      notifyListeners();
+    });
   }
 
   /// Evaluates authentication state on navigation and refresh:
@@ -65,7 +59,8 @@ class AppRouterNotifier extends ChangeNotifier {
       }
 
       // Already seen onboarding (or already authenticated): redirect away from /onboarding
-      if ((hasSeenOnboarding || authState.isAuthenticated) && isOnboardingRoute) {
+      if ((hasSeenOnboarding || authState.isAuthenticated) &&
+          isOnboardingRoute) {
         return authState.isAuthenticated ? '/learning' : '/auth';
       }
 
@@ -121,7 +116,8 @@ class AppRouterNotifier extends ChangeNotifier {
       }
 
       // 2c. Dashboard route privilege guard — redirect unauthorized users to /learning
-      final isDashboardRoute = location == '/dashboard' || location == '/learning/dashboard';
+      final isDashboardRoute =
+          location == '/dashboard' || location == '/learning/dashboard';
       if (isDashboardRoute) {
         if (authState.user == null) {
           return null;
@@ -148,6 +144,9 @@ class AppRouterNotifier extends ChangeNotifier {
         if (targetPath.isNotEmpty && targetPath != '/') {
           if (claim == 'true') {
             return '/auth?redirect=$targetPath&claim=true';
+          }
+          if (state.uri.hasQuery) {
+            return '/auth?redirect=${Uri.encodeComponent(state.uri.toString())}';
           }
           return '/auth?redirect=$targetPath';
         }
@@ -212,8 +211,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/learning',
                 name: 'learning',
-                builder: (context, state) =>
-                    LearningMainContent(isMobile: Responsive.isMobile(context)),
+                builder: (context, state) {
+                  final qp = state.uri.queryParameters;
+                  return LearningMainContent(
+                    isMobile: Responsive.isMobile(context),
+                    initialPrompt: qp['prompt'],
+                    initialMode: qp['mode'],
+                    initialLevel: qp['level'],
+                  );
+                },
               ),
               GoRoute(
                 path: '/learning/dashboard',
@@ -232,7 +238,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'subscription',
             builder: (context, state) {
               final autoClaim = state.uri.queryParameters['claim'] == 'true';
-              return SubscriptionPage(autoClaim: autoClaim);
+              final initialTier = state.uri.queryParameters['tier'];
+              final initialCycle = state.uri.queryParameters['cycle'];
+              return SubscriptionPage(
+                autoClaim: autoClaim,
+                initialTier: initialTier,
+                initialBillingCycle: initialCycle,
+              );
             },
           ),
           GoRoute(

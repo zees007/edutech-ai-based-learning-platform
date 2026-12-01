@@ -20,6 +20,22 @@ final publicTiersProvider = FutureProvider<List<SubscriptionTierModel>>((ref) as
   return await service.getPublicTiers();
 });
 
+/// Shared dismissal state for the global promotional announcement banner so
+/// sticky headers and spacers collapse immediately when the user closes it.
+class PromoBannerDismissedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+
+  void reset() => state = false;
+}
+
+final promoBannerDismissedProvider =
+    NotifierProvider<PromoBannerDismissedNotifier, bool>(
+  () => PromoBannerDismissedNotifier(),
+);
+
 class SubscriptionService {
   final Dio _dio;
 

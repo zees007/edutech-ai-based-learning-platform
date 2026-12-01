@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 
@@ -92,8 +94,8 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             'Requires messy copy-pasting that ruins formatting, diagrams, and math formulas.',
         genericTag: 'Messy Copy-Paste',
         edutech:
-            'Export your entire study roadmap to Notion, Obsidian, or clean PDF in one click—diagrams and formulas included.',
-        edutechTag: 'Notion, Obsidian & PDF',
+            'Export your entire study roadmap to PDF, Interactive HTML, or clean Markdown (.md) in one click—diagrams and formulas included.',
+        edutechTag: 'PDF, HTML & Markdown',
         advantageBadge: '1-Click Export',
       ),
     ];
@@ -101,54 +103,9 @@ class _ComparisonSectionState extends State<ComparisonSection> {
     return Column(
       children: [
         // Section Header Badge
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEC4899).withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: const Color(0xFFEC4899).withValues(alpha: 0.28),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFEC4899).withValues(alpha: 0.18),
-                blurRadius: 18,
-              ),
-            ],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(0xFFEC4899),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0xFFEC4899),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  'WHY EDUTECH AI',
-                  style: TextStyle(
-                    color: Color(0xFFFBCFE8),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        const SectionBadgePill(
+          label: 'WHY EDUTECH AI',
+          dotColor: AppColors.fuchsia,
         ),
         const SizedBox(height: 18),
         GradientText(
@@ -343,7 +300,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
   }) {
     final tableBox = Container(
       decoration: BoxDecoration(
-        color: const Color(0xDD0A0D1D),
+        color: const Color(0xE0090A14),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.10),
@@ -356,7 +313,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             offset: const Offset(0, 16),
           ),
           BoxShadow(
-            color: const Color(0xFF3B82F6).withValues(alpha: 0.08),
+            color: AppColors.primary.withValues(alpha: 0.10),
             blurRadius: 32,
           ),
         ],
@@ -369,7 +326,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F132A),
+                color: AppColors.darkPalette.chipBackground,
                 border: Border(
                   bottom: BorderSide(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -446,16 +403,14 @@ class _ComparisonSectionState extends State<ComparisonSection> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
-                            ),
+                            gradient: AppColors.primaryGradient,
                             borderRadius: BorderRadius.circular(9999),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(
-                                  0xFF3B82F6,
-                                ).withValues(alpha: 0.35),
-                                blurRadius: 10,
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.35,
+                                ),
+                                blurRadius: 12,
                               ),
                             ],
                           ),
@@ -565,15 +520,15 @@ class _ComparisonSectionState extends State<ComparisonSection> {
                               width: 18,
                               height: 18,
                               decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFFEF4444,
-                                ).withValues(alpha: 0.14),
+                                color: AppColors.accentRose.withValues(
+                                  alpha: 0.14,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
                                 Icons.close_rounded,
                                 size: 13,
-                                color: Color(0xFFF87171),
+                                color: AppColors.roseLight,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -714,7 +669,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: const Color(0xDD0A0D1D),
+        color: const Color(0xE0090A14),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.10),
@@ -881,13 +836,13 @@ class _ComparisonSectionState extends State<ComparisonSection> {
                       width: 18,
                       height: 18,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                        color: AppColors.accentRose.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.close_rounded,
                         size: 13,
-                        color: Color(0xFFF87171),
+                        color: AppColors.roseLight,
                       ),
                     ),
                     const SizedBox(width: 8),

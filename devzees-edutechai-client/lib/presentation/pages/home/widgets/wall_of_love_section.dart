@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/core/providers/feedback_provider.dart';
+import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/data/models/feedback/feedback_model.dart';
@@ -47,9 +49,9 @@ class WallOfLoveSection extends ConsumerStatefulWidget {
       name: 'Priya Sharma',
       educationLevel: 'Graduate',
       country: 'United Kingdom',
-      avatarColor: Color(0xFF8B5CF6),
+      avatarColor: AppColors.purpleLight,
       quote:
-          'Exporting my masterclasses directly into Obsidian with native Mermaid.js flowcharts and LaTeX formulas is game-changing. My entire second brain is structured with zero manual copy-pasting.',
+          'Exporting my study sessions as clean Markdown and styled PDFs with Mermaid.js flowcharts and math formulas saves me hours before exams—zero manual formatting.',
       topicTag: 'Organic Chemistry Reaction Mechanisms',
       avatarInitial: 'PS',
       rating: 5,
@@ -59,7 +61,7 @@ class WallOfLoveSection extends ConsumerStatefulWidget {
       name: 'David Kim',
       educationLevel: 'Graduate',
       country: 'Canada',
-      avatarColor: Color(0xFFF59E0B),
+      avatarColor: AppColors.accentAmber,
       quote:
           'Bite-Sized mode is my secret weapon. In 10 minutes over coffee, I get a clear mental model of complex distributed consensus algorithms like Raft and Paxos without fluffy jargon.',
       topicTag: 'Distributed Systems & Raft Consensus Algorithm',
@@ -83,7 +85,7 @@ class WallOfLoveSection extends ConsumerStatefulWidget {
       name: 'Lucas Vance',
       educationLevel: 'Undergraduate',
       country: 'Australia',
-      avatarColor: Color(0xFFEC4899),
+      avatarColor: AppColors.accentPink,
       quote:
           'The formative quizzes are actually grounded in what I just learned—zero hallucinations, no irrelevant trivia. And the streak tracking genuinely keeps me accountable every single day.',
       topicTag: 'Causal Inference & Econometrics',
@@ -198,49 +200,9 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         // ─── Section Header Badge ───
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xCC090B18),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-              width: 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                blurRadius: 18,
-                spreadRadius: -2,
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFF59E0B),
-                  boxShadow: [
-                    BoxShadow(color: Color(0xFFF59E0B), blurRadius: 6),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 9),
-              const Text(
-                'STUDENT & RESEARCHER REPUTATION',
-                style: TextStyle(
-                  color: Color(0xFFFDE68A),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                ),
-              ),
-            ],
-          ),
+        const SectionBadgePill(
+          label: 'STUDENT & RESEARCHER REPUTATION',
+          dotColor: AppColors.accentAmber,
         ),
         const SizedBox(height: 20),
 
@@ -559,12 +521,12 @@ class _TestimonialCardState extends State<_TestimonialCard> {
   bool _isCardHovered = false;
 
   static const List<Color> _kCardPalette = [
-    Color(0xFF2B68F6), // 0: Electric Blue
-    Color(0xFF10B981), // 1: Emerald Green
-    Color(0xFF8B5CF6), // 2: Vivid Purple
-    Color(0xFFF59E0B), // 3: Amber Gold
+    AppColors.blueLight, // 0: Luminous Azure Blue
+    AppColors.emerald, // 1: Emerald Green
+    AppColors.purpleLight, // 2: Luminous Lavender Purple
+    AppColors.accentAmber, // 3: Amber Gold
     Color(0xFF00F5D4), // 4: Cyan Neon
-    Color(0xFFEC4899), // 5: Magenta Pink
+    AppColors.accentPink, // 5: Electric Magenta
   ];
 
   @override
@@ -610,8 +572,8 @@ class _TestimonialCardState extends State<_TestimonialCard> {
           ),
           decoration: BoxDecoration(
             color: Color.lerp(
-              const Color(0x66080A16),
-              const Color(0xF20B0D1E),
+              const Color(0x73090A14),
+              const Color(0xEE11121D),
               w,
             )!,
             borderRadius: BorderRadius.circular(22),
@@ -865,10 +827,10 @@ class _TestimonialShimmerCard extends StatelessWidget {
       height: 290,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xCC0B0D1B) : colors.surface,
+        color: isDark ? const Color(0xE0090A14) : colors.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.08) : colors.border,
+          color: isDark ? Colors.white.withValues(alpha: 0.09) : colors.border,
         ),
         boxShadow: isDark ? null : colors.cardShadow,
       ),
