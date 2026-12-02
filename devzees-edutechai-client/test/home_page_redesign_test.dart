@@ -1135,7 +1135,7 @@ void main() {
   });
 
   group('ModesAndLevelsSection Widget Tests', () {
-    testWidgets('renders modes and all 5 education levels switcher', (
+    testWidgets('renders 3-column desktop comparison and all 5 education levels', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1200, 900);
@@ -1155,32 +1155,134 @@ void main() {
 
       expect(find.text('ADAPTIVE LEARNING MODES'), findsOneWidget);
       expect(find.text('Visual Mode'), findsWidgets);
-      expect(find.text('Deep Dive Mode'), findsOneWidget);
-      expect(find.text('Bite-Sized Mode'), findsOneWidget);
-      expect(find.text('HOW THIS MODE WORKS:'), findsOneWidget);
+      expect(find.text('Deep Dive Mode'), findsWidgets);
+      expect(find.text('Bite-Sized Mode'), findsWidgets);
+      expect(find.text('HOW THIS MODE WORKS:'), findsNWidgets(3));
       expect(find.text('Middle School'), findsOneWidget);
       expect(find.text('High School'), findsOneWidget);
-      expect(find.text('Undergraduate'), findsOneWidget);
+      expect(find.text('Undergraduate'), findsWidgets);
       expect(find.text('Graduate'), findsOneWidget);
       expect(find.text('General Curious'), findsOneWidget);
 
-      // Tap Deep Dive Mode and verify manual selection stays locked
-      await tester.tap(find.text('Deep Dive Mode'));
-      await tester.pumpAndSettle();
-      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      // Verify exact preserved bullets are present
+      expect(
+        find.textContaining('5 to 7 visual steps (around 20 minutes total)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('6 to 10 comprehensive steps (around 45 minutes total)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Strictly capped at 4 quick steps (under 10 minutes total)'),
+        findsOneWidget,
+      );
 
-      await tester.pump(const Duration(seconds: 5));
+      // Tap Deep Dive Mode card and verify active calibration readout updates & stays locked
+      await tester.tap(find.text('Deep Dive Mode').first);
       await tester.pumpAndSettle();
-      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(
+        find.text('6–10 Steps • ~45 mins • UNIVERSITY RIGOR'),
+        findsOneWidget,
+      );
 
-      // Tap Graduate level
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('6–10 Steps • ~45 mins • UNIVERSITY RIGOR'),
+        findsOneWidget,
+      );
+
+      // Tap Graduate level and verify calibration dials update
       await tester.ensureVisible(find.text('Graduate'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graduate'));
       await tester.pumpAndSettle();
       expect(find.text('RESEARCH & SEMINAR'), findsOneWidget);
+      expect(find.text('Socratic Challenges'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('mobile renders segmented mode switcher and locks on tap without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ModesAndLevelsSection()),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Visual'), findsOneWidget);
+      expect(find.text('Deep Dive'), findsOneWidget);
+      expect(find.text('Bite-Sized'), findsOneWidget);
+      expect(find.text('Visual Mode'), findsWidgets);
+      expect(find.text('AUTO-PREVIEWING MODES • TAP TO LOCK'), findsOneWidget);
+
+      await tester.tap(find.text('Deep Dive'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(find.text('LOCKED TO DEEP DIVE MODE'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'desktop mode cards use Interactive3DCard with equal height and zero overflow across widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        for (final width in [1024.0, 1120.0, 1200.0, 1366.0, 1440.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: ModesAndLevelsSection(),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await tester.pump();
+          await tester.pumpAndSettle();
+
+          final cards = find.descendant(
+            of: find.byType(ModesAndLevelsSection),
+            matching: find.byType(Interactive3DCard),
+          );
+          expect(cards, findsNWidgets(3));
+
+          final firstRect = tester.getRect(cards.at(0));
+          final secondRect = tester.getRect(cards.at(1));
+          final thirdRect = tester.getRect(cards.at(2));
+          expect(firstRect.height, equals(secondRect.height));
+          expect(secondRect.height, equals(thirdRect.height));
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow or exception at desktop width $width',
+          );
+        }
+      },
+    );
   });
 
   group('PricingSection Widget Tests', () {

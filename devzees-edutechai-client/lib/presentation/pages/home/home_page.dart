@@ -245,7 +245,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 child: ScrollFadeIn(
                                   offset: const Offset(0, 40),
                                   duration: const Duration(milliseconds: 800),
-                                  child: ModesAndLevelsSection(key: _modesKey),
+                                  child: ModesAndLevelsSection(
+                                    key: _modesKey,
+                                    onTrySetupTap: () => _scrollToSection('try'),
+                                  ),
                                 ),
                               ),
 
