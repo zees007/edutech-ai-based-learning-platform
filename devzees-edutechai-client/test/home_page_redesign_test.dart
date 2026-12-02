@@ -1393,7 +1393,12 @@ void main() {
 
       expect(find.text('START YOUR COGNITIVE JOURNEY TODAY'), findsOneWidget);
       expect(find.text('Ready to Master Any Subject with AI?'), findsOneWidget);
+      expect(find.text('Free Starter Workspace'), findsOneWidget);
+      expect(find.text('INSTANT ACCESS'), findsOneWidget);
+      expect(find.text('10 / mo'), findsOneWidget);
+      expect(find.text('Visual & Bite-Sized'), findsOneWidget);
       expect(find.text('Get Started Free →'), findsOneWidget);
+      expect(find.text('Compare Plans'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Terms of Service'), findsOneWidget);
 
