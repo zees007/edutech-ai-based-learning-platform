@@ -11,29 +11,41 @@ import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart
 class _GamificationTileItem {
   final IconData icon;
   final Color accentColor;
+  final String eyebrowBadge;
   final String title;
   final String description;
 
   const _GamificationTileItem({
     required this.icon,
     required this.accentColor,
+    required this.eyebrowBadge,
     required this.title,
     required this.description,
   });
 }
 
-/// Gamified Mastery Ladder section showcasing EduTech AI's motivation loop.
+/// Metric summary pill displayed in the XP Economy strip.
+class _XpEconomyPillData {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _XpEconomyPillData({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+}
+
+/// Redesigned `GAMIFICATION & REWARDS` showcase section on the homepage.
 ///
-/// Features:
-/// - Centered Header with 'GAMIFICATION & REWARDS' badge, gradient headline,
-///   and motivational subtitle
-/// - Two-panel responsive layout:
-///   - Desktop (>= 1024px): Side-by-side with 4 interactive feature cards on the
-///     LEFT (flex: 4) and live animated Flutter UI mockup showcase on the RIGHT
-///     (flex: 7) matched to the cards' height
-///   - Mobile/Tablet (< 1024px): Vertically stacked showcase on top, cards below
-/// - Interactive controls: clicking any card, indicator pill, or prev/next
-///   chevron navigates immediately and pauses auto-rotation on hover.
+/// Follows EduTech AI's obsidian glass aesthetic (`#090A14` glass surfaces,
+/// top specular highlights, `#1F6CFA` -> `#C839F6` primary gradient, and
+/// semantic electric accents) across all [Responsive] tiers:
+/// - `isMobile` (`< 768px`): Stacked studio showcase + compact selector cards
+/// - `isTablet` (`768px..1023px`): Stacked wide showcase + balanced selector cards
+/// - `isDesktop` (`1024px..1439px`) & `isLargeDesktop` (`>= 1440px`):
+///   Equal-height 5:7 Split Command Stage without `FittedBox` scaling distortion.
 class GamifiedMasterySection extends StatefulWidget {
   const GamifiedMasterySection({super.key});
 
@@ -41,11 +53,13 @@ class GamifiedMasterySection extends StatefulWidget {
   State<GamifiedMasterySection> createState() => _GamifiedMasterySectionState();
 }
 
-class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
+class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
+    with SingleTickerProviderStateMixin {
   static const List<_GamificationTileItem> _tiles = [
     _GamificationTileItem(
-      icon: Icons.trending_up_rounded,
-      accentColor: AppColors.accentAmber,
+      icon: Icons.local_fire_department_rounded,
+      accentColor: Color(0xFFEF4444),
+      eyebrowBadge: 'UP TO +100% XP',
       title: 'Streak Multipliers (+10% Daily XP Boost)',
       description:
           'Build an unstoppable daily habit. Consecutive study days add +10% bonus XP on completed steps (up to 10 days).',
@@ -53,26 +67,63 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _GamificationTileItem(
       icon: Icons.bolt_rounded,
       accentColor: AppColors.blueLight,
+      eyebrowBadge: '+70 XP / QUIZ',
       title: 'Instant Quiz Feedback (+10 XP Accuracy Bonus)',
       description:
           'Test your comprehension at every step with 3-question quizzes, immediate rationales, and +10 XP bonus for 3/3 accuracy.',
     ),
     _GamificationTileItem(
       icon: Icons.military_tech_rounded,
-      accentColor: AppColors.purpleLight,
+      accentColor: AppColors.emerald,
+      eyebrowBadge: '0 – 1,000 XP',
       title: '10-Level Mastery Ladder',
       description:
           'Advance from Curious Explorer (Level 1) to Grand Sage (Level 10) by conquering milestones across every subject.',
     ),
     _GamificationTileItem(
-      icon: Icons.download_for_offline_rounded,
-      accentColor: AppColors.emerald,
-      title: 'PDF, Interactive HTML & Markdown Export',
+      icon: Icons.emoji_events_rounded,
+      accentColor: AppColors.accentAmber,
+      eyebrowBadge: 'BRONZE → DIAMOND',
+      title: '6-Tier Prestige Trophy Vault',
       description:
-          'Own your knowledge forever. Export full sessions as clean Markdown, standalone HTML, or styled PDFs with formulas and video links.',
+          'Unlock 3D honorary crests from Bronze to Diamond as you complete journeys, maintain streaks, and master quizzes.',
     ),
   ];
 
+  static const List<_XpEconomyPillData> _economyPills = [
+    _XpEconomyPillData(
+      icon: Icons.check_circle_rounded,
+      label: '+10 XP / STEP',
+      color: AppColors.emerald,
+    ),
+    _XpEconomyPillData(
+      icon: Icons.quiz_rounded,
+      label: '+20 XP / QUIZ ANSWER',
+      color: AppColors.blueLight,
+    ),
+    _XpEconomyPillData(
+      icon: Icons.verified_rounded,
+      label: '+10 XP 3/3 BONUS',
+      color: AppColors.purpleLight,
+    ),
+    _XpEconomyPillData(
+      icon: Icons.local_fire_department_rounded,
+      label: '+10% / STREAK DAY',
+      color: Color(0xFFEF4444),
+    ),
+    _XpEconomyPillData(
+      icon: Icons.military_tech_rounded,
+      label: '10 MASTERY RANKS',
+      color: AppColors.emerald,
+    ),
+    _XpEconomyPillData(
+      icon: Icons.emoji_events_rounded,
+      label: '6 PRESTIGE TROPHIES',
+      color: AppColors.accentAmber,
+    ),
+  ];
+
+  late final AnimationController _entranceController;
   int _currentIndex = 0;
   Timer? _sliderTimer;
   bool _isSliderHovered = false;
@@ -83,6 +134,10 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
   @override
   void initState() {
     super.initState();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..forward();
     _startSliderTimer();
   }
 
@@ -115,52 +170,102 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     _startSliderTimer();
   }
 
+  void _onMockupInteraction() {
+    // Reset auto-rotation timer whenever the user interacts inside a studio slide
+    _startSliderTimer();
+  }
+
   @override
   void dispose() {
     _sliderTimer?.cancel();
+    _entranceController.dispose();
     super.dispose();
+  }
+
+  Animation<double> _intervalCurve(double begin, double end) {
+    return CurvedAnimation(
+      parent: _entranceController,
+      curve: Interval(begin, end, curve: Curves.easeOutCubic),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
     final bool isDesktop = Responsive.isDesktop(context);
+    final bool isLargeDesktop = Responsive.isLargeDesktop(context);
+    final double stageGap = isLargeDesktop ? 28.0 : 22.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Center(child: _buildSectionHeader(context, isMobile: isMobile)),
-        SizedBox(height: isMobile ? 28 : 44),
+        // 1. Section Header & Subtitle
+        _EntranceSlideFade(
+          animation: _intervalCurve(0.0, 0.55),
+          offset: const Offset(0, 18),
+          child: Center(
+            child: _buildSectionHeader(
+              context,
+              isMobile: isMobile,
+              isTablet: isTablet,
+            ),
+          ),
+        ),
+        SizedBox(height: isMobile ? 18 : 24),
+
+        // 2. Compact XP Economy Summary Strip
+        _EntranceSlideFade(
+          animation: _intervalCurve(0.15, 0.70),
+          offset: const Offset(0, 14),
+          child: _buildXpEconomyStrip(isMobile: isMobile),
+        ),
+        SizedBox(height: isMobile ? 24 : (isTablet ? 32 : 38)),
+
+        // 3. Responsive Split Command Stage
         if (isDesktop)
           Stack(
             clipBehavior: Clip.none,
             children: [
-              // Base Layer: Feature Cards on the LEFT define the natural section height
+              // Base Layer: Selector Cards on LEFT establish exact natural height
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    flex: 4,
-                    child: _buildFeatureCardsList(context, isMobile: false),
+                    flex: 5,
+                    child: _buildFeatureCardsList(
+                      context,
+                      isMobile: false,
+                      isTablet: false,
+                    ),
                   ),
-                  const SizedBox(width: 24),
+                  SizedBox(width: stageGap),
                   const Expanded(flex: 7, child: SizedBox.shrink()),
                 ],
               ),
 
-              // Overlay Layer: Live UI Mockup Showcase on the RIGHT matches exact card height
+              // Overlay Layer: Interactive Obsidian Glass Studio on RIGHT matches height
               Positioned.fill(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Expanded(
-                      flex: 4,
+                      flex: 5,
                       child: IgnorePointer(child: SizedBox.shrink()),
                     ),
-                    const SizedBox(width: 24),
+                    SizedBox(width: stageGap),
                     Expanded(
                       flex: 7,
-                      child: _buildShowcaseSlider(context, isMobile: false),
+                      child: _EntranceSlideFade(
+                        animation: _intervalCurve(0.22, 0.92),
+                        offset: const Offset(0, 22),
+                        child: _buildShowcaseSlider(
+                          context,
+                          isMobile: false,
+                          isTablet: false,
+                          isLargeDesktop: isLargeDesktop,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -168,19 +273,36 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
             ],
           )
         else ...[
-          _buildShowcaseSlider(context, isMobile: isMobile),
-          const SizedBox(height: 24),
-          _buildFeatureCardsList(context, isMobile: isMobile),
+          _EntranceSlideFade(
+            animation: _intervalCurve(0.20, 0.85),
+            offset: const Offset(0, 18),
+            child: _buildShowcaseSlider(
+              context,
+              isMobile: isMobile,
+              isTablet: isTablet,
+              isLargeDesktop: false,
+            ),
+          ),
+          SizedBox(height: isMobile ? 18 : 22),
+          _buildFeatureCardsList(
+            context,
+            isMobile: isMobile,
+            isTablet: isTablet,
+          ),
         ],
       ],
     );
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // SECTION HEADER
-  // ═════════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
+  // SECTION HEADER & XP ECONOMY STRIP
+  // ═══════════════════════════════════════════════════════════════════════════
 
-  Widget _buildSectionHeader(BuildContext context, {required bool isMobile}) {
+  Widget _buildSectionHeader(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isTablet,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -197,15 +319,15 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
           ),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 820),
+          constraints: BoxConstraints(maxWidth: isTablet ? 680 : 800),
           child: Text(
-            'Traditional learning apps rely on hollow notifications. EduTechAI keeps you genuinely motivated with interactive quizzes, streak multipliers, 10 progressive mastery levels, and zero lock-in exports.',
+            'Traditional learning apps rely on hollow notifications. EduTechAI keeps you genuinely motivated with interactive quizzes, streak multipliers, 10 progressive mastery levels, and prestige trophies.',
             textAlign: TextAlign.center,
             style: AppTextStyles.body1.copyWith(
               color: const Color(0xFF94A3B8),
-              fontSize: isMobile ? 15 : 17,
+              fontSize: isMobile ? 14.5 : (isTablet ? 16 : 17),
               height: 1.6,
             ),
           ),
@@ -214,16 +336,69 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     );
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // RIGHT PANEL (DESKTOP) / TOP (MOBILE): LIVE UI MOCKUP SHOWCASE SLIDER
-  // ═════════════════════════════════════════════════════════════════════════════
+  Widget _buildXpEconomyStrip({required bool isMobile}) {
+    return Wrap(
+      spacing: isMobile ? 7 : 10,
+      runSpacing: isMobile ? 7 : 10,
+      alignment: WrapAlignment.center,
+      children: _economyPills.map((pill) {
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isMobile ? 9 : 11,
+            vertical: isMobile ? 4 : 5,
+          ),
+          decoration: BoxDecoration(
+            color: pill.color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(color: pill.color.withValues(alpha: 0.30)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(pill.icon, color: pill.color, size: isMobile ? 11.5 : 12.5),
+              const SizedBox(width: 5),
+              Text(
+                pill.label,
+                style: TextStyle(
+                  color: pill.color,
+                  fontSize: isMobile ? 9.0 : 9.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
 
-  Widget _buildShowcaseSlider(BuildContext context, {required bool isMobile}) {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // RIGHT PANEL (DESKTOP) / TOP (MOBILE & TABLET): OBSIDIAN GLASS STUDIO STAGE
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  Widget _buildShowcaseSlider(
+    BuildContext context, {
+    required bool isMobile,
+    required bool isTablet,
+    required bool isLargeDesktop,
+  }) {
     final _GamificationTileItem activeTile = _tiles[_currentIndex];
     final bool isDesktop = Responsive.isDesktop(context);
+    final double studioPadding = isMobile
+        ? 14
+        : (isTablet ? 20 : (isLargeDesktop ? 24 : 20));
+
+    final Widget mockupWidget = GamificationMockupContent(
+      activeIndex: _currentIndex,
+      accentColor: activeTile.accentColor,
+      isCompact: isMobile,
+      onInteraction: _onMockupInteraction,
+    );
 
     final Widget stageBody = Padding(
-      padding: EdgeInsets.all(isMobile ? 16 : 22),
+      padding: EdgeInsets.all(studioPadding),
       child: Column(
         mainAxisSize: isDesktop ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -231,28 +406,23 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
         children: [
           if (isDesktop)
             Expanded(
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    width: 620,
-                    child: GamificationMockupContent(
-                      activeIndex: _currentIndex,
-                      accentColor: activeTile.accentColor,
-                      isCompact: false,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight,
+                      ),
+                      child: Center(child: mockupWidget),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             )
           else
-            GamificationMockupContent(
-              activeIndex: _currentIndex,
-              accentColor: activeTile.accentColor,
-              isCompact: isMobile,
-            ),
-          SizedBox(height: isMobile ? 14 : 12),
+            mockupWidget,
+          SizedBox(height: isMobile ? 12 : 14),
           _buildStageControls(activeTile.accentColor),
         ],
       ),
@@ -268,23 +438,23 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Soft ambient volumetric glow smoothly morphing with active tile accent color
+            // Soft dual-tone ambient volumetric glow smoothly morphing with active tile
             Positioned.fill(
               child: IgnorePointer(
                 child: Center(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 400),
+                    duration: const Duration(milliseconds: 420),
                     curve: Curves.easeOutCubic,
-                    width: isMobile ? 280 : 520,
-                    height: isMobile ? 220 : 360,
+                    width: isMobile ? 260 : 540,
+                    height: isMobile ? 220 : 380,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
                           activeTile.accentColor.withValues(
-                            alpha: _isSliderHovered ? 0.24 : 0.16,
+                            alpha: _isSliderHovered ? 0.24 : 0.15,
                           ),
-                          activeTile.accentColor.withValues(alpha: 0.04),
+                          AppColors.primaryViolet.withValues(alpha: 0.08),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.55, 1.0],
@@ -295,9 +465,9 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
               ),
             ),
 
-            // Frosted Obsidian Glass Showcase Card
+            // Frosted Obsidian Glass Studio Frame
             AnimatedScale(
-              scale: _isSliderHovered ? 1.012 : 1.0,
+              scale: _isSliderHovered ? 1.008 : 1.0,
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               child: AnimatedContainer(
@@ -306,36 +476,72 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
                 width: double.infinity,
                 height: isDesktop ? double.infinity : null,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [const Color(0xF20D1020), const Color(0xE8080A14)],
+                    colors: [Color(0xF50E1122), Color(0xEB080A14)],
                   ),
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: activeTile.accentColor.withValues(
-                      alpha: _isSliderHovered ? 0.65 : 0.35,
+                      alpha: _isSliderHovered ? 0.65 : 0.34,
                     ),
                     width: 1.25,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.50),
-                      blurRadius: 34,
+                      color: Colors.black.withValues(alpha: 0.52),
+                      blurRadius: 36,
                       offset: const Offset(0, 14),
                     ),
                     BoxShadow(
                       color: activeTile.accentColor.withValues(
-                        alpha: _isSliderHovered ? 0.22 : 0.12,
+                        alpha: _isSliderHovered ? 0.24 : 0.12,
                       ),
-                      blurRadius: _isSliderHovered ? 32 : 22,
+                      blurRadius: _isSliderHovered ? 34 : 24,
                       spreadRadius: -4,
                     ),
                   ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(21),
-                  child: stageBody,
+                  child: Stack(
+                    children: [
+                      // Subtle dot-grid studio texture
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _DotMatrixPainter(
+                              color: Colors.white.withValues(alpha: 0.035),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Top Specular Light-Catcher Line
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 350),
+                            height: 1.5,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  activeTile.accentColor.withValues(alpha: 0.7),
+                                  AppColors.primaryPink.withValues(alpha: 0.45),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      stageBody,
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -347,7 +553,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     if (!isDesktop) {
       return Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
+          constraints: BoxConstraints(maxWidth: isTablet ? 720 : 620),
           child: interactiveFrame,
         ),
       );
@@ -367,45 +573,48 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
           isContainerHovered: _isSliderHovered,
           onTap: () => _navigateSlide(-1),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: List.generate(_tiles.length, (index) {
-            final bool isActive = index == _currentIndex;
-            final Color dotColor = _tiles[index].accentColor;
-            return GestureDetector(
-              onTap: () => _onTileSelected(index),
-              behavior: HitTestBehavior.opaque,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
-                  ),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    width: isActive ? 26 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: isActive
-                          ? dotColor
-                          : Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(9999),
-                      boxShadow: isActive
-                          ? [
-                              BoxShadow(
-                                color: dotColor.withValues(alpha: 0.65),
-                                blurRadius: 10,
-                              ),
-                            ]
-                          : null,
+        SelectionContainer.disabled(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(_tiles.length, (index) {
+              final bool isActive = index == _currentIndex;
+              final Color dotColor = _tiles[index].accentColor;
+              return GestureDetector(
+                onTap: () => _onTileSelected(index),
+                behavior: HitTestBehavior.opaque,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  opaque: true,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      width: isActive ? 28 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? dotColor
+                            : Colors.white.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(9999),
+                        boxShadow: isActive
+                            ? [
+                                BoxShadow(
+                                  color: dotColor.withValues(alpha: 0.65),
+                                  blurRadius: 10,
+                                ),
+                              ]
+                            : null,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+          ),
         ),
         _SliderChevronButton(
           buttonKey: const Key('slider_next_chevron'),
@@ -418,17 +627,18 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
     );
   }
 
-  // ═════════════════════════════════════════════════════════════════════════════
-  // LEFT PANEL (DESKTOP) / BOTTOM (MOBILE): 4 HIGHLIGHTABLE FEATURE CARDS
-  // ═════════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
+  // LEFT PANEL (DESKTOP) / BOTTOM (MOBILE & TABLET): 4 SELECTOR CARDS
+  // ═══════════════════════════════════════════════════════════════════════════
 
   Widget _buildFeatureCardsList(
     BuildContext context, {
     required bool isMobile,
+    required bool isTablet,
   }) {
     final double bottomSpacing = isMobile ? 10 : 12;
 
-    return MouseRegion(
+    final Widget cardsColumn = MouseRegion(
       onEnter: (_) => setState(() => _isCardsHovered = true),
       onExit: (_) => setState(() => _isCardsHovered = false),
       child: Column(
@@ -440,24 +650,98 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection> {
         children: List.generate(_tiles.length, (index) {
           final _GamificationTileItem item = _tiles[index];
           final bool isSelected = index == _currentIndex;
+          final double start = 0.24 + (index * 0.08);
+          final double end = (start + 0.45).clamp(0.0, 1.0);
 
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: index == _tiles.length - 1 ? 0 : bottomSpacing,
-            ),
-            child: _HighlightableFeatureCard(
-              icon: item.icon,
-              iconColor: item.accentColor,
-              title: item.title,
-              description: item.description,
-              isSelected: isSelected,
-              onTap: () => _onTileSelected(index),
+          return _EntranceSlideFade(
+            animation: _intervalCurve(start, end),
+            offset: const Offset(-14, 0),
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: index == _tiles.length - 1 ? 0 : bottomSpacing,
+              ),
+              child: _HighlightableFeatureCard(
+                index: index,
+                icon: item.icon,
+                iconColor: item.accentColor,
+                eyebrowBadge: item.eyebrowBadge,
+                title: item.title,
+                description: item.description,
+                isSelected: isSelected,
+                onTap: () => _onTileSelected(index),
+              ),
             ),
           );
         }),
       ),
     );
+
+    if (isTablet) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: cardsColumn,
+        ),
+      );
+    }
+
+    return cardsColumn;
   }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ENTRANCE ANIMATION & STUDIO TEXTURE HELPERS
+// ═════════════════════════════════════════════════════════════════════════════
+
+class _EntranceSlideFade extends StatelessWidget {
+  final Animation<double> animation;
+  final Offset offset;
+  final Widget child;
+
+  const _EntranceSlideFade({
+    required this.animation,
+    required this.offset,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final double t = animation.value;
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(offset.dx * (1.0 - t), offset.dy * (1.0 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}
+
+class _DotMatrixPainter extends CustomPainter {
+  final Color color;
+
+  const _DotMatrixPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const double step = 22.0;
+    for (double x = 14.0; x < size.width; x += step) {
+      for (double y = 14.0; y < size.height; y += step) {
+        canvas.drawCircle(Offset(x, y), 1.0, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotMatrixPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -490,48 +774,50 @@ class _SliderChevronButtonState extends State<_SliderChevronButton> {
   Widget build(BuildContext context) {
     final bool emphasized = _isHovered || widget.isContainerHovered;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      opaque: true,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        key: widget.buttonKey,
-        onTap: widget.onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 160),
-          scale: _isHovered ? 1.10 : 1.0,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _isHovered
-                  ? widget.accentColor.withValues(alpha: 0.20)
-                  : Colors.white.withValues(alpha: emphasized ? 0.08 : 0.05),
-              border: Border.all(
+    return SelectionContainer.disabled(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        opaque: true,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          key: widget.buttonKey,
+          onTap: widget.onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 160),
+            scale: _isHovered ? 1.10 : 1.0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.all(6.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
                 color: _isHovered
-                    ? widget.accentColor.withValues(alpha: 0.90)
-                    : widget.accentColor.withValues(
-                        alpha: emphasized ? 0.45 : 0.22,
-                      ),
+                    ? widget.accentColor.withValues(alpha: 0.22)
+                    : Colors.white.withValues(alpha: emphasized ? 0.09 : 0.05),
+                border: Border.all(
+                  color: _isHovered
+                      ? widget.accentColor.withValues(alpha: 0.90)
+                      : widget.accentColor.withValues(
+                          alpha: emphasized ? 0.45 : 0.22,
+                        ),
+                ),
+                boxShadow: _isHovered
+                    ? [
+                        BoxShadow(
+                          color: widget.accentColor.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                        ),
+                      ]
+                    : null,
               ),
-              boxShadow: _isHovered
-                  ? [
-                      BoxShadow(
-                        color: widget.accentColor.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Icon(
-              widget.icon,
-              color: emphasized
-                  ? widget.accentColor
-                  : Colors.white.withValues(alpha: 0.65),
-              size: 19,
+              child: Icon(
+                widget.icon,
+                color: emphasized
+                    ? widget.accentColor
+                    : Colors.white.withValues(alpha: 0.65),
+                size: 19,
+              ),
             ),
           ),
         ),
@@ -541,22 +827,24 @@ class _SliderChevronButtonState extends State<_SliderChevronButton> {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
-// REUSABLE HIGHLIGHTABLE FEATURE TILE (SLEEK & COMPACT)
+// OBSIDIAN GLASS SELECTOR FEATURE CARD
 // ═════════════════════════════════════════════════════════════════════════════
 
-/// Interactive feature card that highlights when hovered or when its
-/// corresponding UI mockup slide is active.
 class _HighlightableFeatureCard extends StatefulWidget {
+  final int index;
   final IconData icon;
   final Color iconColor;
+  final String eyebrowBadge;
   final String title;
   final String description;
   final bool isSelected;
   final VoidCallback onTap;
 
   const _HighlightableFeatureCard({
+    required this.index,
     required this.icon,
     required this.iconColor,
+    required this.eyebrowBadge,
     required this.title,
     required this.description,
     required this.isSelected,
@@ -576,145 +864,274 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
     final bool isMobile = Responsive.isMobile(context);
     final bool highlighted = widget.isSelected || _isHovered;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      opaque: true,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          transform: Matrix4.translationValues(
-            widget.isSelected ? 3.0 : (_isHovered ? 1.5 : 0.0),
-            0.0,
-            0.0,
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 14 : 18,
-            vertical: isMobile ? 10 : 12,
-          ),
-          decoration: BoxDecoration(
-            color: widget.isSelected
-                ? widget.iconColor.withValues(alpha: 0.13)
-                : (_isHovered
-                      ? widget.iconColor.withValues(alpha: 0.09)
-                      : const Color(0xE0090A14)),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: widget.isSelected
-                  ? widget.iconColor.withValues(alpha: 0.90)
-                  : (_isHovered
-                        ? widget.iconColor.withValues(alpha: 0.65)
-                        : Colors.white.withValues(alpha: 0.08)),
-              width: widget.isSelected ? 1.5 : 1.1,
+    return SelectionContainer.disabled(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        opaque: true,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            transform: Matrix4.translationValues(
+              widget.isSelected ? 4.0 : (_isHovered ? 2.0 : 0.0),
+              0.0,
+              0.0,
             ),
-            boxShadow: [
-              BoxShadow(
+            decoration: BoxDecoration(
+              color: widget.isSelected
+                  ? Color.alphaBlend(
+                      widget.iconColor.withValues(alpha: 0.11),
+                      const Color(0xE0090A14),
+                    )
+                  : (_isHovered
+                        ? Color.alphaBlend(
+                            widget.iconColor.withValues(alpha: 0.06),
+                            const Color(0xE0090A14),
+                          )
+                        : const Color(0xE0090A14)),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
                 color: widget.isSelected
-                    ? widget.iconColor.withValues(alpha: 0.28)
+                    ? widget.iconColor.withValues(alpha: 0.85)
                     : (_isHovered
-                          ? widget.iconColor.withValues(alpha: 0.20)
-                          : Colors.black.withValues(alpha: 0.35)),
-                blurRadius: highlighted ? 20 : 10,
-                offset: const Offset(0, 4),
+                          ? widget.iconColor.withValues(alpha: 0.55)
+                          : Colors.white.withValues(alpha: 0.08)),
+                width: widget.isSelected ? 1.4 : 1.1,
               ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Sleek Vector Icon Badge
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: isMobile ? 34 : 38,
-                height: isMobile ? 34 : 38,
-                decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
                   color: widget.isSelected
                       ? widget.iconColor.withValues(alpha: 0.24)
                       : (_isHovered
-                            ? widget.iconColor.withValues(alpha: 0.18)
-                            : widget.iconColor.withValues(alpha: 0.10)),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: widget.isSelected
-                        ? widget.iconColor
-                        : (_isHovered
-                              ? widget.iconColor.withValues(alpha: 0.60)
-                              : widget.iconColor.withValues(alpha: 0.25)),
-                    width: 1.1,
+                            ? widget.iconColor.withValues(alpha: 0.16)
+                            : Colors.black.withValues(alpha: 0.35)),
+                  blurRadius: highlighted ? 22 : 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: Stack(
+                children: [
+                  // Top Specular Light-Catcher
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      height: 1,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.transparent,
+                            (widget.isSelected
+                                    ? widget.iconColor
+                                    : Colors.white)
+                                .withValues(
+                                  alpha: widget.isSelected ? 0.55 : 0.14,
+                                ),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                  boxShadow: widget.isSelected
-                      ? [
-                          BoxShadow(
-                            color: widget.iconColor.withValues(alpha: 0.35),
-                            blurRadius: 10,
-                            spreadRadius: 1,
+
+                  // Left Glowing Accent Rail on Selection
+                  Positioned(
+                    top: 10,
+                    bottom: 10,
+                    left: 0,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      width: widget.isSelected ? 3.5 : 0.0,
+                      decoration: BoxDecoration(
+                        color: widget.iconColor,
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(4),
+                        ),
+                        boxShadow: widget.isSelected
+                            ? [
+                                BoxShadow(
+                                  color: widget.iconColor.withValues(
+                                    alpha: 0.8,
+                                  ),
+                                  blurRadius: 8,
+                                ),
+                              ]
+                            : null,
+                      ),
+                    ),
+                  ),
+
+                  // Card Content
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isMobile ? 14 : 18,
+                      vertical: isMobile ? 11 : 13,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Clean Solid-Tinted Icon Badge
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          width: isMobile ? 36 : 40,
+                          height: isMobile ? 36 : 40,
+                          decoration: BoxDecoration(
+                            color: widget.isSelected
+                                ? widget.iconColor.withValues(alpha: 0.22)
+                                : (_isHovered
+                                      ? widget.iconColor.withValues(alpha: 0.16)
+                                      : widget.iconColor.withValues(
+                                          alpha: 0.10,
+                                        )),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: widget.isSelected
+                                  ? widget.iconColor
+                                  : (_isHovered
+                                        ? widget.iconColor.withValues(
+                                            alpha: 0.60,
+                                          )
+                                        : widget.iconColor.withValues(
+                                            alpha: 0.26,
+                                          )),
+                              width: 1.15,
+                            ),
+                            boxShadow: widget.isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: widget.iconColor.withValues(
+                                        alpha: 0.30,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ]
+                                : null,
                           ),
-                        ]
-                      : null,
-                ),
-                child: Icon(
-                  widget.icon,
-                  color: widget.isSelected ? Colors.white : widget.iconColor,
-                  size: isMobile ? 17 : 19,
-                ),
-              ),
-              SizedBox(width: isMobile ? 12 : 15),
+                          child: Icon(
+                            widget.icon,
+                            color: widget.isSelected
+                                ? Colors.white
+                                : widget.iconColor,
+                            size: isMobile ? 18 : 20,
+                          ),
+                        ),
+                        SizedBox(width: isMobile ? 12 : 15),
 
-              // Title and Description in a compact, sleek vertical column
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.title,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isMobile ? 14.0 : 15.0,
-                        fontWeight: widget.isSelected
-                            ? FontWeight.w900
-                            : FontWeight.w800,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      widget.description,
-                      style: TextStyle(
-                        color: widget.isSelected
-                            ? const Color(0xFFCBD5E1)
-                            : const Color(0xFF94A3B8),
-                        fontSize: isMobile ? 12.0 : 12.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                        // Eyebrow Pill, Title, Description
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: widget.iconColor.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(9999),
+                                  border: Border.all(
+                                    color: widget.iconColor.withValues(
+                                      alpha: widget.isSelected ? 0.50 : 0.30,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  widget.eyebrowBadge,
+                                  style: TextStyle(
+                                    color: widget.iconColor,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                widget.title,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: isMobile ? 14.0 : 15.0,
+                                  fontWeight: widget.isSelected
+                                      ? FontWeight.w900
+                                      : FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                widget.description,
+                                style: TextStyle(
+                                  color: widget.isSelected
+                                      ? const Color(0xFFCBD5E1)
+                                      : const Color(0xFF94A3B8),
+                                  fontSize: isMobile ? 11.8 : 12.4,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
-              // Smooth Active Right Chevron (fixed reserved slot prevents text reflow!)
-              SizedBox(
-                width: isMobile ? 20 : 24,
-                height: isMobile ? 20 : 24,
-                child: Center(
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    opacity: widget.isSelected ? 1.0 : 0.0,
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: widget.iconColor,
-                      size: isMobile ? 20 : 22,
+                        // Reserved Active Right Chevron Slot
+                        SizedBox(
+                          width: isMobile ? 20 : 24,
+                          height: isMobile ? 20 : 24,
+                          child: Center(
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              opacity: widget.isSelected ? 1.0 : 0.0,
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                color: widget.iconColor,
+                                size: isMobile ? 20 : 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+
+                  // Bottom Active Accent Sweep Bar
+                  if (widget.isSelected)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: TweenAnimationBuilder<double>(
+                        key: ValueKey<int>(widget.index),
+                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                        duration: const Duration(milliseconds: 550),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, progress, _) {
+                          return FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: progress,
+                            child: Container(
+                              height: 2,
+                              color: widget.iconColor,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

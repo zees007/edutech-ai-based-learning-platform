@@ -805,13 +805,103 @@ void main() {
         );
         expect(find.text('10-Level Mastery Ladder'), findsOneWidget);
         expect(
-          find.text('PDF, Interactive HTML & Markdown Export'),
+          find.text('6-Tier Prestige Trophy Vault'),
           findsOneWidget,
         );
+
+        // Verify XP economy summary strip pills are rendered
+        expect(find.text('+10 XP / STEP'), findsOneWidget);
+        expect(find.text('6 PRESTIGE TROPHIES'), findsOneWidget);
 
         // Verify the 4 glowing slider dots are rendered
         final sliderDotFinders = find.byType(AnimatedContainer);
         expect(sliderDotFinders, findsWidgets);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'interactive studio mockups respond to user taps across all 4 slides',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: GamifiedMasterySection()),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        // Slide 0: Tap Day 10 on Streak Multipliers
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('streak_day_10')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('streak_day_10')));
+        await tester.pumpAndSettle();
+        expect(find.text('+100% BOOST'), findsOneWidget);
+        expect(find.text('10 base + 10 = +20 XP'), findsOneWidget);
+
+        // Slide 1: Switch to Quiz Feedback and tap Option A then Option B
+        await tester.ensureVisible(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('quiz_option_A')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('quiz_option_A')));
+        await tester.pumpAndSettle();
+        expect(find.text('+40 XP EARNED'), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('quiz_option_B')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('quiz_option_B')));
+        await tester.pumpAndSettle();
+        expect(find.text('+70 XP EARNED'), findsOneWidget);
+
+        // Slide 2: Switch to Mastery Ladder and tap Level 10 (Grand Sage)
+        await tester.ensureVisible(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('ladder_level_10')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('ladder_level_10')));
+        await tester.pumpAndSettle();
+        expect(find.text('LVL 10 / 10'), findsOneWidget);
+        expect(find.text('Grand Sage'), findsOneWidget);
+
+        // Slide 3: Switch to 6-Tier Prestige Trophy Vault and tap Diamond
+        await tester.ensureVisible(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('trophy_tile_diamond')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('trophy_tile_diamond')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Diamond Trophy'), findsOneWidget);
+        expect(find.text('PRESTIGE GOAL'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },
