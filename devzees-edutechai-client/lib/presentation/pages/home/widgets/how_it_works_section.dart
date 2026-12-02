@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
@@ -50,7 +51,7 @@ class HowItWorksSection extends StatelessWidget {
           'Explore Socratic analogies and visual diagrams alongside YouTube clips cued to the exact explanation second and open-access arXiv/OpenAlex papers.',
       highlights: ['Socratic Tutor & Diagrams', 'Timestamped Video & Papers'],
       icon: Icons.psychology_rounded,
-      color: Color(0xFF00F5D4),
+      color: AppColors.emerald,
     ),
     _StepInfo(
       number: '03',
@@ -95,155 +96,321 @@ class HowItWorksSection extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 36),
+        SizedBox(height: isMobile ? 24 : 36),
 
-        if (isMobile)
-          Column(
-            children: List.generate(_steps.length, (i) {
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: i < _steps.length - 1 ? 16 : 0,
-                ),
-                child: _HowItWorksCard(step: _steps[i]),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final bool isHorizontalScroll = !Responsive.isDesktop(context);
+            if (isHorizontalScroll) {
+              final double minCardWidth = math.min(280.0, constraints.maxWidth);
+              final double cardWidth = (constraints.maxWidth * 0.84).clamp(
+                minCardWidth,
+                350.0,
               );
-            }),
-          )
-        else
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: List.generate(_steps.length, (i) {
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: i < _steps.length - 1 ? 20 : 0,
+              return Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
                     ),
-                    child: _HowItWorksCard(step: _steps[i]),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(9999),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 15,
+                            color: AppColors.blueLight,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Swipe horizontally to explore all 3 steps',
+                            style: TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                );
-              }),
-            ),
-          ),
+                  const SizedBox(height: 16),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(_steps.length, (i) {
+                          return [
+                            SizedBox(
+                              width: cardWidth,
+                              child: _HowItWorksCard(step: _steps[i]),
+                            ),
+                            if (i < _steps.length - 1)
+                              _StepConnector(
+                                fromColor: _steps[i].color,
+                                toColor: _steps[i + 1].color,
+                              ),
+                          ];
+                        }).expand((e) => e).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            final double desktopCardWidth =
+                ((constraints.maxWidth - ((_steps.length - 1) * 40.0)) /
+                        _steps.length)
+                    .floorToDouble();
+
+            return IntrinsicHeight(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(_steps.length, (i) {
+                  return [
+                    SizedBox(
+                      width: desktopCardWidth,
+                      child: _HowItWorksCard(step: _steps[i]),
+                    ),
+                    if (i < _steps.length - 1)
+                      _StepConnector(
+                        fromColor: _steps[i].color,
+                        toColor: _steps[i + 1].color,
+                      ),
+                  ];
+                }).expand((e) => e).toList(),
+              ),
+            );
+          },
+        ),
       ],
     );
   }
 }
 
-class _HowItWorksCard extends StatelessWidget {
+class _StepConnector extends StatelessWidget {
+  final Color fromColor;
+  final Color toColor;
+
+  const _StepConnector({required this.fromColor, required this.toColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      child: Center(
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xE0090A14),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.35),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.arrow_forward_rounded,
+            size: 14,
+            color: Color.lerp(fromColor, toColor, 0.5),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HowItWorksCard extends StatefulWidget {
   final _StepInfo step;
 
   const _HowItWorksCard({required this.step});
 
   @override
+  State<_HowItWorksCard> createState() => _HowItWorksCardState();
+}
+
+class _HowItWorksCardState extends State<_HowItWorksCard> {
+  bool _isHovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final step = widget.step;
+
     return Interactive3DCard(
-      maxTiltAngle: 0.06,
+      maxTiltAngle: 0.05,
       perspective: 0.001,
-      hoverScale: 1.02,
+      hoverScale: 1.015,
       glareColor: step.color,
-      maxGlareOpacity: 0.14,
+      maxGlareOpacity: 0.13,
       borderRadius: BorderRadius.circular(22),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: const Color(0xE0090A14),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.09)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.45),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: _isHovered
+                ? Color.alphaBlend(
+                    step.color.withValues(alpha: 0.045),
+                    const Color(0xE0090A14),
+                  )
+                : const Color(0xE0090A14),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: _isHovered
+                  ? step.color.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.09),
+              width: 1.2,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: step.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: step.color.withValues(alpha: 0.40),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: _isHovered ? 0.55 : 0.42),
+                blurRadius: _isHovered ? 28 : 20,
+                offset: Offset(0, _isHovered ? 12 : 8),
+              ),
+              if (_isHovered)
+                BoxShadow(
+                  color: step.color.withValues(alpha: 0.14),
+                  blurRadius: 22,
+                ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: step.color.withValues(
+                            alpha: _isHovered ? 0.22 : 0.14,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: step.color.withValues(
+                              alpha: _isHovered ? 0.55 : 0.35,
+                            ),
+                          ),
+                        ),
+                        child: Icon(step.icon, color: step.color, size: 22),
+                      ),
+                      Text(
+                        step.number,
+                        style: TextStyle(
+                          color: step.color.withValues(
+                            alpha: _isHovered ? 0.60 : 0.35,
+                          ),
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    step.eyebrow,
+                    style: TextStyle(
+                      color: step.color,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
                     ),
                   ),
-                  child: Icon(step.icon, color: step.color, size: 22),
-                ),
-                Text(
-                  step.number,
-                  style: TextStyle(
-                    color: step.color.withValues(alpha: 0.35),
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -1,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              step.eyebrow,
-              style: TextStyle(
-                color: step.color,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              step.title,
-              style: const TextStyle(
-                color: Color(0xFFF8FAFC),
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              step.description,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 13.5,
-                height: 1.55,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: step.highlights.map((tag) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                  ),
-                  child: Text(
-                    tag,
+                  const SizedBox(height: 6),
+                  Text(
+                    step.title,
                     style: const TextStyle(
-                      color: Color(0xFFCBD5E1),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFF8FAFC),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-          ],
+                  const SizedBox(height: 10),
+                  Text(
+                    step.description,
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 13.5,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: step.highlights.map((tag) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: step.color.withValues(alpha: 0.22),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 12,
+                            color: step.color,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              tag,
+                              style: const TextStyle(
+                                color: Color(0xFFCBD5E1),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

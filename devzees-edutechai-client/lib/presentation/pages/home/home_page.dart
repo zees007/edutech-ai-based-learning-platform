@@ -97,6 +97,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       case 'compare':
         targetContext = _comparisonKey.currentContext;
         break;
+      case 'features':
       case 'modes':
       case 'levels':
         targetContext = _modesKey.currentContext;
@@ -147,7 +148,12 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
-    final double sectionGap = isMobile ? 52.0 : 80.0;
+    final bool isTablet = Responsive.isTablet(context);
+    final bool isLargeDesktop = Responsive.isLargeDesktop(context);
+    final double sectionGap = isMobile ? 52.0 : (isTablet ? 64.0 : 80.0);
+    final double horizontalPadding =
+        isMobile ? 16.0 : (isTablet ? 28.0 : 40.0);
+    final double maxContentWidth = isLargeDesktop ? 1320.0 : 1200.0;
 
     return Theme(
       data: AppTheme.darkTheme,
@@ -167,20 +173,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
 
-                  // ─── 2. High-Converting SaaS Funnel Sections (maxWidth: 1200) ───
+                  // ─── 2. High-Converting SaaS Funnel Sections ───
                   SliverToBoxAdapter(
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1200),
+                        constraints: BoxConstraints(maxWidth: maxContentWidth),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0,
-                            vertical: 24.0,
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPadding,
+                            isMobile ? 16.0 : 24.0,
+                            horizontalPadding,
+                            isMobile ? 32.0 : 40.0,
                           ),
                           child: Column(
                             children: [
                               // ─── 2. Interactive "Try Any Topic" Roadmap Hook ───
-                              SizedBox(height: isMobile ? 16.0 : 28.0),
+                              SizedBox(
+                                height: isMobile
+                                    ? 16.0
+                                    : (isTablet ? 24.0 : 28.0),
+                              ),
                               RepaintBoundary(
                                 child: ScrollFadeIn(
                                   offset: const Offset(0, 30),
@@ -190,7 +202,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                               ),
 
                               // ─── 3. Trust & Platform Coverage Strip ───
-                              SizedBox(height: isMobile ? 36.0 : 56.0),
+                              SizedBox(
+                                height: isMobile
+                                    ? 36.0
+                                    : (isTablet ? 48.0 : 56.0),
+                              ),
                               RepaintBoundary(
                                 child: ScrollFadeIn(
                                   offset: const Offset(0, 30),
@@ -229,7 +245,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 child: ScrollFadeIn(
                                   offset: const Offset(0, 40),
                                   duration: const Duration(milliseconds: 800),
-                                  child: ModesAndLevelsSection(key: _modesKey),
+                                  child: ModesAndLevelsSection(
+                                    key: _modesKey,
+                                    onTrySetupTap: () => _scrollToSection('try'),
+                                  ),
                                 ),
                               ),
 
@@ -301,11 +320,14 @@ class _HomePageState extends ConsumerState<HomePage> {
 
                               // ─── 14. Terminal CTA Footer ───
                               SizedBox(height: sectionGap),
-                              const RepaintBoundary(
+                              RepaintBoundary(
                                 child: ScrollFadeIn(
-                                  offset: Offset(0, 30),
-                                  duration: Duration(milliseconds: 700),
-                                  child: CtaFooter(),
+                                  offset: const Offset(0, 30),
+                                  duration: const Duration(milliseconds: 700),
+                                  child: CtaFooter(
+                                    onComparePlansTap: () =>
+                                        _scrollToSection('pricing'),
+                                  ),
                                 ),
                               ),
                             ],
@@ -393,8 +415,8 @@ class _HeroHeaderSpacer extends ConsumerWidget {
 
     // Height of HomeNavbar (minHeight 56 + vertical padding 16 = ~72px, 64px on mobile)
     final double navbarHeight = isMobile ? 64.0 : 72.0;
-    // Height of PromoAnnouncementBar when active (~48px + 12px margin)
-    final double promoHeight = hasPromo ? (isMobile ? 70.0 : 62.0) : 0.0;
+    // Height of PromoAnnouncementBar when active (~68px desktop/tablet, ~104px two-row mobile + 12px margin)
+    final double promoHeight = hasPromo ? (isMobile ? 104.0 : 68.0) : 0.0;
 
     return SizedBox(
       height: navbarHeight + promoHeight,
@@ -440,8 +462,8 @@ class _StickyHomeHeader extends ConsumerWidget {
 
         final bool isScrolled = scrollOffset > 10.0;
 
-        // When promo banner is active, it takes ~62px on desktop / ~70px on mobile
-        final double promoHeight = hasPromo ? (isMobile ? 70.0 : 62.0) : 0.0;
+        // When promo banner is active, it takes ~68px on desktop/tablet / ~104px on mobile
+        final double promoHeight = hasPromo ? (isMobile ? 104.0 : 68.0) : 0.0;
 
         // Progressively collapse promo banner over the first [promoHeight] pixels of scroll
         final double promoFactor = hasPromo

@@ -338,8 +338,8 @@ class _WeakConceptsCardState extends ConsumerState<WeakConceptsCard> {
             Builder(
               builder: (context) {
                 final btnColor = isDark
-                    ? const Color(0xFFA78BFA)
-                    : AppColors.purple;
+                    ? AppColors.accentAmber
+                    : AppColors.amberDeep;
                 final isEnabled = item.sessionId.isNotEmpty;
                 return InkWell(
                   onTap: !isEnabled

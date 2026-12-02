@@ -30,6 +30,7 @@ class LearnerStandingHud extends ConsumerWidget {
   final Widget? trailing;
   final bool showHamburgerOnMobile;
   final bool showBottomBorder;
+  final bool useGlassCard;
 
   const LearnerStandingHud({
     super.key,
@@ -41,6 +42,7 @@ class LearnerStandingHud extends ConsumerWidget {
     this.trailing,
     this.showHamburgerOnMobile = true,
     this.showBottomBorder = true,
+    this.useGlassCard = true,
   });
 
   @override
@@ -736,55 +738,75 @@ class LearnerStandingHud extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final isMobile = width < 780;
+        final isMobile = width < 820;
+
+        final EdgeInsetsGeometry cardPadding = EdgeInsets.symmetric(
+          horizontal: isMobile ? 12 : 18,
+          vertical: isMobile ? 12 : 14,
+        );
+        final Widget hudBody = isMobile
+            ? _buildMobileDeck(
+                context,
+                highestTrophyId: highestTrophyId,
+                highestTrophyTitle: highestTrophyTitle,
+                nextTrophyId: nextTrophyId,
+                nextTrophyTitle: nextTrophyTitle,
+                nextTrophyRequirements: nextTrophyRequirements,
+                clampedFraction: clampedFraction,
+                trophyStyle: trophyStyle,
+                nextStyle: nextStyle,
+                totalXp: totalXp,
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                unlockedTrophies: unlockedTrophies,
+                totalTrophies: totalTrophies,
+                achievements: achievements,
+                isDark: isDark,
+                width: width,
+              )
+            : _buildDesktopSingleRow(
+                context,
+                highestTrophyId: highestTrophyId,
+                highestTrophyTitle: highestTrophyTitle,
+                nextTrophyId: nextTrophyId,
+                nextTrophyTitle: nextTrophyTitle,
+                nextTrophyRequirements: nextTrophyRequirements,
+                clampedFraction: clampedFraction,
+                trophyStyle: trophyStyle,
+                nextStyle: nextStyle,
+                totalXp: totalXp,
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                unlockedTrophies: unlockedTrophies,
+                totalTrophies: totalTrophies,
+                achievements: achievements,
+                isDark: isDark,
+                isCompact: width < 1050,
+                effectiveLeading: leading,
+                effectiveTrailing: trailing,
+              );
+
+        if (!useGlassCard) {
+          return Container(
+            width: double.infinity,
+            padding: cardPadding,
+            decoration: BoxDecoration(
+              color: context.appColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : context.appColors.border,
+              ),
+            ),
+            child: hudBody,
+          );
+        }
 
         return GlassCard(
           borderRadius: 18,
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 12 : 18,
-            vertical: isMobile ? 12 : 14,
-          ),
-          child: isMobile
-              ? _buildMobileDeck(
-                  context,
-                  highestTrophyId: highestTrophyId,
-                  highestTrophyTitle: highestTrophyTitle,
-                  nextTrophyId: nextTrophyId,
-                  nextTrophyTitle: nextTrophyTitle,
-                  nextTrophyRequirements: nextTrophyRequirements,
-                  clampedFraction: clampedFraction,
-                  trophyStyle: trophyStyle,
-                  nextStyle: nextStyle,
-                  totalXp: totalXp,
-                  currentStreak: currentStreak,
-                  longestStreak: longestStreak,
-                  unlockedTrophies: unlockedTrophies,
-                  totalTrophies: totalTrophies,
-                  achievements: achievements,
-                  isDark: isDark,
-                  width: width,
-                )
-              : _buildDesktopSingleRow(
-                  context,
-                  highestTrophyId: highestTrophyId,
-                  highestTrophyTitle: highestTrophyTitle,
-                  nextTrophyId: nextTrophyId,
-                  nextTrophyTitle: nextTrophyTitle,
-                  nextTrophyRequirements: nextTrophyRequirements,
-                  clampedFraction: clampedFraction,
-                  trophyStyle: trophyStyle,
-                  nextStyle: nextStyle,
-                  totalXp: totalXp,
-                  currentStreak: currentStreak,
-                  longestStreak: longestStreak,
-                  unlockedTrophies: unlockedTrophies,
-                  totalTrophies: totalTrophies,
-                  achievements: achievements,
-                  isDark: isDark,
-                  isCompact: false,
-                  effectiveLeading: leading,
-                  effectiveTrailing: trailing,
-                ),
+          padding: cardPadding,
+          child: hudBody,
         );
       },
     );

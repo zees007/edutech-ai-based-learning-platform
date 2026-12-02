@@ -40,12 +40,10 @@ void main() {
         expect(brandRegion.cursor, SystemMouseCursors.click);
         expect(brandRegion.opaque, isTrue);
 
-        // Nav menu items: Preview, How It Works, Compare, Modes, Analytics, Pricing, FAQ
+        // Nav menu items: How It Works, Why Us, Analytics, Pricing, FAQ
         final navTitles = [
-          'Preview',
           'How It Works',
-          'Compare',
-          'Modes',
+          'Why Us',
           'Analytics',
           'Pricing',
           'FAQ',

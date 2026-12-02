@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/scroll_fade_in.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/hero_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/home_navbar.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/cta_footer.dart';
@@ -11,6 +12,8 @@ import 'package:devzees_edutechai_client/presentation/widgets/app_gradient_spinn
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/trust_metrics_strip.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/how_it_works_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/analytics_showcase_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/dashboard_kpi_cards.dart';
+import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/learner_standing_hud.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/use_cases_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/gamified_mastery_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/comparison_section.dart';
@@ -158,6 +161,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('PREREQ'), findsWidgets);
+        final prereqPillFinder = find.text('PREREQUISITE WARMUP');
+        expect(prereqPillFinder, findsOneWidget);
+        expect(find.text('PREREQUISITE WARMUP ADDED'), findsNothing);
+        final titleRect = tester.getRect(
+          find.text(
+            'Generated Milestones: Atoms, Molecules & Chemical Reactions',
+          ),
+        );
+        final pillRect = tester.getRect(prereqPillFinder);
+        expect(pillRect.right, greaterThan(titleRect.right));
+        expect((pillRect.top - titleRect.top).abs(), lessThanOrEqualTo(6.0));
 
         // Changing Learning Mode & Education Level does NOT change steps yet
         await tester.tap(find.text('Visual 🎬'));
@@ -308,13 +322,106 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('PLATFORM SCALE & COVERAGE'), findsOneWidget);
-      expect(find.text('250M+'), findsOneWidget);
+      expect(find.byType(ShaderMask), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('250M+')).style?.color,
+        AppColors.blueLight,
+      );
+      expect(
+        tester.widget<Text>(find.text('5')).style?.color,
+        AppColors.purpleLight,
+      );
+      expect(
+        tester.widget<Text>(find.text('3')).style?.color,
+        AppColors.accentAmber,
+      );
+      expect(
+        tester.widget<Text>(find.text('10')).style?.color,
+        AppColors.emerald,
+      );
       expect(find.text('Research Papers'), findsOneWidget);
       expect(find.text('Education Levels'), findsOneWidget);
       expect(find.text('Learning Modes'), findsOneWidget);
-      expect(find.text('Free Sessions / Mo'), findsOneWidget);
+      expect(find.text('Free Study Journeys / Mo'), findsOneWidget);
+      expect(find.byType(Interactive3DCard), findsNWidgets(4));
+
+      // Hover each metric cell and verify its 4-sided colored border appears
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+
+      final expectedHoverColors = {
+        '250M+': AppColors.blueLight,
+        '5': AppColors.purpleLight,
+        '3': AppColors.accentAmber,
+        '10': AppColors.emerald,
+      };
+      for (final entry in expectedHoverColors.entries) {
+        final cellFinder = find.text(entry.key);
+        await gesture.moveTo(tester.getCenter(cellFinder));
+        await tester.pumpAndSettle();
+
+        final cellContainer = tester.widget<AnimatedContainer>(
+          find
+              .ancestor(
+                of: cellFinder,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        final decoration = cellContainer.decoration! as BoxDecoration;
+        expect(
+          (decoration.border! as Border).top.color,
+          entry.value.withValues(alpha: 0.55),
+        );
+      }
+
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'TrustMetricsStrip renders unified 2x2 grid on mobile without overflow',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [320.0, 360.0, 390.0, 768.0]) {
+          tester.view.physicalSize = Size(width, 844);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: TrustMetricsStrip(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w is SingleChildScrollView &&
+                  w.scrollDirection == Axis.horizontal,
+            ),
+            findsNothing,
+          );
+          expect(find.text('250M+'), findsOneWidget);
+          expect(find.text('Research Papers'), findsOneWidget);
+          expect(find.text('Education Levels'), findsOneWidget);
+          expect(find.text('Learning Modes'), findsOneWidget);
+          expect(find.text('Free Study Journeys / Mo'), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
+      },
+    );
 
     testWidgets('HowItWorksSection renders all 3 learner workflow steps', (
       tester,
@@ -336,7 +443,150 @@ void main() {
       expect(find.text('01'), findsOneWidget);
       expect(find.text('02'), findsOneWidget);
       expect(find.text('03'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_forward_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(6));
+      expect(find.byType(Interactive3DCard), findsNWidgets(3));
+
+      // Verify hover border color on Step 02 (AppColors.emerald)
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(find.text('02')));
+      await tester.pumpAndSettle();
+
+      final step2Card = tester.widget<AnimatedContainer>(
+        find
+            .ancestor(
+              of: find.text('02'),
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
+      );
+      final step2Decoration = step2Card.decoration! as BoxDecoration;
+      expect(
+        (step2Decoration.border! as Border).top.color,
+        AppColors.emerald.withValues(alpha: 0.55),
+      );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'HowItWorksSection renders without bottom or horizontal overflow across desktop and mobile widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [
+          320.0,
+          375.0,
+          768.0,
+          900.0,
+          960.0,
+          1024.0,
+          1100.0,
+          1200.0,
+          1440.0,
+        ]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 24),
+                        child: HowItWorksSection(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('01'), findsOneWidget);
+          expect(find.text('02'), findsOneWidget);
+          expect(find.text('03'), findsOneWidget);
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
+      },
+    );
+
+    testWidgets('HowItWorksSection scrolls horizontally on mobile', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: HowItWorksSection()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Swipe horizontally to explore all 3 steps'),
+        findsOneWidget,
+      );
+      final horizontalScroll = find.byWidgetPredicate(
+        (w) =>
+            w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+      );
+      expect(horizontalScroll, findsOneWidget);
+      await tester.drag(horizontalScroll, const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('03'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('HowItWorksSection has no overflow across all breakpoints', (
+      tester,
+    ) async {
+      addTearDown(() => tester.view.resetPhysicalSize());
+      for (final width in [
+        320.0,
+        360.0,
+        390.0,
+        600.0,
+        768.0,
+        900.0,
+        1024.0,
+        1200.0,
+        1440.0,
+      ]) {
+        tester.view.physicalSize = Size(width, 900);
+        tester.view.devicePixelRatio = 1.0;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24),
+                  child: HowItWorksSection(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Overflow at width $width',
+        );
+      }
     });
 
     testWidgets(
@@ -347,25 +597,121 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         await tester.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(child: AnalyticsShowcaseSection()),
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const Scaffold(
+                body: SingleChildScrollView(child: AnalyticsShowcaseSection()),
+              ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
         expect(find.text('PERFORMANCE & WEAK-SPOT ANALYTICS'), findsOneWidget);
-        expect(find.text('Quiz Accuracy Curve'), findsOneWidget);
-        expect(find.text('Concepts Needing Reinforcement'), findsOneWidget);
+        expect(find.text('All Subjects'), findsNothing);
+        expect(find.text('STEM & CS'), findsNothing);
+        expect(find.text('Exam Prep'), findsNothing);
+        expect(find.text('Preview Remediation'), findsNothing);
 
-        await tester.tap(find.text('Preview Remediation').first);
-        await tester.pumpAndSettle();
+        // Real LearnerStandingHud & DashboardKpiCards components
+        expect(find.byType(LearnerStandingHud), findsOneWidget);
+        expect(find.byType(DashboardKpiCards), findsOneWidget);
+        expect(find.text('Gold Trophy'), findsOneWidget);
+        expect(find.text('4 / 6'), findsOneWidget);
+        expect(find.text('Trophies Unlocked'), findsOneWidget);
+        expect(find.text('Total XP Rewards'), findsOneWidget);
+        expect(find.text('1,450'), findsOneWidget);
+        expect(find.text('7 Days'), findsOneWidget);
+
+        // 4 KPI tiles inside DashboardKpiCards
+        expect(find.text('Active Study Time'), findsOneWidget);
+        expect(find.text('Learning Topics Completed'), findsOneWidget);
+        expect(find.text('Milestones Mastered'), findsOneWidget);
+        expect(find.text('Period Quiz Accuracy'), findsOneWidget);
+
+        // Quiz trend & weak concepts cards
         expect(
-          find.textContaining('Revisit the 90s visual clip'),
+          find.text('Quiz Comprehension & Accuracy Curve'),
           findsOneWidget,
         );
+        expect(
+          find.text('Performance progression across milestone quizzes'),
+          findsOneWidget,
+        );
+        expect(find.text('Quizzes: 12'), findsOneWidget);
+        expect(find.text('Questions: 36'), findsOneWidget);
+        expect(find.text('Perfect (3/3): 8'), findsOneWidget);
+        expect(find.text('Concepts to Review'), findsOneWidget);
+        expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget);
+        expect(find.text('2 to review'), findsOneWidget);
+        expect(
+          find.text('Jump straight back to steps where quiz scores dipped'),
+          findsOneWidget,
+        );
+        expect(find.text('33%'), findsOneWidget);
+        expect(find.text('0%'), findsOneWidget);
+        final reviewFinders = find.text('Review →');
+        expect(reviewFinders, findsNWidgets(2));
+        expect(
+          tester.widget<Text>(reviewFinders.first).style?.color,
+          AppColors.accentAmber,
+        );
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AnalyticsShowcaseSection renders without overflow across desktop and mobile widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [
+          375.0,
+          390.0,
+          768.0,
+          800.0,
+          900.0,
+          960.0,
+          1024.0,
+          1100.0,
+          1200.0,
+          1440.0,
+        ]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.darkTheme,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24),
+                          child: AnalyticsShowcaseSection(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Quiz Comprehension & Accuracy Curve'),
+            findsOneWidget,
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at width $width',
+          );
+        }
       },
     );
 
@@ -388,6 +734,37 @@ void main() {
       expect(find.text('UNIVERSITY & STEM MAJORS'), findsOneWidget);
       expect(find.text('RESEARCHERS & ENGINEERS'), findsOneWidget);
       expect(find.text('LIFELONG & CAREER LEARNERS'), findsOneWidget);
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+
+      final expectedHoverColors = {
+        'HIGH SCHOOL & EXAM PREP': AppColors.accentAmber,
+        'UNIVERSITY & STEM MAJORS': AppColors.blueLight,
+        'RESEARCHERS & ENGINEERS': AppColors.emerald,
+        'LIFELONG & CAREER LEARNERS': AppColors.purpleLight,
+      };
+      for (final entry in expectedHoverColors.entries) {
+        final personaFinder = find.text(entry.key);
+        await gesture.moveTo(tester.getCenter(personaFinder));
+        await tester.pumpAndSettle();
+
+        final cardContainer = tester.widget<AnimatedContainer>(
+          find
+              .ancestor(
+                of: personaFinder,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
+        );
+        final decoration = cardContainer.decoration! as BoxDecoration;
+        expect(
+          (decoration.border! as Border).top.color,
+          entry.value.withValues(alpha: 0.55),
+        );
+      }
+
       expect(tester.takeException(), isNull);
     });
   });
@@ -428,13 +805,103 @@ void main() {
         );
         expect(find.text('10-Level Mastery Ladder'), findsOneWidget);
         expect(
-          find.text('PDF, Interactive HTML & Markdown Export'),
+          find.text('6-Tier Prestige Trophy Vault'),
           findsOneWidget,
         );
+
+        // Verify XP economy summary strip pills are rendered
+        expect(find.text('+10 XP / STEP'), findsOneWidget);
+        expect(find.text('6 PRESTIGE TROPHIES'), findsOneWidget);
 
         // Verify the 4 glowing slider dots are rendered
         final sliderDotFinders = find.byType(AnimatedContainer);
         expect(sliderDotFinders, findsWidgets);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'interactive studio mockups respond to user taps across all 4 slides',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: GamifiedMasterySection()),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        // Slide 0: Tap Day 10 on Streak Multipliers
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('streak_day_10')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('streak_day_10')));
+        await tester.pumpAndSettle();
+        expect(find.text('+100% BOOST'), findsOneWidget);
+        expect(find.text('10 base + 10 = +20 XP'), findsOneWidget);
+
+        // Slide 1: Switch to Quiz Feedback and tap Option A then Option B
+        await tester.ensureVisible(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('quiz_option_A')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('quiz_option_A')));
+        await tester.pumpAndSettle();
+        expect(find.text('+40 XP EARNED'), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('quiz_option_B')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('quiz_option_B')));
+        await tester.pumpAndSettle();
+        expect(find.text('+70 XP EARNED'), findsOneWidget);
+
+        // Slide 2: Switch to Mastery Ladder and tap Level 10 (Grand Sage)
+        await tester.ensureVisible(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('ladder_level_10')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('ladder_level_10')));
+        await tester.pumpAndSettle();
+        expect(find.text('LVL 10 / 10'), findsOneWidget);
+        expect(find.text('Grand Sage'), findsOneWidget);
+
+        // Slide 3: Switch to 6-Tier Prestige Trophy Vault and tap Diamond
+        await tester.ensureVisible(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('trophy_tile_diamond')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('trophy_tile_diamond')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Diamond Trophy'), findsOneWidget);
+        expect(find.text('PRESTIGE GOAL'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },
@@ -519,11 +986,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify tile2 is active
+      // Verify slide 1 (Instant Quiz Feedback) mockup is active
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
 
@@ -538,37 +1003,73 @@ void main() {
       await gesture.moveTo(sliderCenter);
       await tester.pumpAndSettle();
 
-      // Active slide must still be tile 2!
+      // Active slide must still be slide 1!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
 
       // Now click the next chevron button
+      await tester.ensureVisible(find.byKey(const Key('slider_next_chevron')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('slider_next_chevron')));
       await tester.pumpAndSettle();
 
-      // Active slide must now be tile 3!
+      // Active slide must now be slide 2 (10-Level Mastery Ladder)!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile3.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_2')),
         findsOneWidget,
       );
 
       // Now click the prev chevron button
+      await tester.ensureVisible(find.byKey(const Key('slider_prev_chevron')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('slider_prev_chevron')));
       await tester.pumpAndSettle();
 
-      // Active slide must now be back to tile 2!
+      // Active slide must now be back to slide 1!
       expect(
-        find.byKey(
-          const ValueKey<String>('assets/images/gamification/tile2.png'),
-        ),
+        find.byKey(const ValueKey<String>('gamification_mockup_1')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('all 4 UI mockups render cleanly on mobile without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: GamifiedMasterySection()),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('feature_cards_column_mobile')),
+        findsOneWidget,
+      );
+
+      for (int i = 0; i < 4; i++) {
+        expect(
+          find.byKey(ValueKey<String>('gamification_mockup_$i')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.ensureVisible(
+          find.byKey(const Key('slider_next_chevron')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('slider_next_chevron')));
+        await tester.pumpAndSettle();
+      }
     });
   });
 
@@ -634,7 +1135,7 @@ void main() {
   });
 
   group('ModesAndLevelsSection Widget Tests', () {
-    testWidgets('renders modes and all 5 education levels switcher', (
+    testWidgets('renders 3-column desktop comparison and all 5 education levels', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1200, 900);
@@ -654,32 +1155,134 @@ void main() {
 
       expect(find.text('ADAPTIVE LEARNING MODES'), findsOneWidget);
       expect(find.text('Visual Mode'), findsWidgets);
-      expect(find.text('Deep Dive Mode'), findsOneWidget);
-      expect(find.text('Bite-Sized Mode'), findsOneWidget);
-      expect(find.text('HOW THIS MODE WORKS:'), findsOneWidget);
+      expect(find.text('Deep Dive Mode'), findsWidgets);
+      expect(find.text('Bite-Sized Mode'), findsWidgets);
+      expect(find.text('HOW THIS MODE WORKS:'), findsNWidgets(3));
       expect(find.text('Middle School'), findsOneWidget);
       expect(find.text('High School'), findsOneWidget);
-      expect(find.text('Undergraduate'), findsOneWidget);
+      expect(find.text('Undergraduate'), findsWidgets);
       expect(find.text('Graduate'), findsOneWidget);
       expect(find.text('General Curious'), findsOneWidget);
 
-      // Tap Deep Dive Mode and verify manual selection stays locked
-      await tester.tap(find.text('Deep Dive Mode'));
-      await tester.pumpAndSettle();
-      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      // Verify exact preserved bullets are present
+      expect(
+        find.textContaining('5 to 7 visual steps (around 20 minutes total)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('6 to 10 comprehensive steps (around 45 minutes total)'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Strictly capped at 4 quick steps (under 10 minutes total)'),
+        findsOneWidget,
+      );
 
-      await tester.pump(const Duration(seconds: 5));
+      // Tap Deep Dive Mode card and verify active calibration readout updates & stays locked
+      await tester.tap(find.text('Deep Dive Mode').first);
       await tester.pumpAndSettle();
-      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(
+        find.text('6–10 Steps • ~45 mins • UNIVERSITY RIGOR'),
+        findsOneWidget,
+      );
 
-      // Tap Graduate level
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('6–10 Steps • ~45 mins • UNIVERSITY RIGOR'),
+        findsOneWidget,
+      );
+
+      // Tap Graduate level and verify calibration dials update
       await tester.ensureVisible(find.text('Graduate'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Graduate'));
       await tester.pumpAndSettle();
       expect(find.text('RESEARCH & SEMINAR'), findsOneWidget);
+      expect(find.text('Socratic Challenges'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('mobile renders segmented mode switcher and locks on tap without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ModesAndLevelsSection()),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Visual'), findsOneWidget);
+      expect(find.text('Deep Dive'), findsOneWidget);
+      expect(find.text('Bite-Sized'), findsOneWidget);
+      expect(find.text('Visual Mode'), findsWidgets);
+      expect(find.text('AUTO-PREVIEWING MODES • TAP TO LOCK'), findsOneWidget);
+
+      await tester.tap(find.text('Deep Dive'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(find.text('LOCKED TO DEEP DIVE MODE'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Comprehensive & Academic Depth'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'desktop mode cards use Interactive3DCard with equal height and zero overflow across widths',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        for (final width in [1024.0, 1120.0, 1200.0, 1366.0, 1440.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: ModesAndLevelsSection(),
+                  ),
+                ),
+              ),
+            ),
+          );
+
+          await tester.pump();
+          await tester.pumpAndSettle();
+
+          final cards = find.descendant(
+            of: find.byType(ModesAndLevelsSection),
+            matching: find.byType(Interactive3DCard),
+          );
+          expect(cards, findsNWidgets(3));
+
+          final firstRect = tester.getRect(cards.at(0));
+          final secondRect = tester.getRect(cards.at(1));
+          final thirdRect = tester.getRect(cards.at(2));
+          expect(firstRect.height, equals(secondRect.height));
+          expect(secondRect.height, equals(thirdRect.height));
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow or exception at desktop width $width',
+          );
+        }
+      },
+    );
   });
 
   group('PricingSection Widget Tests', () {
@@ -708,7 +1311,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('TRANSPARENT TIERED PLANS'), findsOneWidget);
+      expect(find.text('SIMPLE, FLEXIBLE PLANS'), findsOneWidget);
+      expect(find.text('Start Free. Upgrade When Ready.'), findsOneWidget);
       expect(find.byType(PlanCard), findsNWidgets(3));
       expect(find.text('Free'), findsOneWidget);
       expect(find.text('Pro'), findsOneWidget);
@@ -814,10 +1418,8 @@ void main() {
 
       expect(find.text('EduTech'), findsOneWidget);
       expect(find.text('AI'), findsOneWidget);
-      expect(find.text('Preview'), findsOneWidget);
       expect(find.text('How It Works'), findsOneWidget);
-      expect(find.text('Compare'), findsOneWidget);
-      expect(find.text('Modes'), findsOneWidget);
+      expect(find.text('Why Us'), findsOneWidget);
       expect(find.text('Analytics'), findsOneWidget);
       expect(find.text('Pricing'), findsOneWidget);
       expect(find.text('FAQ'), findsOneWidget);
@@ -866,7 +1468,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('STUDENT & RESEARCHER REPUTATION'), findsOneWidget);
+      expect(find.text('LEARNER STORIES & REVIEWS'), findsOneWidget);
       expect(
         find.text('Loved by Ambitious Learners Worldwide'),
         findsOneWidget,
@@ -894,7 +1496,15 @@ void main() {
 
       expect(find.text('START YOUR COGNITIVE JOURNEY TODAY'), findsOneWidget);
       expect(find.text('Ready to Master Any Subject with AI?'), findsOneWidget);
+      expect(find.text('Free Starter Workspace'), findsOneWidget);
+      expect(find.text('INSTANT ACCESS'), findsOneWidget);
+      expect(find.text('AI Study Journeys'), findsOneWidget);
+      expect(find.text('10 / MO'), findsOneWidget);
+      expect(find.text('Learning Modes'), findsOneWidget);
+      expect(find.text('2 MODES'), findsOneWidget);
+      expect(find.text('INCLUDED'), findsOneWidget);
       expect(find.text('Get Started Free →'), findsOneWidget);
+      expect(find.text('Compare Plans'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Terms of Service'), findsOneWidget);
 
@@ -905,6 +1515,33 @@ void main() {
       expect(find.text('Open EduTech AI'), findsOneWidget);
       await tester.tap(find.text('Close'));
       await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Compare Plans triggers onComparePlansTap callback', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CtaFooter(onComparePlansTap: () => tapped = true),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.ensureVisible(find.text('Compare Plans'));
+      await tester.tap(find.text('Compare Plans'));
+      await tester.pump();
+
+      expect(tapped, isTrue);
       expect(tester.takeException(), isNull);
     });
   });
@@ -934,10 +1571,7 @@ void main() {
               home: const Scaffold(
                 body: SingleChildScrollView(
                   child: Column(
-                    children: [
-                      HeroTopicTryBar(),
-                      PricingSection(),
-                    ],
+                    children: [HeroTopicTryBar(), PricingSection()],
                   ),
                 ),
               ),
@@ -949,10 +1583,7 @@ void main() {
         final subtitleText = tester.widget<Text>(
           find.textContaining('Type any topic from any field below'),
         );
-        expect(
-          subtitleText.style?.color,
-          AppColors.darkPalette.textSecondary,
-        );
+        expect(subtitleText.style?.color, AppColors.darkPalette.textSecondary);
 
         final proPriceText = tester.widget<Text>(find.text(r'$180').first);
         expect(proPriceText.style?.color, AppColors.darkPalette.textPrimary);

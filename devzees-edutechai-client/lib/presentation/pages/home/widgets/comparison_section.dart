@@ -28,7 +28,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
     final double screenWidth = MediaQuery.of(context).size.width;
-    final bool isCompact = screenWidth < 880;
+    final bool isCompact = !Responsive.isDesktop(context);
     final double tableWidth = (screenWidth - 48).clamp(720.0, 1200.0);
 
     const comparisonItems = [
@@ -128,7 +128,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        SizedBox(height: isMobile ? 24 : 32),
 
         // ─── Compact / Mobile View Switcher (Table View vs Feature Cards) ───
         if (isCompact) ...[
@@ -173,15 +173,19 @@ class _ComparisonSectionState extends State<ComparisonSection> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: isMobile ? 18 : 24),
         ],
 
         // ─── Content Render: Table Matrix or Dimension Cards ───
         if (isCompact && _viewMode == _ComparisonViewMode.cards)
           Column(
-            children: comparisonItems
-                .map((item) => _buildMobileComparisonCard(item))
-                .toList(),
+            children: List.generate(
+              comparisonItems.length,
+              (i) => _buildMobileComparisonCard(
+                comparisonItems[i],
+                isLast: i == comparisonItems.length - 1,
+              ),
+            ),
           )
         else
           _buildTable(
@@ -300,11 +304,14 @@ class _ComparisonSectionState extends State<ComparisonSection> {
   }) {
     final tableBox = Container(
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.025),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1.2,
+          color: AppColors.primary.withValues(alpha: 0.42),
+          width: 1.35,
         ),
         boxShadow: [
           BoxShadow(
@@ -313,13 +320,14 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             offset: const Offset(0, 16),
           ),
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.10),
+            color: AppColors.primary.withValues(alpha: 0.14),
             blurRadius: 32,
+            spreadRadius: -4,
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(23),
         child: Column(
           children: [
             // Table Header
@@ -329,7 +337,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
                 color: AppColors.darkPalette.chipBackground,
                 border: Border(
                   bottom: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.22),
                   ),
                 ),
               ),
@@ -665,21 +673,32 @@ class _ComparisonSectionState extends State<ComparisonSection> {
     return tableBox;
   }
 
-  Widget _buildMobileComparisonCard(_ComparisonItem item) {
+  Widget _buildMobileComparisonCard(
+    _ComparisonItem item, {
+    bool isLast = false,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.only(bottom: isLast ? 0 : 16),
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.025),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1.2,
+          color: AppColors.primary.withValues(alpha: 0.40),
+          width: 1.25,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 18,
             offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            blurRadius: 20,
+            spreadRadius: -4,
           ),
         ],
       ),

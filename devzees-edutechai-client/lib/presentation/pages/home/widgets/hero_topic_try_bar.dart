@@ -754,7 +754,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
   }
 
   ({String focusTitle, String? prereqNote, List<MilestoneStep> steps})
-      _buildRoadmapFromPrompt() {
+  _buildRoadmapFromPrompt() {
     final cleanMode = _stripEmoji(_generatedMode);
     final cleanLevel = _stripEmoji(_generatedLevel);
     final normalizedPrompt = _activePrompt.trim().toLowerCase();
@@ -1027,16 +1027,13 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
 
           // Unified Prompt Composer + Live Milestone Roadmap Container
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1020),
+            constraints: const BoxConstraints(maxWidth: 1200),
             child: MouseRegion(
               onEnter: (_) => setState(() => _isContainerHovered = true),
               onExit: (_) => setState(() => _isContainerHovered = false),
               child: Container(
                 width: double.infinity,
-                margin: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 4 : 16,
-                  vertical: 8,
-                ),
+                margin: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xEC090A14),
                   borderRadius: BorderRadius.circular(24),
@@ -1085,8 +1082,9 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                           submitButtonText: '✨ Generate Milestones',
                           compactSubmitButtonText: '✨ Preview',
                           suggestedPromptsLabel: 'Browse Suggested Topics',
-                          suggestedPrompts:
-                              _presets.map((p) => p.fullPrompt).toList(),
+                          suggestedPrompts: _presets
+                              .map((p) => p.fullPrompt)
+                              .toList(),
                           onSuggestedPromptSelected: _selectSuggestedPrompt,
                           onPromptChanged: (value) {
                             _draftPrompt = value;
@@ -1225,12 +1223,15 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
       String focusTitle,
       String? prereqNote,
       List<MilestoneStep> steps,
-    }) roadmap,
+    })
+    roadmap,
     required bool isMobile,
     required bool isAuthenticated,
   }) {
-    final int safeActiveIdx =
-        _activeStepIndex.clamp(0, roadmap.steps.length - 1);
+    final int safeActiveIdx = _activeStepIndex.clamp(
+      0,
+      roadmap.steps.length - 1,
+    );
     final MilestoneStep activeStep = roadmap.steps[safeActiveIdx];
     final int totalMinutes = roadmap.steps.fold<int>(
       0,
@@ -1259,12 +1260,9 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                 animation: _revealController,
                 begin: 0.0,
                 end: 0.45,
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
+                child: Builder(
+                  builder: (context) {
+                    final iconBox = Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.16),
@@ -1275,55 +1273,89 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                         color: AppColors.blueLight,
                         size: 18,
                       ),
-                    ),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 520),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Generated Milestones: ${roadmap.focusTitle}',
-                            style: const TextStyle(
-                              color: Color(0xFFF8FAFC),
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                            ),
+                    );
+
+                    final titleColumn = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Generated Milestones: ${roadmap.focusTitle}',
+                          style: const TextStyle(
+                            color: Color(0xFFF8FAFC),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${roadmap.steps.length} Steps • ~$totalMinutes mins • ${_modalitySummary()}',
-                            style: const TextStyle(
-                              color: Color(0xFF94A3B8),
-                              fontSize: 12,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${roadmap.steps.length} Steps • ~$totalMinutes mins • ${_modalitySummary()}',
+                          style: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    );
+
+                    final prereqPill = Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentAmber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(9999),
+                        border: Border.all(
+                          color: AppColors.accentAmber.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: const Text(
+                        'PREREQUISITE WARMUP',
+                        style: TextStyle(
+                          color: AppColors.accentAmber,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    );
+
+                    if (isMobile) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (hasPrerequisiteStep) ...[
+                            Align(
+                              alignment: Alignment.topRight,
+                              child: prereqPill,
                             ),
+                            const SizedBox(height: 8),
+                          ],
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              iconBox,
+                              const SizedBox(width: 10),
+                              Expanded(child: titleColumn),
+                            ],
                           ),
                         ],
-                      ),
-                    ),
-                    if (hasPrerequisiteStep)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentAmber.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(9999),
-                          border: Border.all(
-                            color: AppColors.accentAmber.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: const Text(
-                          'PREREQUISITE WARMUP ADDED',
-                          style: TextStyle(
-                            color: AppColors.accentAmber,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                  ],
+                      );
+                    }
+
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        iconBox,
+                        const SizedBox(width: 10),
+                        Expanded(child: titleColumn),
+                        if (hasPrerequisiteStep) ...[
+                          const SizedBox(width: 12),
+                          prereqPill,
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 16),
@@ -1365,151 +1397,151 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                     key: ValueKey(
                       '${roadmap.focusTitle}_step_${activeStep.index}_${_generatedMode}_$_generatedLevel',
                     ),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.darkPalette.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.darkPalette.surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.08),
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: AppColors.primaryGradient,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'STEP ${activeStep.index + 1} OF ${roadmap.steps.length}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          if (activeStep.isPrerequisite)
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
+                                horizontal: 8,
                                 vertical: 3,
                               ),
                               decoration: BoxDecoration(
-                                gradient: AppColors.amberGradient,
+                                gradient: AppColors.primaryGradient,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
-                                'PREREQ',
-                                style: TextStyle(
+                              child: Text(
+                                'STEP ${activeStep.index + 1} OF ${roadmap.steps.length}',
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
                                 ),
                               ),
                             ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.schedule_rounded,
-                                size: 13,
-                                color: AppColors.blueLight,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '~${activeStep.estimatedMinutes} min milestone',
-                                style: const TextStyle(
-                                  color: Color(0xFFCBD5E1),
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
+                            if (activeStep.isPrerequisite)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        activeStep.title,
-                        style: const TextStyle(
-                          color: Color(0xFFF8FAFC),
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        activeStep.description,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 13.5,
-                          height: 1.5,
-                        ),
-                      ),
-                      if (activeStep.isPrerequisite &&
-                          activeStep.prerequisite != null) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentAmber.withValues(
-                              alpha: 0.10,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: AppColors.accentAmber.withValues(
-                                alpha: 0.28,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(
-                                Icons.tips_and_updates_rounded,
-                                size: 14,
-                                color: AppColors.accentAmber,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  activeStep.prerequisite!,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFDE68A),
-                                    fontSize: 12,
-                                    height: 1.4,
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.amberGradient,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'PREREQ',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
                                   ),
                                 ),
                               ),
-                            ],
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 13,
+                                  color: AppColors.blueLight,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '~${activeStep.estimatedMinutes} min milestone',
+                                  style: const TextStyle(
+                                    color: Color(0xFFCBD5E1),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          activeStep.title,
+                          style: const TextStyle(
+                            color: Color(0xFFF8FAFC),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
+                        const SizedBox(height: 6),
+                        Text(
+                          activeStep.description,
+                          style: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 13.5,
+                            height: 1.5,
+                          ),
+                        ),
+                        if (activeStep.isPrerequisite &&
+                            activeStep.prerequisite != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentAmber.withValues(
+                                alpha: 0.10,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.accentAmber.withValues(
+                                  alpha: 0.28,
+                                ),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.tips_and_updates_rounded,
+                                  size: 14,
+                                  color: AppColors.accentAmber,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    activeStep.prerequisite!,
+                                    style: const TextStyle(
+                                      color: Color(0xFFFDE68A),
+                                      fontSize: 12,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        _buildMiniWorkspacePreview(
+                          activeStep: activeStep,
+                          totalSteps: roadmap.steps.length,
+                          isMobile: isMobile,
+                        ),
                       ],
-                      const SizedBox(height: 14),
-                      _buildMiniWorkspacePreview(
-                        activeStep: activeStep,
-                        totalSteps: roadmap.steps.length,
-                        isMobile: isMobile,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1585,9 +1617,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
       decoration: BoxDecoration(
         color: AppColors.darkPalette.workspaceBackground,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(11),
@@ -1621,10 +1651,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                       width: 1,
                       color: Colors.white.withValues(alpha: 0.08),
                     ),
-                    Expanded(
-                      flex: 45,
-                      child: _buildMiniResourcesPanel(),
-                    ),
+                    Expanded(flex: 45, child: _buildMiniResourcesPanel()),
                   ],
                 ),
               ),
@@ -1645,9 +1672,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
           decoration: BoxDecoration(
             color: AppColors.darkPalette.topBarBackground,
             border: Border(
-              bottom: BorderSide(
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
             ),
           ),
           child: Row(
@@ -1897,9 +1922,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
           decoration: BoxDecoration(
             color: AppColors.darkPalette.topBarBackground,
             border: Border(
-              bottom: BorderSide(
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
+              bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
             ),
           ),
           child: Row(
@@ -1941,9 +1964,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
             decoration: BoxDecoration(
               color: AppColors.darkPalette.surface,
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.07),
-              ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
             ),
             child: Row(
               children: [
@@ -1952,7 +1973,8 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                     child: MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
-                        onTap: () => setState(() => _previewResourceTab = tab.index),
+                        onTap: () =>
+                            setState(() => _previewResourceTab = tab.index),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 4,
@@ -2047,7 +2069,9 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: _buildSkeletonBar(widthFactor: 0.78, height: 8)),
+                Expanded(
+                  child: _buildSkeletonBar(widthFactor: 0.78, height: 8),
+                ),
               ],
             ),
             const SizedBox(height: 9),
@@ -2254,8 +2278,10 @@ class _FadeSlideReveal extends StatelessWidget {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, child) {
-        final double rawT =
-            ((animation.value - begin) / (end - begin)).clamp(0.0, 1.0);
+        final double rawT = ((animation.value - begin) / (end - begin)).clamp(
+          0.0,
+          1.0,
+        );
         final double t = Curves.easeOutCubic.transform(rawT);
         return Opacity(
           opacity: t,

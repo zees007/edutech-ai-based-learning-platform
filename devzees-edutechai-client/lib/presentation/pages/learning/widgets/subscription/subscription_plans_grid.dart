@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../../core/constants/responsive.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/theme_palette.dart';
 import '../../../../../data/models/admin/subscription_tier_model.dart';
@@ -84,10 +85,24 @@ class SubscriptionPlansGrid extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool isWideDesktop = constraints.maxWidth >= 1080;
+        final double screenWidth = MediaQuery.sizeOf(context).width;
+        final bool isWideDesktop =
+            Responsive.isDesktop(context) && constraints.maxWidth >= 920;
+        final bool isTabletGrid =
+            !isMobile && !isWideDesktop && constraints.maxWidth >= 680;
+        final EdgeInsets effectivePadding = isMobile
+            ? (screenWidth < 360
+                  ? const EdgeInsets.symmetric(horizontal: 14, vertical: 18)
+                  : cardPadding)
+            : (constraints.maxWidth < 1060
+                  ? const EdgeInsets.all(22)
+                  : cardPadding);
         final double? cardWidth = isMobile
             ? double.infinity
-            : (isWideDesktop ? null : 350.0);
+            : (isWideDesktop ? null : (constraints.maxWidth - 24) / 2);
+        final double mobileCardHeight = screenWidth < 360
+            ? 890.0
+            : (screenWidth < 430 ? 835.0 : 710.0);
 
         final cardFree = PlanCard(
           key: const ValueKey('plan_card_free'),
@@ -113,7 +128,7 @@ class SubscriptionPlansGrid extends StatelessWidget {
           badgeText: 'STARTER',
           useSpacer: isWideDesktop,
           onButtonTap: isFreeCurrent ? null : () => onSelectPlan('free', 0.0),
-          padding: cardPadding,
+          padding: effectivePadding,
           width: cardWidth,
         );
 
@@ -147,7 +162,7 @@ class SubscriptionPlansGrid extends StatelessWidget {
           useSpacer: isWideDesktop,
           onButtonTap:
               isProCurrent ? null : () => onSelectPlan('pro', proRawPrice),
-          padding: cardPadding,
+          padding: effectivePadding,
           width: cardWidth,
         );
 
@@ -180,7 +195,7 @@ class SubscriptionPlansGrid extends StatelessWidget {
           onButtonTap: isUltraCurrent
               ? null
               : () => onSelectPlan('ultra', ultraRawPrice),
-          padding: cardPadding,
+          padding: effectivePadding,
           width: cardWidth,
         );
 
@@ -216,7 +231,7 @@ class SubscriptionPlansGrid extends StatelessWidget {
                   ],
                 ),
               )
-            else if (constraints.maxWidth >= 720)
+            else if (isTabletGrid)
               Wrap(
                 spacing: 24,
                 runSpacing: 24,
@@ -230,7 +245,10 @@ class SubscriptionPlansGrid extends StatelessWidget {
                     width: (constraints.maxWidth - 24) / 2,
                     child: cardPro,
                   ),
-                  SizedBox(width: constraints.maxWidth, child: cardUltra),
+                  SizedBox(
+                    width: (constraints.maxWidth - 24) / 2,
+                    child: cardUltra,
+                  ),
                 ],
               )
             else
@@ -238,7 +256,7 @@ class SubscriptionPlansGrid extends StatelessWidget {
                 cards: [cardFree, cardPro, cardUltra],
                 planTitles: const ['Starter', 'Pro ⭐', 'Ultra ✨'],
                 initialIndex: mobileInitialIdx,
-                cardHeight: 650,
+                cardHeight: mobileCardHeight,
               ),
           ],
         );
@@ -250,96 +268,99 @@ class SubscriptionPlansGrid extends StatelessWidget {
     BuildContext context, {
     required bool isAnnual,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: context.isDarkMode
-            ? AppColors.darkPalette.chipBackground
-            : const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: context.appColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(26),
-              onTap: () => onBillingCycleChanged('monthly'),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 12 : 20,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: !isAnnual ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                child: Text(
-                  isMobile ? 'Monthly' : 'Monthly Billing',
-                  style: TextStyle(
-                    color: !isAnnual
-                        ? Colors.white
-                        : context.appColors.textSecondary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: context.isDarkMode
+              ? AppColors.darkPalette.chipBackground
+              : const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: context.appColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(26),
+                onTap: () => onBillingCycleChanged('monthly'),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 20,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: !isAnnual ? AppColors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: Text(
+                    isMobile ? 'Monthly' : 'Monthly Billing',
+                    style: TextStyle(
+                      color: !isAnnual
+                          ? Colors.white
+                          : context.appColors.textSecondary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(26),
-              onTap: () => onBillingCycleChanged('annual'),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 12 : 20,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: isAnnual ? AppColors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(26),
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      isMobile ? 'Annual' : 'Annual Billing',
-                      style: TextStyle(
-                        color: isAnnual
-                            ? Colors.white
-                            : context.appColors.textSecondary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentAmber,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        catalog.getGlobalAnnualDiscountBadge(),
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(26),
+                onTap: () => onBillingCycleChanged('annual'),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isMobile ? 12 : 20,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isAnnual ? AppColors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        isMobile ? 'Annual' : 'Annual Billing',
+                        style: TextStyle(
+                          color: isAnnual
+                              ? Colors.white
+                              : context.appColors.textSecondary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentAmber,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          catalog.getGlobalAnnualDiscountBadge(),
+                          style: const TextStyle(
+                            color: Colors.black,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,107 +1,172 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
-import 'package:devzees_edutechai_client/presentation/widgets/glass_card.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
-import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:go_router/go_router.dart';
 
-/// Ultra-premium Terminal CTA & Minimalist SaaS Footer.
+class _FreeAccessRowData {
+  final Color color;
+  final String heading;
+  final String subheading;
+  final String pillText;
+
+  const _FreeAccessRowData({
+    required this.color,
+    required this.heading,
+    required this.subheading,
+    required this.pillText,
+  });
+}
+
+class _CtaTrustPillData {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _CtaTrustPillData({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+}
+
+/// Redesigned Terminal Conversion Section (`START YOUR COGNITIVE JOURNEY TODAY`)
+/// and Minimalist SaaS Footer.
+///
+/// Uses a clean two-panel layout (no nested card-in-card wrappers or 2x2 grids):
+/// - Left Panel: Badge, headline, subheading, trust pills, and primary/secondary CTAs.
+/// - Right Panel: `Free Starter Workspace` (`INSTANT ACCESS`) with a crisp
+///   row-by-row breakdown (Icon + Heading + Subheading + Pill).
+/// Adapts across all [Responsive] tiers (`isMobile`, `isTablet`, `isDesktop`, `isLargeDesktop`).
 class CtaFooter extends StatelessWidget {
-  const CtaFooter({super.key});
+  final VoidCallback? onComparePlansTap;
+
+  const CtaFooter({super.key, this.onComparePlansTap});
+
+  static const List<_CtaTrustPillData> _trustPills = [
+    _CtaTrustPillData(
+      icon: Icons.auto_awesome_rounded,
+      label: '10 FREE SESSIONS / MO',
+      color: AppColors.emerald,
+    ),
+    _CtaTrustPillData(
+      icon: Icons.credit_card_off_rounded,
+      label: 'NO CARD REQUIRED',
+      color: AppColors.blueLight,
+    ),
+    _CtaTrustPillData(
+      icon: Icons.school_rounded,
+      label: 'ALL 5 EDUCATION LEVELS',
+      color: AppColors.purpleLight,
+    ),
+  ];
+
+  static const List<_FreeAccessRowData> _freeAccessRows = [
+    _FreeAccessRowData(
+      color: AppColors.emerald,
+      heading: 'AI Study Journeys',
+      subheading: 'Adaptive 4–7 step personalized roadmaps',
+      pillText: '10 / MO',
+    ),
+    _FreeAccessRowData(
+      color: AppColors.blueLight,
+      heading: 'Learning Modes',
+      subheading: 'Visual diagrams & Bite-Sized summaries',
+      pillText: '2 MODES',
+    ),
+    _FreeAccessRowData(
+      color: AppColors.purpleLight,
+      heading: 'Education Levels',
+      subheading: 'Middle School through Graduate depth',
+      pillText: '5 LEVELS',
+    ),
+    _FreeAccessRowData(
+      color: AppColors.cyanLight,
+      heading: 'Video & Tutor Q&A',
+      subheading: 'Timestamped clip + follow-up per step',
+      pillText: '1 / STEP',
+    ),
+    _FreeAccessRowData(
+      color: AppColors.accentAmber,
+      heading: 'Quizzes, XP & History',
+      subheading: 'Streaks, 10 mastery levels, trophies & recovery',
+      pillText: 'INCLUDED',
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
+    final bool isTablet = Responsive.isTablet(context);
+    final bool isDesktop = Responsive.isDesktop(context);
+    final bool isLargeDesktop = Responsive.isLargeDesktop(context);
+
+    final double panelGap = isLargeDesktop ? 26.0 : 20.0;
 
     return Column(
       children: [
-        // ─── 1. Terminal CTA Banner ───
-        GlassCard(
-          padding: EdgeInsets.all(isMobile ? 32 : 56),
-          isGlowing: true,
-          borderRadius: 28,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Ambient radial glow behind CTA
-              Positioned(
-                top: -80,
-                child: Container(
-                  width: 360,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFF2B68F6).withValues(alpha: 0.25),
-                        const Color(0xFF9061F9).withValues(alpha: 0.12),
-                        Colors.transparent,
-                      ],
-                    ),
+        // ─── 1. Two-Panel Conversion Section ─────────────────────────────────
+        if (isDesktop)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: _ConversionCtaPanel(
+                    isMobile: false,
+                    isTablet: false,
+                    isLargeDesktop: isLargeDesktop,
+                    centered: false,
+                    onComparePlansTap: onComparePlansTap,
                   ),
                 ),
+                SizedBox(width: panelGap),
+                Expanded(
+                  flex: 6,
+                  child: _InstantAccessRowsPanel(
+                    isMobile: false,
+                    isTablet: false,
+                    isLargeDesktop: isLargeDesktop,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isTablet ? 720 : double.infinity,
               ),
-
-              Column(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Pre-header badge
-                  const SectionBadgePill(
-                    label: 'START YOUR COGNITIVE JOURNEY TODAY',
+                  _ConversionCtaPanel(
+                    isMobile: isMobile,
+                    isTablet: isTablet,
+                    isLargeDesktop: false,
+                    centered: true,
+                    onComparePlansTap: onComparePlansTap,
                   ),
-                  const SizedBox(height: 20),
-
-                  GradientText(
-                    'Ready to Master Any Subject with AI?',
-                    style: AppTextStyles.h2.copyWith(
-                      fontSize: isMobile ? 26 : 40,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.8,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Text(
-                      'Join ambitious students, researchers, and engineers learning faster with an autonomous multi-agent squad.',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.body1.copyWith(
-                        color: const Color(0xFF94A3B8),
-                        fontSize: isMobile ? 14.5 : 16.5,
-                        height: 1.55,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Dual CTA Action Pills with floating sparkle field
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 12,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _CtaSparkleField(
-                        child: _FooterPrimaryActionPill(
-                          text: 'Get Started Free →',
-                          onTap: () => context.go('/auth'),
-                        ),
-                      ),
-                    ],
+                  SizedBox(height: isMobile ? 16 : 20),
+                  _InstantAccessRowsPanel(
+                    isMobile: isMobile,
+                    isTablet: isTablet,
+                    isLargeDesktop: false,
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
 
-        const SizedBox(height: 80),
+        SizedBox(height: isMobile ? 48 : 72),
 
-        // ─── 2. Footer Bar ───
+        // ─── 2. Minimalist SaaS Footer Bar ───────────────────────────────────
         Container(
-          padding: const EdgeInsets.only(top: 36, bottom: 28),
+          padding: const EdgeInsets.only(top: 32, bottom: 28),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(
@@ -110,42 +175,11 @@ class CtaFooter extends StatelessWidget {
               ),
             ),
           ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final bool isNarrow = constraints.maxWidth < 720;
-              if (isNarrow) {
-                return Column(
+          child: isMobile
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Color(0xFF00F5D4),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Color(0xFF00F5D4),
-                                blurRadius: 6,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'EduTech AI',
-                          style: TextStyle(
-                            color: Color(0xFFEEF0F6),
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _buildBrandLockup(),
                     const SizedBox(height: 6),
                     Text(
                       '© ${DateTime.now().year} EduTech AI — engineered for autonomous deep work & mastery.',
@@ -156,10 +190,10 @@ class CtaFooter extends StatelessWidget {
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 22),
                     Wrap(
-                      spacing: 24,
-                      runSpacing: 14,
+                      spacing: 22,
+                      runSpacing: 12,
                       alignment: WrapAlignment.center,
                       children: const [
                         _FooterLink('Terms of Service'),
@@ -169,72 +203,75 @@ class CtaFooter extends StatelessWidget {
                       ],
                     ),
                   ],
-                );
-              }
-              return Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFF00F5D4),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Color(0xFF00F5D4),
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildBrandLockup(),
+                          const SizedBox(height: 6),
+                          Text(
+                            '© ${DateTime.now().year} EduTech AI — engineered for autonomous deep work & mastery.',
+                            style: const TextStyle(
+                              color: Color(0xFF8E94A8),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w400,
                             ),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'EduTech AI',
-                              style: TextStyle(
-                                color: Color(0xFFEEF0F6),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '© ${DateTime.now().year} EduTech AI — engineered for autonomous deep work & mastery.',
-                          style: const TextStyle(
-                            color: Color(0xFF8E94A8),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w400,
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 24),
-                  Wrap(
-                    spacing: 24,
-                    runSpacing: 14,
-                    alignment: WrapAlignment.end,
-                    children: const [
-                      _FooterLink('Terms of Service'),
-                      _FooterLink('Privacy Policy'),
-                      _FooterLink('Contact Support'),
-                      _FooterLink('Documentation'),
-                    ],
-                  ),
-                ],
-              );
-            },
+                    const SizedBox(width: 24),
+                    Flexible(
+                      child: Wrap(
+                        spacing: 24,
+                        runSpacing: 14,
+                        alignment: WrapAlignment.end,
+                        children: const [
+                          _FooterLink('Terms of Service'),
+                          _FooterLink('Privacy Policy'),
+                          _FooterLink('Contact Support'),
+                          _FooterLink('Documentation'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBrandLockup() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFF00F5D4),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0xFF00F5D4),
+                blurRadius: 6,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Text(
+          'EduTech AI',
+          style: TextStyle(
+            color: Color(0xFFEEF0F6),
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            letterSpacing: -0.2,
           ),
         ),
       ],
@@ -242,11 +279,483 @@ class CtaFooter extends StatelessWidget {
   }
 }
 
+/// Left Panel: Conversion Headline, Copy, Trust Pills & Action Buttons.
+class _ConversionCtaPanel extends StatelessWidget {
+  final bool isMobile;
+  final bool isTablet;
+  final bool isLargeDesktop;
+  final bool centered;
+  final VoidCallback? onComparePlansTap;
+
+  const _ConversionCtaPanel({
+    required this.isMobile,
+    required this.isTablet,
+    required this.isLargeDesktop,
+    required this.centered,
+    this.onComparePlansTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final CrossAxisAlignment align = centered
+        ? CrossAxisAlignment.center
+        : CrossAxisAlignment.start;
+    final TextAlign textAlign = centered ? TextAlign.center : TextAlign.left;
+    final double panelPadding = isMobile
+        ? 20
+        : (isTablet ? 28 : (isLargeDesktop ? 36 : 30));
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.03),
+          const Color(0xE6090A14),
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.45),
+          width: 1.35,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.14),
+            blurRadius: 28,
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: CustomPaint(
+          painter: _CtaDotMatrixPainter(
+            color: Colors.white.withValues(alpha: 0.03),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(panelPadding),
+            child: Column(
+              crossAxisAlignment: align,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SectionBadgePill(
+                  label: 'START YOUR COGNITIVE JOURNEY TODAY',
+                  dotColor: AppColors.emerald,
+                ),
+                const SizedBox(height: 18),
+                GradientText(
+                  'Ready to Master Any Subject with AI?',
+                  style: AppTextStyles.h2.copyWith(
+                    fontSize: isMobile ? 25 : (isTablet ? 31 : 34),
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.7,
+                    height: 1.15,
+                  ),
+                  textAlign: textAlign,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Create your free workspace in seconds and start learning with adaptive AI roadmaps, timestamped video lessons, and interactive quizzes.',
+                  textAlign: textAlign,
+                  style: AppTextStyles.body1.copyWith(
+                    color: const Color(0xFF94A3B8),
+                    fontSize: isMobile ? 14 : 15.5,
+                    height: 1.58,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Unified capsule trust pills
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: centered
+                      ? WrapAlignment.center
+                      : WrapAlignment.start,
+                  children: CtaFooter._trustPills.map((pill) {
+                    return Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 9 : 11,
+                        vertical: isMobile ? 4 : 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pill.color.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(9999),
+                        border: Border.all(
+                          color: pill.color.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(pill.icon, color: pill.color, size: 12),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              pill.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: pill.color,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 26),
+
+                // Primary & Secondary CTA Buttons (centered)
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _FooterPrimaryActionPill(
+                        text: 'Get Started Free →',
+                        isMobile: isMobile,
+                        onTap: () => context.go('/auth'),
+                      ),
+                      _FooterSecondaryActionPill(
+                        text: 'Compare Plans',
+                        isMobile: isMobile,
+                        onTap: onComparePlansTap ?? () => context.go('/'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Right Panel: `Free Starter Workspace` (`INSTANT ACCESS`) row-by-row entitlements.
+class _InstantAccessRowsPanel extends StatelessWidget {
+  final bool isMobile;
+  final bool isTablet;
+  final bool isLargeDesktop;
+
+  const _InstantAccessRowsPanel({
+    required this.isMobile,
+    required this.isTablet,
+    required this.isLargeDesktop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double panelPadding = isMobile
+        ? 18
+        : (isTablet ? 24 : (isLargeDesktop ? 28 : 24));
+    final rows = CtaFooter._freeAccessRows;
+
+    return Container(
+      padding: EdgeInsets.all(panelPadding),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          AppColors.emerald.withValues(alpha: 0.03),
+          const Color(0xE6090A14),
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AppColors.emerald.withValues(alpha: 0.45),
+          width: 1.35,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: AppColors.emerald.withValues(alpha: 0.12),
+            blurRadius: 28,
+            spreadRadius: -4,
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Header Row
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.emerald,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.emerald.withValues(alpha: 0.40),
+                          blurRadius: 12,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Free Starter Workspace',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Unlocked immediately upon sign-up • \$0 / mo',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.emerald,
+                      borderRadius: BorderRadius.circular(9999),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.emerald.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                        ),
+                      ],
+                    ),
+                    child: const Text(
+                      'INSTANT ACCESS',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Divider(
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+              const SizedBox(height: 12),
+
+              // Clean Row-by-Row Entitlement List (Heading + Subheading + Right Pill)
+              for (int i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: isMobile ? 9 : 10),
+                    child: Divider(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
+                  ),
+                _FreeAccessRowTile(row: rows[i], isMobile: isMobile),
+              ],
+            ],
+          ),
+
+          // Footer Readiness Line
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.darkPalette.chipBackground,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppColors.emerald.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.emerald,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FreeAccessRowTile extends StatelessWidget {
+  final _FreeAccessRowData row;
+  final bool isMobile;
+
+  const _FreeAccessRowTile({required this.row, required this.isMobile});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: isMobile ? 22 : 24,
+          height: isMobile ? 22 : 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.emerald,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.emerald.withValues(alpha: 0.38),
+                blurRadius: 8,
+              ),
+            ],
+          ),
+          child: Icon(
+            Icons.check_rounded,
+            color: Colors.white,
+            size: isMobile ? 14 : 15,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                row.heading,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isMobile ? 13 : 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              const SizedBox(height: 1.5),
+              Text(
+                row.subheading,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: const Color(0xFF94A3B8),
+                  fontSize: isMobile ? 11 : 11.5,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: row.color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(color: row.color.withValues(alpha: 0.30)),
+          ),
+          child: Text(
+            row.pillText,
+            style: TextStyle(
+              color: row.color,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.8,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CtaDotMatrixPainter extends CustomPainter {
+  final Color color;
+
+  const _CtaDotMatrixPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const double step = 24.0;
+    for (double x = 16.0; x < size.width; x += step) {
+      for (double y = 16.0; y < size.height; y += step) {
+        canvas.drawCircle(Offset(x, y), 1.0, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CtaDotMatrixPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 class _FooterPrimaryActionPill extends StatefulWidget {
   final String text;
+  final bool isMobile;
   final VoidCallback onTap;
 
-  const _FooterPrimaryActionPill({required this.text, required this.onTap});
+  const _FooterPrimaryActionPill({
+    required this.text,
+    required this.isMobile,
+    required this.onTap,
+  });
 
   @override
   State<_FooterPrimaryActionPill> createState() =>
@@ -291,22 +800,24 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: AnimatedScale(
-            scale: _isHovered ? 1.03 : 1.0,
+            scale: _isHovered ? 1.025 : 1.0,
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             child: Container(
               clipBehavior: Clip.antiAlias,
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 28),
+              height: widget.isMobile ? 46 : 48,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 22 : 26,
+              ),
               decoration: BoxDecoration(
                 gradient: AppColors.primaryGradient,
                 borderRadius: BorderRadius.circular(9999),
                 boxShadow: [
                   BoxShadow(
                     color: AppColors.primary.withValues(
-                      alpha: _isHovered ? 0.55 : 0.35,
+                      alpha: _isHovered ? 0.50 : 0.30,
                     ),
-                    blurRadius: _isHovered ? 24 : 14,
+                    blurRadius: _isHovered ? 22 : 12,
                     offset: const Offset(0, 4),
                   ),
                 ],
@@ -318,7 +829,7 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
                     widget.text,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 14.5,
+                      fontSize: 14.0,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
                     ),
@@ -339,7 +850,7 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
                                 gradient: LinearGradient(
                                   colors: [
                                     Colors.white.withValues(alpha: 0.0),
-                                    Colors.white.withValues(alpha: 0.40),
+                                    Colors.white.withValues(alpha: 0.38),
                                     Colors.white.withValues(alpha: 0.0),
                                   ],
                                 ),
@@ -359,98 +870,94 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
   }
 }
 
-/// Floating sparkle particles around the CTA action button
-class _CtaSparkleField extends StatefulWidget {
-  final Widget child;
-  const _CtaSparkleField({required this.child});
+class _FooterSecondaryActionPill extends StatefulWidget {
+  final String text;
+  final bool isMobile;
+  final VoidCallback onTap;
+
+  const _FooterSecondaryActionPill({
+    required this.text,
+    required this.isMobile,
+    required this.onTap,
+  });
 
   @override
-  State<_CtaSparkleField> createState() => _CtaSparkleFieldState();
+  State<_FooterSecondaryActionPill> createState() =>
+      _FooterSecondaryActionPillState();
 }
 
-class _CtaSparkleFieldState extends State<_CtaSparkleField>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+class _FooterSecondaryActionPillState
+    extends State<_FooterSecondaryActionPill> {
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final t = _controller.value;
-        return Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            // Orbiting sparkles
-            Positioned(
-              left: -22 + 6 * math.sin(t * 2 * math.pi),
-              top: -10 + 6 * math.cos(t * 2 * math.pi),
-              child: Opacity(
-                opacity: 0.4 + 0.6 * math.sin(t * 2 * math.pi).abs(),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFF00F5D4),
-                  size: 18,
+    return SelectionContainer.disabled(
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        cursor: SystemMouseCursors.click,
+        opaque: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedScale(
+            scale: _isHovered ? 1.03 : 1.0,
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            child: Container(
+              height: widget.isMobile ? 46 : 48,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 20 : 24,
+              ),
+              decoration: BoxDecoration(
+                color: _isHovered
+                    ? Colors.white.withValues(alpha: 0.15)
+                    : Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(9999),
+                border: Border.all(
+                  color: _isHovered
+                      ? Colors.white.withValues(alpha: 0.40)
+                      : Colors.white.withValues(alpha: 0.20),
+                  width: 1.2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.30),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                  if (_isHovered)
+                    BoxShadow(
+                      color: const Color(0xFF00F5D4).withValues(alpha: 0.20),
+                      blurRadius: 18,
+                    ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.compare_arrows_rounded,
+                    color: Color(0xFF00F5D4),
+                    size: 19,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.text,
+                    style: TextStyle(
+                      color: const Color(0xFFF1F5F9),
+                      fontSize: widget.isMobile ? 14 : 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
               ),
             ),
-            Positioned(
-              right: -22 + 6 * math.cos(t * 2 * math.pi),
-              bottom: -8 + 6 * math.sin(t * 2 * math.pi),
-              child: Opacity(
-                opacity: 0.4 + 0.6 * math.cos(t * 2 * math.pi).abs(),
-                child: const Icon(
-                  Icons.auto_awesome,
-                  color: Color(0xFFE879F9),
-                  size: 16,
-                ),
-              ),
-            ),
-            Positioned(
-              left: 36 + 6 * math.sin((t + 0.3) * 2 * math.pi),
-              bottom: -14,
-              child: Opacity(
-                opacity: 0.3 + 0.5 * math.sin((t + 0.3) * 2 * math.pi).abs(),
-                child: const Icon(
-                  Icons.star_rounded,
-                  color: Color(0xFF60A5FA),
-                  size: 14,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 44 + 6 * math.cos((t + 0.5) * 2 * math.pi),
-              top: -12,
-              child: Opacity(
-                opacity: 0.3 + 0.5 * math.cos((t + 0.5) * 2 * math.pi).abs(),
-                child: const Icon(
-                  Icons.star_rounded,
-                  color: Color(0xFF9061F9),
-                  size: 13,
-                ),
-              ),
-            ),
-            child!,
-          ],
-        );
-      },
-      child: widget.child,
+          ),
+        ),
+      ),
     );
   }
 }
