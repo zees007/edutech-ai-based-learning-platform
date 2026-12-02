@@ -53,12 +53,12 @@ class _PricingSectionState extends ConsumerState<PricingSection> {
       children: [
         // Section Header Badge
         const SectionBadgePill(
-          label: 'TRANSPARENT TIERED PLANS',
+          label: 'SIMPLE, FLEXIBLE PLANS',
           dotColor: AppColors.blueLight,
         ),
         const SizedBox(height: 18),
         GradientText(
-          'Predictable Pricing. Exponential Growth.',
+          'Start Free. Upgrade When Ready.',
           style: (isMobile ? AppTextStyles.h3 : AppTextStyles.h2).copyWith(
             fontWeight: FontWeight.w900,
           ),

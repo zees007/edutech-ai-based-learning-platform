@@ -125,6 +125,40 @@ void main() {
 
       expect(find.text('Dr. John Doe'), findsOneWidget);
     });
+
+    testWidgets('horizontal swipe rotates the circular wheel without control buttons', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            publicTestimonialsProvider.overrideWith((ref) => Future.value(mockTestimonials)),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: WallOfLoveSection(),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('wall_next_button')), findsNothing);
+      expect(find.byKey(const Key('wall_prev_button')), findsNothing);
+
+      // Swipe horizontally on the wheel to spin it
+      await tester.drag(find.text('Dr. John Doe'), const Offset(-260, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alice Smith'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

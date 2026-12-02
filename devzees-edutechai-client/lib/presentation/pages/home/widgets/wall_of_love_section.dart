@@ -174,7 +174,7 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
 
     if (itemCount <= 1) return;
 
-    _autoSlideTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || _isHovered || _animController.isAnimating) return;
       _animateToOffset((_scrollOffset.round() + 1).toDouble());
     });
@@ -219,7 +219,7 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Text(
-            'From undergraduates mastering quantum algorithms to researchers exploring CRISPR mechanisms—see why serious learners choose our autonomous cognitive squad over generic chatbots.',
+            'From high schoolers prepping for exams to university students and researchers tackling tough topics—see why learners choose EduTech AI over generic chatbots.',
             textAlign: TextAlign.center,
             style: AppTextStyles.body1.copyWith(
               color: const Color(0xFF94A3B8),
@@ -253,227 +253,174 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
-      child: Column(
-        children: [
-          // ─── 3D Wheel Stage Area ───
-          SizedBox(
-            height: 380,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final double viewportWidth = constraints.maxWidth;
+      child: SizedBox(
+        height: 450,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double viewportWidth = constraints.maxWidth;
+            final bool isMobileViewport = Responsive.isMobile(context);
+            final int count = items.length;
 
-                // Responsive cylindrical geometry parameters aligned to Responsive breakpoints:
-                final bool isMobileViewport = Responsive.isMobile(context);
-                final bool isLargeViewport =
-                    Responsive.isLargeDesktop(context) || viewportWidth >= 1200;
-                final double maxVisibleDelta;
-                final double spacingRadius;
-                final double angleStep;
+            // Tilted 360° 3D orbital carousel geometry:
+            // Tilted forward (~20° camera elevation) so cards in the back half
+            // arc upward behind the foreground cards, revealing the full circle.
+            final double wheelRadius = isMobileViewport
+                ? (viewportWidth * 0.36).clamp(112.0, 165.0)
+                : (viewportWidth * 0.44).clamp(290.0, 560.0);
+            final double verticalTilt = isMobileViewport ? 36.0 : 56.0;
+            final double verticalCenterBias = isMobileViewport ? 12.0 : 14.0;
+            final double cardWidth = math.min(viewportWidth - 32.0, 370.0);
 
-                if (isLargeViewport) {
-                  maxVisibleDelta = 3.5;
-                  spacingRadius = 880.0;
-                  angleStep = 0.40;
-                } else if (!isMobileViewport) {
-                  maxVisibleDelta = 2.5;
-                  spacingRadius = 600.0;
-                  angleStep = 0.44;
-                } else {
-                  // Only one card visible at rest on mobile view
-                  maxVisibleDelta = 0.85;
-                  spacingRadius = viewportWidth * 0.90;
-                  angleStep = 0.50;
+            return AnimatedBuilder(
+              animation: _animController,
+              builder: (context, _) {
+                final double currentOffset = _animController.isAnimating
+                    ? (_scrollAnimation?.value ?? _scrollOffset)
+                    : _scrollOffset;
+
+                final double fractionalShift =
+                    (currentOffset - currentOffset.round()).abs();
+                final double transitionFactor = math.sin(
+                  fractionalShift * math.pi,
+                );
+                final double transitionScaleDip =
+                    1.0 - (transitionFactor * 0.045);
+
+                // Include ALL items around the full 360° circle
+                final visibleData = <_CardRenderData>[];
+                for (int i = 0; i < count; i++) {
+                  final double delta = _getCircularDelta(
+                    i,
+                    currentOffset,
+                    count,
+                  );
+                  final double absDelta = delta.abs();
+                  final double clamped = absDelta.clamp(0.0, 0.85);
+                  final double t = (0.85 - clamped) / 0.85;
+                  final double focusWeight = t * t * (3.0 - 2.0 * t);
+
+                  visibleData.add(
+                    _CardRenderData(
+                      index: i,
+                      item: items[i],
+                      delta: delta,
+                      absDelta: absDelta,
+                      focusWeight: focusWeight,
+                    ),
+                  );
                 }
 
-                final double cardWidth = math.min(viewportWidth - 32.0, 370.0);
+                // 3D depth sorting: back-most cards (largest absDelta / lowest cos) first,
+                // front hero card (absDelta ~ 0) painted last on top.
+                visibleData.sort((a, b) => b.absDelta.compareTo(a.absDelta));
 
-                return AnimatedBuilder(
-                  animation: _animController,
-                  builder: (context, _) {
-                    final double currentOffset = _animController.isAnimating
-                        ? (_scrollAnimation?.value ?? _scrollOffset)
-                        : _scrollOffset;
-
-                    // Transition progress factor between integer cards [0.0 .. 0.5]
-                    final double fractionalShift =
-                        (currentOffset - currentOffset.round()).abs();
-                    // Bell-curve motion factor peaking at midpoint of slide change:
-                    final double transitionFactor = math.sin(
-                      fractionalShift * math.pi,
-                    );
-                    // Dynamic scale compression dip (-6.5%) during active sliding
-                    final double transitionScaleDip =
-                        1.0 - (transitionFactor * 0.065);
-
-                    // Compute exact relative offset and continuous focus weight for each item
-                    final visibleData = <_CardRenderData>[];
-                    for (int i = 0; i < items.length; i++) {
-                      final double delta = _getCircularDelta(
-                        i,
-                        currentOffset,
-                        items.length,
-                      );
-                      final double absDelta = delta.abs();
-                      if (absDelta <= maxVisibleDelta) {
-                        // Smooth cubic Hermite focus interpolation (0.0 background -> 1.0 center hero)
-                        final double clamped = absDelta.clamp(0.0, 0.85);
-                        final double t = (0.85 - clamped) / 0.85;
-                        final double focusWeight = t * t * (3.0 - 2.0 * t);
-
-                        visibleData.add(
-                          _CardRenderData(
-                            index: i,
-                            item: items[i],
-                            delta: delta,
-                            absDelta: absDelta,
-                            focusWeight: focusWeight,
-                          ),
-                        );
-                      }
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: (_) {
+                    _animController.stop();
+                  },
+                  onHorizontalDragUpdate: (details) {
+                    final double sensitivity =
+                        viewportWidth >= 800 ? 240.0 : 190.0;
+                    setState(() {
+                      _scrollOffset -= details.primaryDelta! / sensitivity;
+                    });
+                  },
+                  onHorizontalDragEnd: (details) {
+                    final velocity = details.primaryVelocity ?? 0.0;
+                    double target = _scrollOffset;
+                    if (velocity.abs() > 300) {
+                      target += velocity > 0 ? -1.0 : 1.0;
                     }
+                    _animateToOffset(target.roundToDouble());
+                  },
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: visibleData.map((data) {
+                      final double delta = data.delta;
+                      final double absDelta = data.absDelta;
+                      final double focusWeight = data.focusWeight;
+                      final item = data.item;
 
-                    // CRITICAL 3D DEPTH SORTING:
-                    // Sort by absolute distance from center descending.
-                    // Cards furthest in background (largest absDelta) are added FIRST,
-                    // and the active center hero card (absDelta ~ 0) is added LAST.
-                    visibleData.sort(
-                      (a, b) => b.absDelta.compareTo(a.absDelta),
-                    );
+                      // Full 360° circular angle around the wheel
+                      final double theta = count > 1
+                          ? (delta / count) * 2.0 * math.pi
+                          : 0.0;
+                      final double cosT = math.cos(theta); // +1 front .. -1 back
+                      final double sinT = math.sin(theta);
 
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: (_) {
-                        _animController.stop();
-                      },
-                      onHorizontalDragUpdate: (details) {
-                        final double sensitivity = viewportWidth >= 800
-                            ? 300.0
-                            : 220.0;
-                        setState(() {
-                          _scrollOffset -= details.primaryDelta! / sensitivity;
-                        });
-                      },
-                      onHorizontalDragEnd: (details) {
-                        final velocity = details.primaryVelocity ?? 0.0;
-                        double target = _scrollOffset;
-                        if (velocity.abs() > 300) {
-                          target += velocity > 0 ? -1.0 : 1.0;
-                        }
-                        _animateToOffset(target.roundToDouble());
-                      },
-                      child: ShaderMask(
-                        // Soft vignette fadeout at left and right edges matching reference image
-                        shaderCallback: (bounds) {
-                          return const LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: [
-                              Colors.transparent,
-                              Colors.white,
-                              Colors.white,
-                              Colors.transparent,
-                            ],
-                            stops: [0.0, 0.05, 0.95, 1.0],
-                          ).createShader(bounds);
-                        },
-                        blendMode: BlendMode.dstIn,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: visibleData.map((data) {
-                            final double delta = data.delta;
-                            final double absDelta = data.absDelta;
-                            final double focusWeight = data.focusWeight;
-                            final item = data.item;
+                      // Perspective foreshortening pulls back-half cards slightly inward
+                      final double perspectiveFactor =
+                          1.0 / (1.0 + 0.16 * (1.0 - cosT));
+                      final double xOffset =
+                          wheelRadius * sinT * perspectiveFactor;
 
-                            // 3D Cylindrical physics calculations:
-                            // Horizontal displacement along cylindrical curve with generous spacing
-                            final double xOffset =
-                                spacingRadius * math.sin(delta * angleStep);
+                      // Front tilt: front (+cosT) sits lower, back (-cosT) arcs higher
+                      // so the full rear arc peeks cleanly above the foreground cards.
+                      final double yOffset =
+                          verticalCenterBias + (verticalTilt * cosT);
 
-                            // Y-axis perspective rotation: cards on left face right, cards on right face left
-                            final double rotateY = (-delta * 0.36).clamp(
-                              -0.85,
-                              0.85,
-                            );
+                      // Smooth tangent tilt bounded by sin(theta) so back cards stay readable
+                      final double rotateY = -0.62 * sinT;
 
-                            // Base spatial scale along the 3D cylinder:
-                            // Center card has a cosine crown at 1.0, scaling smoothly down to flanks
-                            final double baseScale;
-                            if (absDelta <= 1.0) {
-                              baseScale =
-                                  0.85 +
-                                  0.15 * math.cos(absDelta * (math.pi / 2.0));
-                            } else {
-                              baseScale = (0.85 - ((absDelta - 1.0) * 0.10))
-                                  .clamp(0.60, 0.85);
-                            }
+                      // Smooth depth scaling from 1.0 (front) down to ~0.58 (back)
+                      final double depthNorm = (cosT + 1.0) * 0.5; // 1 front, 0 back
+                      final double minBackScale =
+                          isMobileViewport ? 0.54 : 0.58;
+                      final double baseScale =
+                          minBackScale + ((1.0 - minBackScale) * depthNorm);
+                      final double scale = (baseScale * transitionScaleDip)
+                          .clamp(0.52, 1.0);
 
-                            // Final scale: dynamic scale down during change, blooming scale up when locking into center
-                            final double scale =
-                                (baseScale * transitionScaleDip).clamp(
-                                  0.56,
-                                  1.0,
-                                );
+                      // Smooth depth opacity: 1.0 at front, visible ~0.30–0.42 in the back arc
+                      final double minBackOpacity =
+                          isMobileViewport ? 0.24 : 0.34;
+                      final double opacity = absDelta < 0.30
+                          ? 1.0
+                          : (minBackOpacity +
+                                    ((1.0 - minBackOpacity) *
+                                        math.pow(depthNorm, 1.35).toDouble()))
+                                .clamp(minBackOpacity, 1.0);
 
-                            // Pronounced depth translucency falloff:
-                            // Center card is 100% solid, while behind cards fade into the background
-                            final double opacity = absDelta < 0.35
-                                ? 1.0
-                                : (math.pow(0.50, absDelta).toDouble()).clamp(
-                                    0.12,
-                                    1.0,
-                                  );
-
-                            return Center(
-                              key: ValueKey(
-                                'testimonial_card_${item.feedbackId}',
-                              ),
-                              child: Transform.translate(
-                                offset: Offset(xOffset, 0),
-                                child: Transform(
-                                  alignment: Alignment.center,
-                                  transform: Matrix4.identity()
-                                    ..setEntry(
-                                      3,
-                                      2,
-                                      0.001,
-                                    ) // Camera perspective
-                                    ..rotateY(rotateY),
-                                  child: Transform.scale(
-                                    scale: scale,
-                                    child: Opacity(
-                                      opacity: opacity,
-                                      child: GestureDetector(
-                                        behavior: HitTestBehavior.opaque,
-                                        onTap: () {
-                                          if (absDelta > 0.35) {
-                                            _animateToOffset(
-                                              _scrollOffset + delta,
-                                            );
-                                          }
-                                        },
-                                        child: _TestimonialCard(
-                                          data: item,
-                                          focusWeight: focusWeight,
-                                          cardWidth: cardWidth,
-                                          index: data.index,
-                                        ),
-                                      ),
-                                    ),
+                      return Center(
+                        key: ValueKey('testimonial_card_${item.feedbackId}'),
+                        child: Transform.translate(
+                          offset: Offset(xOffset, yOffset),
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, 0.0014)
+                              ..rotateY(rotateY),
+                            child: Transform.scale(
+                              scale: scale,
+                              child: Opacity(
+                                opacity: opacity,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (absDelta > 0.35) {
+                                      _animateToOffset(_scrollOffset + delta);
+                                    }
+                                  },
+                                  child: _TestimonialCard(
+                                    data: item,
+                                    focusWeight: focusWeight,
+                                    cardWidth: cardWidth,
+                                    index: data.index,
                                   ),
                                 ),
                               ),
-                            );
-                          }).toList(),
+                            ),
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    }).toList(),
+                  ),
                 );
               },
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }

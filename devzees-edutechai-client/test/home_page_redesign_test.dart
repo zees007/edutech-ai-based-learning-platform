@@ -1311,7 +1311,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('TRANSPARENT TIERED PLANS'), findsOneWidget);
+      expect(find.text('SIMPLE, FLEXIBLE PLANS'), findsOneWidget);
+      expect(find.text('Start Free. Upgrade When Ready.'), findsOneWidget);
       expect(find.byType(PlanCard), findsNWidgets(3));
       expect(find.text('Free'), findsOneWidget);
       expect(find.text('Pro'), findsOneWidget);
