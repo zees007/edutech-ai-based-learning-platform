@@ -208,22 +208,9 @@ class _MockupWindowHeader extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                accentColor.withValues(alpha: 0.28),
-                AppColors.primaryViolet.withValues(alpha: 0.16),
-              ],
-            ),
+            color: accentColor.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: accentColor.withValues(alpha: 0.50)),
-            boxShadow: [
-              BoxShadow(
-                color: accentColor.withValues(alpha: 0.22),
-                blurRadius: 10,
-              ),
-            ],
+            border: Border.all(color: accentColor.withValues(alpha: 0.45)),
           ),
           child: Icon(icon, color: accentColor, size: 15),
         ),
@@ -352,52 +339,24 @@ class _ObsidianSubPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      padding: padding,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xD9121526), Color(0xCC0A0C18)],
-        ),
+        color: AppColors.darkPalette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: borderColor ?? Colors.white.withValues(alpha: 0.09),
+          color: borderColor ?? Colors.white.withValues(alpha: 0.08),
         ),
         boxShadow: glowColor != null
             ? [
                 BoxShadow(
-                  color: glowColor!.withValues(alpha: 0.14),
-                  blurRadius: 18,
+                  color: glowColor!.withValues(alpha: 0.10),
+                  blurRadius: 14,
                   spreadRadius: -4,
                 ),
               ]
             : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
-        child: Stack(
-          children: [
-            // Subtle top specular highlight
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                height: 1,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      Colors.white.withValues(alpha: 0.14),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(padding: padding, child: child),
-          ],
-        ),
-      ),
+      child: child,
     );
   }
 }
@@ -537,24 +496,11 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup> {
                     height: widget.isMobile ? 42 : 46,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          accent.withValues(alpha: 0.42),
-                          accent.withValues(alpha: 0.10),
-                        ],
-                      ),
+                      color: accent.withValues(alpha: 0.16),
                       border: Border.all(
-                        color: accent.withValues(alpha: 0.80),
+                        color: accent.withValues(alpha: 0.75),
                         width: 1.4,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accent.withValues(
-                            alpha: 0.20 + (_selectedDay * 0.025),
-                          ),
-                          blurRadius: 18,
-                        ),
-                      ],
                     ),
                     child: Icon(
                       Icons.local_fire_department_rounded,
@@ -1976,21 +1922,10 @@ class _PrestigeTrophyVaultMockupState
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          activeStyle.color.withValues(alpha: 0.34),
-                          activeStyle.color.withValues(alpha: 0.06),
-                        ],
-                      ),
+                      color: activeStyle.color.withValues(alpha: 0.14),
                       border: Border.all(
                         color: activeStyle.color.withValues(alpha: 0.65),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: activeStyle.color.withValues(alpha: 0.28),
-                          blurRadius: 16,
-                        ),
-                      ],
                     ),
                     child: _TrophyArtwork(
                       style: activeStyle,

@@ -181,6 +181,7 @@ class AnalyticsShowcaseSection extends StatelessWidget {
               // 1. Real Learner Standing HUD (Trophy Crest, Trophies Unlocked, Total XP Rewards, Streak)
               const LearnerStandingHud(
                 isTopBar: false,
+                useGlassCard: false,
                 standingOverride: AsyncValue.data(_previewStanding),
               ),
               const SizedBox(height: 18),

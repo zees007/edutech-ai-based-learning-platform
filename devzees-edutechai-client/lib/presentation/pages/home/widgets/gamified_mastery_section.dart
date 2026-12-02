@@ -435,117 +435,58 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
         key: const Key('slider_showcase_container'),
         width: double.infinity,
         height: isDesktop ? double.infinity : null,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Soft dual-tone ambient volumetric glow smoothly morphing with active tile
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Center(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 420),
-                    curve: Curves.easeOutCubic,
-                    width: isMobile ? 260 : 540,
-                    height: isMobile ? 220 : 380,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          activeTile.accentColor.withValues(
-                            alpha: _isSliderHovered ? 0.24 : 0.15,
-                          ),
-                          AppColors.primaryViolet.withValues(alpha: 0.08),
-                          Colors.transparent,
-                        ],
-                        stops: const [0.0, 0.55, 1.0],
-                      ),
-                    ),
-                  ),
+        child: AnimatedScale(
+          scale: _isSliderHovered ? 1.008 : 1.0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            width: double.infinity,
+            height: isDesktop ? double.infinity : null,
+            decoration: BoxDecoration(
+              color: const Color(0xE0090A14),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: activeTile.accentColor.withValues(
+                  alpha: _isSliderHovered ? 0.65 : 0.34,
                 ),
+                width: 1.25,
               ),
-            ),
-
-            // Frosted Obsidian Glass Studio Frame
-            AnimatedScale(
-              scale: _isSliderHovered ? 1.008 : 1.0,
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOutCubic,
-                width: double.infinity,
-                height: isDesktop ? double.infinity : null,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xF50E1122), Color(0xEB080A14)],
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: activeTile.accentColor.withValues(
-                      alpha: _isSliderHovered ? 0.65 : 0.34,
-                    ),
-                    width: 1.25,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.52),
-                      blurRadius: 36,
-                      offset: const Offset(0, 14),
-                    ),
-                    BoxShadow(
-                      color: activeTile.accentColor.withValues(
-                        alpha: _isSliderHovered ? 0.24 : 0.12,
-                      ),
-                      blurRadius: _isSliderHovered ? 34 : 24,
-                      spreadRadius: -4,
-                    ),
-                  ],
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.52),
+                  blurRadius: 36,
+                  offset: const Offset(0, 14),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(21),
-                  child: Stack(
-                    children: [
-                      // Subtle dot-grid studio texture
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: _DotMatrixPainter(
-                              color: Colors.white.withValues(alpha: 0.035),
-                            ),
-                          ),
+                BoxShadow(
+                  color: activeTile.accentColor.withValues(
+                    alpha: _isSliderHovered ? 0.20 : 0.10,
+                  ),
+                  blurRadius: _isSliderHovered ? 30 : 20,
+                  spreadRadius: -4,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: Stack(
+                children: [
+                  // Subtle dot-grid studio texture
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _DotMatrixPainter(
+                          color: Colors.white.withValues(alpha: 0.035),
                         ),
                       ),
-                      // Top Specular Light-Catcher Line
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: IgnorePointer(
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 350),
-                            height: 1.5,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  Colors.transparent,
-                                  activeTile.accentColor.withValues(alpha: 0.7),
-                                  AppColors.primaryPink.withValues(alpha: 0.45),
-                                  Colors.transparent,
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      stageBody,
-                    ],
+                    ),
                   ),
-                ),
+                  stageBody,
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -918,30 +859,6 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
               borderRadius: BorderRadius.circular(15),
               child: Stack(
                 children: [
-                  // Top Specular Light-Catcher
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 1,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.transparent,
-                            (widget.isSelected
-                                    ? widget.iconColor
-                                    : Colors.white)
-                                .withValues(
-                                  alpha: widget.isSelected ? 0.55 : 0.14,
-                                ),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
                   // Left Glowing Accent Rail on Selection
                   Positioned(
                     top: 10,
