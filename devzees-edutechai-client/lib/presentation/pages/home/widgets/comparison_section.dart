@@ -304,11 +304,14 @@ class _ComparisonSectionState extends State<ComparisonSection> {
   }) {
     final tableBox = Container(
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.025),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1.2,
+          color: AppColors.primary.withValues(alpha: 0.42),
+          width: 1.35,
         ),
         boxShadow: [
           BoxShadow(
@@ -317,13 +320,14 @@ class _ComparisonSectionState extends State<ComparisonSection> {
             offset: const Offset(0, 16),
           ),
           BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.10),
+            color: AppColors.primary.withValues(alpha: 0.14),
             blurRadius: 32,
+            spreadRadius: -4,
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(23),
         child: Column(
           children: [
             // Table Header
@@ -333,7 +337,7 @@ class _ComparisonSectionState extends State<ComparisonSection> {
                 color: AppColors.darkPalette.chipBackground,
                 border: Border(
                   bottom: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.22),
                   ),
                 ),
               ),
@@ -676,17 +680,25 @@ class _ComparisonSectionState extends State<ComparisonSection> {
     return Container(
       margin: EdgeInsets.only(bottom: isLast ? 0 : 16),
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.025),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.10),
-          width: 1.2,
+          color: AppColors.primary.withValues(alpha: 0.40),
+          width: 1.25,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.35),
             blurRadius: 18,
             offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.10),
+            blurRadius: 20,
+            spreadRadius: -4,
           ),
         ],
       ),

@@ -307,17 +307,25 @@ class _ConversionCtaPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.primary.withValues(alpha: 0.03),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.09),
-          width: 1.1,
+          color: AppColors.primary.withValues(alpha: 0.45),
+          width: 1.35,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.48),
             blurRadius: 32,
             offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.14),
+            blurRadius: 28,
+            spreadRadius: -4,
           ),
         ],
       ),
@@ -459,17 +467,25 @@ class _InstantAccessRowsPanel extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(panelPadding),
       decoration: BoxDecoration(
-        color: const Color(0xE0090A14),
+        color: Color.alphaBlend(
+          AppColors.emerald.withValues(alpha: 0.03),
+          const Color(0xE6090A14),
+        ),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.emerald.withValues(alpha: 0.25),
-          width: 1.1,
+          color: AppColors.emerald.withValues(alpha: 0.45),
+          width: 1.35,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.48),
             blurRadius: 32,
             offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: AppColors.emerald.withValues(alpha: 0.12),
+            blurRadius: 28,
+            spreadRadius: -4,
           ),
         ],
       ),
@@ -589,7 +605,9 @@ class _InstantAccessRowsPanel extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.darkPalette.chipBackground,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                border: Border.all(
+                  color: AppColors.emerald.withValues(alpha: 0.18),
+                ),
               ),
               child: Row(
                 children: [

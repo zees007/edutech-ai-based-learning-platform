@@ -159,18 +159,24 @@ class AnalyticsShowcaseSection extends StatelessWidget {
           width: double.infinity,
           padding: EdgeInsets.all(isMobile ? 14 : (isTablet ? 20 : 24)),
           decoration: BoxDecoration(
-            color: const Color(0xE0090A14),
+            color: Color.alphaBlend(
+              AppColors.emerald.withValues(alpha: 0.025),
+              const Color(0xE6090A14),
+            ),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            border: Border.all(
+              color: AppColors.emerald.withValues(alpha: 0.42),
+              width: 1.35,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.55),
-                blurRadius: 40,
+                color: Colors.black.withValues(alpha: 0.52),
+                blurRadius: 36,
                 offset: const Offset(0, 14),
               ),
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.10),
-                blurRadius: 32,
+                color: AppColors.emerald.withValues(alpha: 0.12),
+                blurRadius: 30,
                 spreadRadius: -4,
               ),
             ],
@@ -239,7 +245,7 @@ class AnalyticsShowcaseSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.darkPalette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppColors.emerald.withValues(alpha: 0.22)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,7 +367,7 @@ class AnalyticsShowcaseSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.darkPalette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppColors.accentAmber.withValues(alpha: 0.22)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
