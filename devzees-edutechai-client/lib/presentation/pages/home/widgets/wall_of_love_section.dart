@@ -201,7 +201,7 @@ class _WallOfLoveSectionState extends ConsumerState<WallOfLoveSection>
       children: [
         // ─── Section Header Badge ───
         const SectionBadgePill(
-          label: 'STUDENT & RESEARCHER REPUTATION',
+          label: 'LEARNER STORIES & REVIEWS',
           dotColor: AppColors.accentAmber,
         ),
         const SizedBox(height: 20),

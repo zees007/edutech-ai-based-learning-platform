@@ -67,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Check header and headlines
-      expect(find.text('STUDENT & RESEARCHER REPUTATION'), findsOneWidget);
+      expect(find.text('LEARNER STORIES & REVIEWS'), findsOneWidget);
       expect(find.text('Loved by Ambitious Learners Worldwide'), findsOneWidget);
 
       // Check rendered names

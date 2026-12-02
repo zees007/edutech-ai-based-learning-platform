@@ -1467,7 +1467,7 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('STUDENT & RESEARCHER REPUTATION'), findsOneWidget);
+      expect(find.text('LEARNER STORIES & REVIEWS'), findsOneWidget);
       expect(
         find.text('Loved by Ambitious Learners Worldwide'),
         findsOneWidget,
