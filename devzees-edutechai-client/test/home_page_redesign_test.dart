@@ -1395,8 +1395,11 @@ void main() {
       expect(find.text('Ready to Master Any Subject with AI?'), findsOneWidget);
       expect(find.text('Free Starter Workspace'), findsOneWidget);
       expect(find.text('INSTANT ACCESS'), findsOneWidget);
-      expect(find.text('10 / mo'), findsOneWidget);
-      expect(find.text('Visual & Bite-Sized'), findsOneWidget);
+      expect(find.text('AI Study Journeys'), findsOneWidget);
+      expect(find.text('10 / MO'), findsOneWidget);
+      expect(find.text('Learning Modes'), findsOneWidget);
+      expect(find.text('2 MODES'), findsOneWidget);
+      expect(find.text('INCLUDED'), findsOneWidget);
       expect(find.text('Get Started Free →'), findsOneWidget);
       expect(find.text('Compare Plans'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
@@ -1409,6 +1412,33 @@ void main() {
       expect(find.text('Open EduTech AI'), findsOneWidget);
       await tester.tap(find.text('Close'));
       await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Compare Plans triggers onComparePlansTap callback', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      bool tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CtaFooter(onComparePlansTap: () => tapped = true),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.ensureVisible(find.text('Compare Plans'));
+      await tester.tap(find.text('Compare Plans'));
+      await tester.pump();
+
+      expect(tapped, isTrue);
       expect(tester.takeException(), isNull);
     });
   });

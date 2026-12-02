@@ -5,6 +5,7 @@ import 'package:devzees_edutechai_client/core/services/subscription_service.dart
 import 'package:devzees_edutechai_client/data/models/subscription/payment_models.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/home_page.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/analytics_showcase_section.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/cta_footer.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/gamified_mastery_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/pricing_section.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/use_cases_section.dart';
@@ -69,6 +70,7 @@ void main() {
                     UseCasesSection(),
                     WallOfLoveSection(),
                     PricingSection(),
+                    CtaFooter(),
                   ],
                 ),
               ),

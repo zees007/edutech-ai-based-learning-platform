@@ -49,7 +49,7 @@ class TrustMetricsStrip extends StatelessWidget {
     ),
     _TrustMetric(
       number: '10',
-      title: 'Free Study Journeys / Mo',
+      title: 'Free Study Journeys / Month',
       subtitle: 'Start free • No credit card needed',
       color: AppColors.emerald,
       icon: Icons.auto_awesome_rounded,

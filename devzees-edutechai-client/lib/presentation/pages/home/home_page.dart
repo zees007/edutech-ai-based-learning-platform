@@ -317,11 +317,14 @@ class _HomePageState extends ConsumerState<HomePage> {
 
                               // ─── 14. Terminal CTA Footer ───
                               SizedBox(height: sectionGap),
-                              const RepaintBoundary(
+                              RepaintBoundary(
                                 child: ScrollFadeIn(
-                                  offset: Offset(0, 30),
-                                  duration: Duration(milliseconds: 700),
-                                  child: CtaFooter(),
+                                  offset: const Offset(0, 30),
+                                  duration: const Duration(milliseconds: 700),
+                                  child: CtaFooter(
+                                    onComparePlansTap: () =>
+                                        _scrollToSection('pricing'),
+                                  ),
                                 ),
                               ),
                             ],

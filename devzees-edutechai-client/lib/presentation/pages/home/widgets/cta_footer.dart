@@ -6,19 +6,17 @@ import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:go_router/go_router.dart';
 
-class _FreeQuotaTileData {
-  final IconData icon;
+class _FreeAccessRowData {
   final Color color;
-  final String metric;
-  final String title;
-  final String subtitle;
+  final String heading;
+  final String subheading;
+  final String pillText;
 
-  const _FreeQuotaTileData({
-    required this.icon,
+  const _FreeAccessRowData({
     required this.color,
-    required this.metric,
-    required this.title,
-    required this.subtitle,
+    required this.heading,
+    required this.subheading,
+    required this.pillText,
   });
 }
 
@@ -34,15 +32,18 @@ class _CtaTrustPillData {
   });
 }
 
-/// Redesigned Terminal Conversion Banner (`START YOUR COGNITIVE JOURNEY TODAY`)
+/// Redesigned Terminal Conversion Section (`START YOUR COGNITIVE JOURNEY TODAY`)
 /// and Minimalist SaaS Footer.
 ///
-/// Features a clean solid obsidian conversion container (`#090A14`) paired with
-/// a modern Bento-style `Free Starter Workspace` (`INSTANT ACCESS`) card detailing
-/// the exact Free tier entitlements from [SubscriptionPlansGrid] across all
-/// [Responsive] breakpoints (`isMobile`, `isTablet`, `isDesktop`, `isLargeDesktop`).
+/// Uses a clean two-panel layout (no nested card-in-card wrappers or 2x2 grids):
+/// - Left Panel: Badge, headline, subheading, trust pills, and primary/secondary CTAs.
+/// - Right Panel: `Free Starter Workspace` (`INSTANT ACCESS`) with a crisp
+///   row-by-row breakdown (Icon + Heading + Subheading + Pill).
+/// Adapts across all [Responsive] tiers (`isMobile`, `isTablet`, `isDesktop`, `isLargeDesktop`).
 class CtaFooter extends StatelessWidget {
-  const CtaFooter({super.key});
+  final VoidCallback? onComparePlansTap;
+
+  const CtaFooter({super.key, this.onComparePlansTap});
 
   static const List<_CtaTrustPillData> _trustPills = [
     _CtaTrustPillData(
@@ -62,40 +63,37 @@ class CtaFooter extends StatelessWidget {
     ),
   ];
 
-  static const List<_FreeQuotaTileData> _freeQuotaTiles = [
-    _FreeQuotaTileData(
-      icon: Icons.auto_awesome_rounded,
+  static const List<_FreeAccessRowData> _freeAccessRows = [
+    _FreeAccessRowData(
       color: AppColors.emerald,
-      metric: '10 / mo',
-      title: 'AI Study Journeys',
-      subtitle: 'Adaptive 4–7 step roadmaps',
+      heading: 'AI Study Journeys',
+      subheading: 'Adaptive 4–7 step personalized roadmaps',
+      pillText: '10 / MO',
     ),
-    _FreeQuotaTileData(
-      icon: Icons.smart_display_rounded,
+    _FreeAccessRowData(
       color: AppColors.blueLight,
-      metric: '2 Modes',
-      title: 'Visual & Bite-Sized',
-      subtitle: 'Diagrams & fast summaries',
+      heading: 'Learning Modes',
+      subheading: 'Visual diagrams & Bite-Sized summaries',
+      pillText: '2 MODES',
     ),
-    _FreeQuotaTileData(
-      icon: Icons.school_rounded,
+    _FreeAccessRowData(
       color: AppColors.purpleLight,
-      metric: '5 Levels',
-      title: 'Middle School → Grad',
-      subtitle: 'Tailored depth & analogies',
+      heading: 'Education Levels',
+      subheading: 'Middle School through Graduate depth',
+      pillText: '5 LEVELS',
     ),
-    _FreeQuotaTileData(
-      icon: Icons.play_circle_outline_rounded,
+    _FreeAccessRowData(
       color: AppColors.cyanLight,
-      metric: '1 / step',
-      title: 'Cued Video & Tutor Q&A',
-      subtitle: 'Exact-second clip + follow-up',
+      heading: 'Video & Tutor Q&A',
+      subheading: 'Timestamped clip + follow-up per step',
+      pillText: '1 / STEP',
     ),
-  ];
-
-  static const List<String> _includedPerks = [
-    'Milestone Quizzes & XP Streaks',
-    'Saved Session History & Trophies',
+    _FreeAccessRowData(
+      color: AppColors.accentAmber,
+      heading: 'Quizzes, XP & History',
+      subheading: 'Streaks, 10 mastery levels, trophies & recovery',
+      pillText: 'INCLUDED',
+    ),
   ];
 
   @override
@@ -105,90 +103,64 @@ class CtaFooter extends StatelessWidget {
     final bool isDesktop = Responsive.isDesktop(context);
     final bool isLargeDesktop = Responsive.isLargeDesktop(context);
 
-    final double cardPadding = isMobile
-        ? 18
-        : (isTablet ? 28 : (isLargeDesktop ? 40 : 32));
+    final double panelGap = isLargeDesktop ? 26.0 : 20.0;
 
     return Column(
       children: [
-        // ─── 1. Clean Solid Obsidian Conversion Banner ───────────────────────
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: const Color(0xE0090A14),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.10),
-              width: 1.1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.50),
-                blurRadius: 36,
-                offset: const Offset(0, 14),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(23),
-            child: Stack(
+        // ─── 1. Two-Panel Conversion Section ─────────────────────────────────
+        if (isDesktop)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Subtle studio dot-matrix texture
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _CtaDotMatrixPainter(
-                        color: Colors.white.withValues(alpha: 0.03),
-                      ),
-                    ),
+                Expanded(
+                  flex: 6,
+                  child: _ConversionCtaPanel(
+                    isMobile: false,
+                    isTablet: false,
+                    isLargeDesktop: isLargeDesktop,
+                    centered: false,
+                    onComparePlansTap: onComparePlansTap,
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.all(cardPadding),
-                  child: isDesktop
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              flex: 6,
-                              child: _buildConversionCopyColumn(
-                                context,
-                                isMobile: false,
-                                isTablet: false,
-                                centered: false,
-                              ),
-                            ),
-                            SizedBox(width: isLargeDesktop ? 36 : 26),
-                            Expanded(
-                              flex: 6,
-                              child: _FreeInstantAccessCard(
-                                isMobile: false,
-                                isLargeDesktop: isLargeDesktop,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildConversionCopyColumn(
-                              context,
-                              isMobile: isMobile,
-                              isTablet: isTablet,
-                              centered: true,
-                            ),
-                            SizedBox(height: isMobile ? 22 : 26),
-                            _FreeInstantAccessCard(
-                              isMobile: isMobile,
-                              isLargeDesktop: false,
-                            ),
-                          ],
-                        ),
+                SizedBox(width: panelGap),
+                Expanded(
+                  flex: 6,
+                  child: _InstantAccessRowsPanel(
+                    isMobile: false,
+                    isTablet: false,
+                    isLargeDesktop: isLargeDesktop,
+                  ),
                 ),
               ],
             ),
+          )
+        else
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isTablet ? 720 : double.infinity,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ConversionCtaPanel(
+                    isMobile: isMobile,
+                    isTablet: isTablet,
+                    isLargeDesktop: false,
+                    centered: true,
+                    onComparePlansTap: onComparePlansTap,
+                  ),
+                  SizedBox(height: isMobile ? 16 : 20),
+                  _InstantAccessRowsPanel(
+                    isMobile: isMobile,
+                    isTablet: isTablet,
+                    isLargeDesktop: false,
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
 
         SizedBox(height: isMobile ? 48 : 72),
 
@@ -254,16 +226,18 @@ class CtaFooter extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 24),
-                    Wrap(
-                      spacing: 24,
-                      runSpacing: 14,
-                      alignment: WrapAlignment.end,
-                      children: const [
-                        _FooterLink('Terms of Service'),
-                        _FooterLink('Privacy Policy'),
-                        _FooterLink('Contact Support'),
-                        _FooterLink('Documentation'),
-                      ],
+                    Flexible(
+                      child: Wrap(
+                        spacing: 24,
+                        runSpacing: 14,
+                        alignment: WrapAlignment.end,
+                        children: const [
+                          _FooterLink('Terms of Service'),
+                          _FooterLink('Privacy Policy'),
+                          _FooterLink('Contact Support'),
+                          _FooterLink('Documentation'),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -303,334 +277,345 @@ class CtaFooter extends StatelessWidget {
       ],
     );
   }
+}
 
-  Widget _buildConversionCopyColumn(
-    BuildContext context, {
-    required bool isMobile,
-    required bool isTablet,
-    required bool centered,
-  }) {
+/// Left Panel: Conversion Headline, Copy, Trust Pills & Action Buttons.
+class _ConversionCtaPanel extends StatelessWidget {
+  final bool isMobile;
+  final bool isTablet;
+  final bool isLargeDesktop;
+  final bool centered;
+  final VoidCallback? onComparePlansTap;
+
+  const _ConversionCtaPanel({
+    required this.isMobile,
+    required this.isTablet,
+    required this.isLargeDesktop,
+    required this.centered,
+    this.onComparePlansTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final CrossAxisAlignment align = centered
         ? CrossAxisAlignment.center
         : CrossAxisAlignment.start;
     final TextAlign textAlign = centered ? TextAlign.center : TextAlign.left;
+    final double panelPadding = isMobile
+        ? 20
+        : (isTablet ? 28 : (isLargeDesktop ? 36 : 30));
 
-    return Column(
-      crossAxisAlignment: align,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SectionBadgePill(
-          label: 'START YOUR COGNITIVE JOURNEY TODAY',
-          dotColor: AppColors.emerald,
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xE0090A14),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.09),
+          width: 1.1,
         ),
-        const SizedBox(height: 18),
-        GradientText(
-          'Ready to Master Any Subject with AI?',
-          style: AppTextStyles.h2.copyWith(
-            fontSize: isMobile ? 25 : (isTablet ? 32 : 36),
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.7,
-            height: 1.15,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
           ),
-          textAlign: textAlign,
-        ),
-        const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
-          child: Text(
-            'Create your free workspace in seconds and start learning with adaptive AI roadmaps, timestamped video lessons, and interactive quizzes.',
-            textAlign: textAlign,
-            style: AppTextStyles.body1.copyWith(
-              color: const Color(0xFF94A3B8),
-              fontSize: isMobile ? 14 : 16,
-              height: 1.55,
-            ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(21),
+        child: CustomPaint(
+          painter: _CtaDotMatrixPainter(
+            color: Colors.white.withValues(alpha: 0.03),
           ),
-        ),
-        const SizedBox(height: 18),
-
-        // Unified capsule trust pills
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-          children: _trustPills.map((pill) {
-            return Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: isMobile ? 9 : 11,
-                vertical: isMobile ? 4 : 5,
-              ),
-              decoration: BoxDecoration(
-                color: pill.color.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(9999),
-                border: Border.all(color: pill.color.withValues(alpha: 0.30)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(pill.icon, color: pill.color, size: 12),
-                  const SizedBox(width: 5),
-                  Text(
-                    pill.label,
-                    style: TextStyle(
-                      color: pill.color,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
+          child: Padding(
+            padding: EdgeInsets.all(panelPadding),
+            child: Column(
+              crossAxisAlignment: align,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SectionBadgePill(
+                  label: 'START YOUR COGNITIVE JOURNEY TODAY',
+                  dotColor: AppColors.emerald,
+                ),
+                const SizedBox(height: 18),
+                GradientText(
+                  'Ready to Master Any Subject with AI?',
+                  style: AppTextStyles.h2.copyWith(
+                    fontSize: isMobile ? 25 : (isTablet ? 31 : 34),
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.7,
+                    height: 1.15,
                   ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 24),
+                  textAlign: textAlign,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Create your free workspace in seconds and start learning with adaptive AI roadmaps, timestamped video lessons, and interactive quizzes.',
+                  textAlign: textAlign,
+                  style: AppTextStyles.body1.copyWith(
+                    color: const Color(0xFF94A3B8),
+                    fontSize: isMobile ? 14 : 15.5,
+                    height: 1.58,
+                  ),
+                ),
+                const SizedBox(height: 20),
 
-        // Primary & Secondary CTA Buttons
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: centered ? WrapAlignment.center : WrapAlignment.start,
-          children: [
-            _FooterPrimaryActionPill(
-              text: 'Get Started Free →',
-              onTap: () => context.go('/auth'),
+                // Unified capsule trust pills
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: centered
+                      ? WrapAlignment.center
+                      : WrapAlignment.start,
+                  children: CtaFooter._trustPills.map((pill) {
+                    return Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 9 : 11,
+                        vertical: isMobile ? 4 : 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: pill.color.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(9999),
+                        border: Border.all(
+                          color: pill.color.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(pill.icon, color: pill.color, size: 12),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              pill.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: pill.color,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 26),
+
+                // Primary & Secondary CTA Buttons (centered)
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _FooterPrimaryActionPill(
+                        text: 'Get Started Free →',
+                        isMobile: isMobile,
+                        onTap: () => context.go('/auth'),
+                      ),
+                      _FooterSecondaryActionPill(
+                        text: 'Compare Plans',
+                        isMobile: isMobile,
+                        onTap: onComparePlansTap ?? () => context.go('/'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            _FooterSecondaryActionPill(
-              text: 'Compare Plans',
-              onTap: () => context.go('/subscription'),
-            ),
-          ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }
 
-/// Modern Bento card displaying exact Free tier entitlements unlocked upon sign-up.
-class _FreeInstantAccessCard extends StatelessWidget {
+/// Right Panel: `Free Starter Workspace` (`INSTANT ACCESS`) row-by-row entitlements.
+class _InstantAccessRowsPanel extends StatelessWidget {
   final bool isMobile;
+  final bool isTablet;
   final bool isLargeDesktop;
 
-  const _FreeInstantAccessCard({
+  const _InstantAccessRowsPanel({
     required this.isMobile,
+    required this.isTablet,
     required this.isLargeDesktop,
   });
 
   @override
   Widget build(BuildContext context) {
+    final double panelPadding = isMobile
+        ? 18
+        : (isTablet ? 24 : (isLargeDesktop ? 28 : 24));
+    final rows = CtaFooter._freeAccessRows;
+
     return Container(
-      padding: EdgeInsets.all(isMobile ? 14 : (isLargeDesktop ? 20 : 18)),
+      padding: EdgeInsets.all(panelPadding),
       decoration: BoxDecoration(
-        color: AppColors.darkPalette.surface,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xE0090A14),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: AppColors.emerald.withValues(alpha: 0.24),
+          color: AppColors.emerald.withValues(alpha: 0.25),
+          width: 1.1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.48),
+            blurRadius: 32,
+            offset: const Offset(0, 12),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Top Header Row: Title + $0 / MO + INSTANT ACCESS pill
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          // Header Row
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.emerald.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.emerald.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.bolt_rounded,
-                  color: AppColors.emerald,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Free Starter Workspace',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    SizedBox(height: 1),
-                    Text(
-                      'Unlocked immediately on sign-up',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.emerald,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.emerald.withValues(alpha: 0.40),
+                          blurRadius: 12,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.bolt_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Free Starter Workspace',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Unlocked immediately upon sign-up • \$0 / mo',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 11.2,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3,
+                      horizontal: 10,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.emerald.withValues(alpha: 0.10),
+                      color: AppColors.emerald,
                       borderRadius: BorderRadius.circular(9999),
-                      border: Border.all(
-                        color: AppColors.emerald.withValues(alpha: 0.30),
-                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.emerald.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                        ),
+                      ],
                     ),
                     child: const Text(
                       'INSTANT ACCESS',
                       style: TextStyle(
-                        color: AppColors.emerald,
-                        fontSize: 9.0,
+                        color: Colors.white,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  const Text(
-                    '\$0 / mo forever',
-                    style: TextStyle(
-                      color: Color(0xFFCBD5E1),
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
-                  ),
                 ],
               ),
+              const SizedBox(height: 16),
+              Divider(
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+              const SizedBox(height: 12),
+
+              // Clean Row-by-Row Entitlement List (Heading + Subheading + Right Pill)
+              for (int i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: isMobile ? 9 : 10),
+                    child: Divider(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: 0.06),
+                    ),
+                  ),
+                _FreeAccessRowTile(row: rows[i], isMobile: isMobile),
+              ],
             ],
           ),
-          const SizedBox(height: 14),
 
-          // 2x2 Bento Grid of Core Free Quotas (1-col fallback below 360px)
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final bool singleCol = constraints.maxWidth < 310;
-              final tiles = CtaFooter._freeQuotaTiles;
-
-              if (singleCol) {
-                return Column(
-                  children: [
-                    for (int i = 0; i < tiles.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 8),
-                      _FreeQuotaBentoTile(tile: tiles[i]),
-                    ],
-                  ],
-                );
-              }
-
-              return Column(
+          // Footer Readiness Line
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.darkPalette.chipBackground,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              ),
+              child: Row(
                 children: [
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _FreeQuotaBentoTile(tile: tiles[0])),
-                        const SizedBox(width: 9),
-                        Expanded(child: _FreeQuotaBentoTile(tile: tiles[1])),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _FreeQuotaBentoTile(tile: tiles[2])),
-                        const SizedBox(width: 9),
-                        Expanded(child: _FreeQuotaBentoTile(tile: tiles[3])),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-
-          // Included Gamification & History Strip
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.darkPalette.chipBackground,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-            ),
-            child: Wrap(
-              spacing: 14,
-              runSpacing: 6,
-              alignment: WrapAlignment.spaceBetween,
-              children: CtaFooter._includedPerks.map((perk) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.check_circle_rounded,
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
                       color: AppColors.emerald,
-                      size: 14,
                     ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        perk,
-                        style: const TextStyle(
-                          color: Color(0xFFE2E8F0),
-                          fontSize: 11.2,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Setup Readiness Footer
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.emerald,
-                ),
-              ),
-              const SizedBox(width: 7),
-              const Expanded(
-                child: Text(
-                  'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Color(0xFF94A3B8),
-                    fontSize: 10.8,
-                    fontWeight: FontWeight.w600,
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ],
       ),
@@ -638,80 +623,86 @@ class _FreeInstantAccessCard extends StatelessWidget {
   }
 }
 
-class _FreeQuotaBentoTile extends StatelessWidget {
-  final _FreeQuotaTileData tile;
+class _FreeAccessRowTile extends StatelessWidget {
+  final _FreeAccessRowData row;
+  final bool isMobile;
 
-  const _FreeQuotaBentoTile({required this.tile});
+  const _FreeAccessRowTile({required this.row, required this.isMobile});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: AppColors.darkPalette.chipBackground,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: tile.color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: tile.color.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Icon(tile.icon, color: tile.color, size: 14),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: isMobile ? 22 : 24,
+          height: isMobile ? 22 : 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.emerald,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.emerald.withValues(alpha: 0.38),
+                blurRadius: 8,
               ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  tile.metric,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: tile.color,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+            ],
+          ),
+          child: Icon(
+            Icons.check_rounded,
+            color: Colors.white,
+            size: isMobile ? 14 : 15,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                row.heading,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isMobile ? 13 : 13.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              const SizedBox(height: 1.5),
+              Text(
+                row.subheading,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: const Color(0xFF94A3B8),
+                  fontSize: isMobile ? 11 : 11.5,
+                  height: 1.3,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            tile.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12.2,
+        ),
+        const SizedBox(width: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(
+            color: row.color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(color: row.color.withValues(alpha: 0.30)),
+          ),
+          child: Text(
+            row.pillText,
+            style: TextStyle(
+              color: row.color,
+              fontSize: 9.5,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.1,
+              letterSpacing: 0.8,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            tile.subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF94A3B8),
-              fontSize: 10.5,
-              height: 1.3,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -739,9 +730,14 @@ class _CtaDotMatrixPainter extends CustomPainter {
 
 class _FooterPrimaryActionPill extends StatefulWidget {
   final String text;
+  final bool isMobile;
   final VoidCallback onTap;
 
-  const _FooterPrimaryActionPill({required this.text, required this.onTap});
+  const _FooterPrimaryActionPill({
+    required this.text,
+    required this.isMobile,
+    required this.onTap,
+  });
 
   @override
   State<_FooterPrimaryActionPill> createState() =>
@@ -791,8 +787,10 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
             curve: Curves.easeOutCubic,
             child: Container(
               clipBehavior: Clip.antiAlias,
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 26),
+              height: widget.isMobile ? 46 : 48,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 22 : 26,
+              ),
               decoration: BoxDecoration(
                 gradient: AppColors.primaryGradient,
                 borderRadius: BorderRadius.circular(9999),
@@ -856,9 +854,14 @@ class _FooterPrimaryActionPillState extends State<_FooterPrimaryActionPill>
 
 class _FooterSecondaryActionPill extends StatefulWidget {
   final String text;
+  final bool isMobile;
   final VoidCallback onTap;
 
-  const _FooterSecondaryActionPill({required this.text, required this.onTap});
+  const _FooterSecondaryActionPill({
+    required this.text,
+    required this.isMobile,
+    required this.onTap,
+  });
 
   @override
   State<_FooterSecondaryActionPill> createState() =>
@@ -880,30 +883,58 @@ class _FooterSecondaryActionPillState
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: AnimatedContainer(
+          child: AnimatedScale(
+            scale: _isHovered ? 1.03 : 1.0,
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
-            height: 46,
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: _isHovered
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : AppColors.darkPalette.surface,
-              borderRadius: BorderRadius.circular(9999),
-              border: Border.all(
-                color: _isHovered
-                    ? Colors.white.withValues(alpha: 0.28)
-                    : Colors.white.withValues(alpha: 0.14),
+            child: Container(
+              height: widget.isMobile ? 46 : 48,
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isMobile ? 20 : 24,
               ),
-            ),
-            child: Text(
-              widget.text,
-              style: TextStyle(
-                color: _isHovered ? Colors.white : const Color(0xFFCBD5E1),
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.1,
+              decoration: BoxDecoration(
+                color: _isHovered
+                    ? Colors.white.withValues(alpha: 0.15)
+                    : Colors.white.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(9999),
+                border: Border.all(
+                  color: _isHovered
+                      ? Colors.white.withValues(alpha: 0.40)
+                      : Colors.white.withValues(alpha: 0.20),
+                  width: 1.2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.30),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                  if (_isHovered)
+                    BoxShadow(
+                      color: const Color(0xFF00F5D4).withValues(alpha: 0.20),
+                      blurRadius: 18,
+                    ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.compare_arrows_rounded,
+                    color: Color(0xFF00F5D4),
+                    size: 19,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.text,
+                    style: TextStyle(
+                      color: const Color(0xFFF1F5F9),
+                      fontSize: widget.isMobile ? 14 : 15,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
