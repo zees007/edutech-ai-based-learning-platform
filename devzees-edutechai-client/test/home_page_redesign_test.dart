@@ -978,6 +978,56 @@ void main() {
     );
 
     testWidgets(
+      'mobile view aligns all 6 XP economy pills in a uniform 2x3 grid without overflow',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [375.0, 390.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: GamifiedMasterySection(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pumpAndSettle();
+
+          final row1Left = tester.getCenter(find.text('+10 XP / STEP'));
+          final row1Right = tester.getCenter(find.text('+20 XP / QUIZ ANSWER'));
+          final row2Left = tester.getCenter(find.text('+10 XP 3/3 BONUS'));
+          final row2Right = tester.getCenter(find.text('+10% / STREAK DAY'));
+          final row3Left = tester.getCenter(find.text('10 MASTERY RANKS'));
+          final row3Right = tester.getCenter(find.text('6 PRESTIGE TROPHIES'));
+
+          // Each pair shares the same row Y
+          expect((row1Left.dy - row1Right.dy).abs(), lessThan(4));
+          expect((row2Left.dy - row2Right.dy).abs(), lessThan(4));
+          expect((row3Left.dy - row3Right.dy).abs(), lessThan(4));
+
+          // Rows step cleanly downward in 3 rows
+          expect(row2Left.dy, greaterThan(row1Left.dy + 16));
+          expect(row3Left.dy, greaterThan(row2Left.dy + 16));
+
+          // Left column pills and right column pills center along the same X axes
+          expect((row1Left.dx - row2Left.dx).abs(), lessThan(4));
+          expect((row2Left.dx - row3Left.dx).abs(), lessThan(4));
+          expect((row1Right.dx - row2Right.dx).abs(), lessThan(4));
+          expect((row2Right.dx - row3Right.dx).abs(), lessThan(4));
+
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
+    testWidgets(
       'interactive studio mockups respond to user taps across all 4 slides',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 960);

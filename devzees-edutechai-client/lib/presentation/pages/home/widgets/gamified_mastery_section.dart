@@ -337,40 +337,91 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
   }
 
   Widget _buildXpEconomyStrip({required bool isMobile}) {
-    return Wrap(
-      spacing: isMobile ? 7 : 10,
-      runSpacing: isMobile ? 7 : 10,
-      alignment: WrapAlignment.center,
-      children: _economyPills.map((pill) {
-        return Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: isMobile ? 9 : 11,
-            vertical: isMobile ? 4 : 5,
-          ),
-          decoration: BoxDecoration(
-            color: pill.color.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(9999),
-            border: Border.all(color: pill.color.withValues(alpha: 0.30)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(pill.icon, color: pill.color, size: isMobile ? 11.5 : 12.5),
-              const SizedBox(width: 5),
-              Text(
-                pill.label,
-                style: TextStyle(
-                  color: pill.color,
-                  fontSize: isMobile ? 9.0 : 9.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+    if (isMobile) {
+      final int rowCount = (_economyPills.length / 2).ceil();
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(rowCount, (rowIndex) {
+          final int leftIdx = rowIndex * 2;
+          final int rightIdx = leftIdx + 1;
+          return Padding(
+            padding: EdgeInsets.only(bottom: rowIndex < rowCount - 1 ? 8 : 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildEconomyPillChip(
+                    _economyPills[leftIdx],
+                    isMobile: true,
+                    expand: true,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: rightIdx < _economyPills.length
+                      ? _buildEconomyPillChip(
+                          _economyPills[rightIdx],
+                          isMobile: true,
+                          expand: true,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          );
+        }),
+      );
+    }
+
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      alignment: WrapAlignment.center,
+      children: _economyPills
+          .map((pill) => _buildEconomyPillChip(pill, isMobile: false))
+          .toList(),
+    );
+  }
+
+  Widget _buildEconomyPillChip(
+    _XpEconomyPillData pill, {
+    required bool isMobile,
+    bool expand = false,
+  }) {
+    final rowContent = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(pill.icon, color: pill.color, size: isMobile ? 11.5 : 12.5),
+        const SizedBox(width: 5),
+        Text(
+          pill.label,
+          maxLines: 1,
+          style: TextStyle(
+            color: pill.color,
+            fontSize: isMobile ? 9.0 : 9.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
-        );
-      }).toList(),
+        ),
+      ],
+    );
+
+    return Container(
+      constraints: expand ? const BoxConstraints(minHeight: 30) : null,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 9 : 11,
+        vertical: isMobile ? 5 : 5,
+      ),
+      decoration: BoxDecoration(
+        color: pill.color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(9999),
+        border: Border.all(color: pill.color.withValues(alpha: 0.30)),
+      ),
+      child: expand
+          ? Center(
+              child: FittedBox(fit: BoxFit.scaleDown, child: rowContent),
+            )
+          : rowContent,
     );
   }
 
