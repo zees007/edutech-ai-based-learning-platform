@@ -1277,6 +1277,59 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
+
+    testWidgets(
+      'triggers Slide 1 streak cascade on viewport entry and Slide 3 ladder climb when selected',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                controller: scrollController,
+                child: const Column(
+                  children: [
+                    SizedBox(height: 1800),
+                    GamifiedMasterySection(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // While below fold, Slide 1 waits at Day 1 / +10% BOOST until scrolled into view
+        expect(find.text('1-Day Study Streak'), findsOneWidget);
+        expect(find.text('+10% BOOST'), findsOneWidget);
+
+        // Scroll into view -> triggers Slide 1 entrance cascade & counts up to Day 7 (+70% BOOST)
+        scrollController.jumpTo(1400);
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(find.text('7-Day Study Streak'), findsOneWidget);
+        expect(find.text('+70% BOOST'), findsOneWidget);
+
+        // Select Slide 3 (10-Level Mastery Ladder) -> climbs to Level 6 (Concept Master)
+        await tester.ensureVisible(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('gamification_mockup_2')),
+          findsOneWidget,
+        );
+        expect(find.text('LVL 6 / 10'), findsOneWidget);
+        expect(find.text('Concept Master'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('ComparisonSection Widget Tests', () {

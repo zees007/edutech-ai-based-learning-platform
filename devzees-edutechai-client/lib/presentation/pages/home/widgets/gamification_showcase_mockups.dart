@@ -15,6 +15,7 @@ class GamificationMockupContent extends StatelessWidget {
   final int activeIndex;
   final Color accentColor;
   final bool isCompact;
+  final bool isVisible;
   final VoidCallback? onInteraction;
 
   const GamificationMockupContent({
@@ -22,6 +23,7 @@ class GamificationMockupContent extends StatelessWidget {
     required this.activeIndex,
     required this.accentColor,
     this.isCompact = false,
+    this.isVisible = true,
     this.onInteraction,
   });
 
@@ -83,6 +85,7 @@ class GamificationMockupContent extends StatelessWidget {
           isMobile: isMobile,
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
+          isVisible: isVisible,
           onInteraction: onInteraction,
         );
       case 1:
@@ -99,6 +102,7 @@ class GamificationMockupContent extends StatelessWidget {
           isMobile: isMobile,
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
+          isVisible: isVisible,
           onInteraction: onInteraction,
         );
       case 3:
@@ -108,6 +112,7 @@ class GamificationMockupContent extends StatelessWidget {
           isMobile: isMobile,
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
+          isVisible: isVisible,
           onInteraction: onInteraction,
         );
     }
@@ -179,6 +184,51 @@ class _StaggeredEntranceState extends State<_StaggeredEntrance>
         );
       },
       child: widget.child,
+    );
+  }
+}
+
+/// Animates an item's smooth SaaS entrance wave (0.92 → 1.00 scale + gentle lift).
+class _SequentialPopItem extends StatelessWidget {
+  final Animation<double> animation;
+  final int index;
+  final double initialDelay;
+  final double stepOffset;
+  final double popDuration;
+  final Widget child;
+
+  static const Cubic _expoOut = Cubic(0.16, 1.0, 0.3, 1.0);
+
+  const _SequentialPopItem({
+    required this.animation,
+    required this.index,
+    this.initialDelay = 0.05,
+    this.stepOffset = 0.05,
+    this.popDuration = 0.44,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double start = (initialDelay + index * stepOffset).clamp(0.0, 0.90);
+    final double end = (start + popDuration).clamp(start + 0.01, 1.0);
+    final double localT = ((animation.value - start) / (end - start)).clamp(
+      0.0,
+      1.0,
+    );
+    final double eased = _expoOut.transform(localT);
+    final double opacity = Curves.easeOut.transform(
+      (localT / 0.65).clamp(0.0, 1.0),
+    );
+    final double scale = 0.92 + 0.08 * eased;
+    final double dy = 8.0 * (1.0 - eased);
+
+    return Opacity(
+      opacity: opacity,
+      child: Transform.translate(
+        offset: Offset(0, dy),
+        child: Transform.scale(scale: scale, child: child),
+      ),
     );
   }
 }
@@ -363,54 +413,67 @@ class _ObsidianSubPanel extends StatelessWidget {
 
 class _AnimatedProgressTrack extends StatelessWidget {
   final double targetValue;
+  final double revealFactor;
+  final bool isRevealing;
   final Color color;
   final Color? secondaryColor;
 
   const _AnimatedProgressTrack({
     required this.targetValue,
+    this.revealFactor = 1.0,
+    this.isRevealing = false,
     required this.color,
     this.secondaryColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: targetValue.clamp(0.0, 1.0)),
-      duration: const Duration(milliseconds: 620),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, _) {
-        return Container(
-          height: 8,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(9999),
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: value.clamp(0.03, 1.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(9999),
-                  gradient: LinearGradient(
-                    colors: [
-                      color,
-                      secondaryColor ?? color.withValues(alpha: 0.78),
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.55),
-                      blurRadius: 10,
-                    ),
+    Widget buildTrack(double widthFactor) {
+      return Container(
+        height: 8,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(9999),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: widthFactor.clamp(0.03, 1.0),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(9999),
+                gradient: LinearGradient(
+                  colors: [
+                    color,
+                    secondaryColor ?? color.withValues(alpha: 0.78),
                   ],
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.55),
+                    blurRadius: 10,
+                  ),
+                ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      );
+    }
+
+    if (isRevealing) {
+      return buildTrack((targetValue * revealFactor).clamp(0.0, 1.0));
+    }
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(
+        begin: targetValue.clamp(0.0, 1.0),
+        end: targetValue.clamp(0.0, 1.0),
+      ),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => buildTrack(value),
     );
   }
 }
@@ -424,6 +487,7 @@ class _StreakMultiplierMockup extends StatefulWidget {
   final bool isMobile;
   final bool isTablet;
   final bool isLargeDesktop;
+  final bool isVisible;
   final VoidCallback? onInteraction;
 
   const _StreakMultiplierMockup({
@@ -431,6 +495,7 @@ class _StreakMultiplierMockup extends StatefulWidget {
     required this.isMobile,
     required this.isTablet,
     required this.isLargeDesktop,
+    this.isVisible = true,
     this.onInteraction,
   });
 
@@ -439,8 +504,50 @@ class _StreakMultiplierMockup extends StatefulWidget {
       _StreakMultiplierMockupState();
 }
 
-class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup> {
+class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
+    with SingleTickerProviderStateMixin {
   int _selectedDay = 7;
+  int? _hoveredDay;
+  late final AnimationController _revealController;
+  bool _hasStartedReveal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+    if (widget.isVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _StreakMultiplierMockup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
+      _startReveal();
+    }
+  }
+
+  void _startReveal() {
+    if (_hasStartedReveal || !mounted) return;
+    _hasStartedReveal = true;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _revealController.value = 1.0;
+    } else {
+      _revealController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
 
   void _selectDay(int day) {
     widget.onInteraction?.call();
@@ -453,173 +560,233 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup> {
   @override
   Widget build(BuildContext context) {
     final Color accent = widget.accentColor;
-    final int bonusPct = _selectedDay * 10;
-    final int totalStepXp = 10 + _selectedDay;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _StaggeredEntrance(
-          order: 0,
-          child: _MockupWindowHeader(
-            accentColor: accent,
-            icon: Icons.local_fire_department_rounded,
-            eyebrow: 'DAILY HABIT ENGINE',
-            interactiveHint: 'Tap any day (1–10) to preview XP boost',
-            badgeText: '+$bonusPct% BOOST',
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 12 : 14),
+    return AnimatedBuilder(
+      animation: _revealController,
+      builder: (context, _) {
+        final double revealValue = _revealController.value;
+        final double heroT = const Interval(
+          0.06,
+          0.74,
+          curve: Curves.easeOutCubic,
+        ).transform(revealValue);
+        final double trackT = const Interval(
+          0.16,
+          0.88,
+          curve: Curves.easeOutCubic,
+        ).transform(revealValue);
 
-        // Hero Streak Summary Banner
-        _StaggeredEntrance(
-          order: 1,
-          child: _ObsidianSubPanel(
-            borderColor: accent.withValues(alpha: 0.38),
-            glowColor: accent,
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isMobile ? 12 : 15,
-              vertical: widget.isMobile ? 11 : 13,
+        final int displayedDay = _selectedDay <= 1
+            ? _selectedDay
+            : (1 + ((_selectedDay - 1) * heroT)).round();
+        final int displayedBonusPct = displayedDay * 10;
+        final int totalStepXp = 10 + _selectedDay;
+        final int displayedStepXp = (10 + displayedDay * heroT).round().clamp(
+          10,
+          totalStepXp,
+        );
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _StaggeredEntrance(
+              order: 0,
+              child: _MockupWindowHeader(
+                accentColor: accent,
+                icon: Icons.local_fire_department_rounded,
+                eyebrow: 'DAILY HABIT ENGINE',
+                interactiveHint: 'Tap any day (1–10) to preview XP boost',
+                badgeText: '+$displayedBonusPct% BOOST',
+              ),
             ),
-            child: Row(
-              children: [
-                TweenAnimationBuilder<double>(
-                  key: ValueKey<int>(_selectedDay),
-                  tween: Tween<double>(begin: 0.86, end: 1.0),
-                  duration: const Duration(milliseconds: 340),
-                  curve: Curves.easeOutBack,
-                  builder: (context, scale, child) =>
-                      Transform.scale(scale: scale, child: child),
-                  child: Container(
-                    width: widget.isMobile ? 42 : 46,
-                    height: widget.isMobile ? 42 : 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: accent.withValues(alpha: 0.16),
-                      border: Border.all(
-                        color: accent.withValues(alpha: 0.75),
-                        width: 1.4,
+            SizedBox(height: widget.isMobile ? 12 : 14),
+
+            // Hero Streak Summary Banner
+            _StaggeredEntrance(
+              order: 1,
+              child: _ObsidianSubPanel(
+                borderColor: accent.withValues(alpha: 0.38),
+                glowColor: accent,
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.isMobile ? 12 : 15,
+                  vertical: widget.isMobile ? 11 : 13,
+                ),
+                child: Row(
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      key: ValueKey<int>(_selectedDay),
+                      tween: Tween<double>(begin: 0.86, end: 1.0),
+                      duration: const Duration(milliseconds: 340),
+                      curve: Curves.easeOutBack,
+                      builder: (context, scale, child) {
+                        final double crestPop =
+                            0.72 +
+                            0.28 *
+                                const Interval(
+                                  0.0,
+                                  0.45,
+                                  curve: Curves.easeOutBack,
+                                ).transform(revealValue);
+                        return Transform.scale(
+                          scale: scale * crestPop,
+                          child: child,
+                        );
+                      },
+                      child: Container(
+                        width: widget.isMobile ? 42 : 46,
+                        height: widget.isMobile ? 42 : 46,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: accent.withValues(alpha: 0.16),
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.75),
+                            width: 1.4,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: accent.withValues(alpha: 0.32 * heroT),
+                              blurRadius: 14,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.local_fire_department_rounded,
+                          color: displayedDay >= 8
+                              ? const Color(0xFFFCA5A5)
+                              : accent,
+                          size: widget.isMobile ? 22 : 24,
+                        ),
                       ),
                     ),
-                    child: Icon(
-                      Icons.local_fire_department_rounded,
-                      color: _selectedDay >= 8
-                          ? const Color(0xFFFCA5A5)
-                          : accent,
-                      size: widget.isMobile ? 22 : 24,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '$_selectedDay-Day Study Streak',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: widget.isMobile ? 14.5 : 16,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.2,
-                            ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                '$displayedDay-Day Study Streak',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: widget.isMobile ? 14.5 : 16,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                              _AccentBadgePill(
+                                text: '+$displayedBonusPct% Step XP',
+                                color: accent,
+                              ),
+                            ],
                           ),
-                          _AccentBadgePill(
-                            text: '+$bonusPct% Step XP',
-                            color: accent,
+                          const SizedBox(height: 3),
+                          Text(
+                            _selectedDay == 10
+                                ? 'Maximum 10-day streak unlocked! +100% step bonus (scales 1.5× Pro / 2.0× Ultra).'
+                                : 'Consecutive study days stack +10% bonus XP on completed steps (capped at 10 days • 1.5× Pro / 2.0× Ultra).',
+                            style: TextStyle(
+                              color: const Color(0xFF94A3B8),
+                              fontSize: widget.isMobile ? 11 : 11.5,
+                              height: 1.35,
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        _selectedDay == 10
-                            ? 'Maximum 10-day streak unlocked! +100% step bonus (scales 1.5× Pro / 2.0× Ultra).'
-                            : 'Consecutive study days stack +10% bonus XP on completed steps (capped at 10 days • 1.5× Pro / 2.0× Ultra).',
-                        style: TextStyle(
-                          color: const Color(0xFF94A3B8),
-                          fontSize: widget.isMobile ? 11 : 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 10 : 12),
-
-        // Interactive 10-Day Milestone Strip (2 clean rows of 5 on every viewport)
-        _StaggeredEntrance(
-          order: 2,
-          child: Column(
-            children: [
-              _buildDayRow(startDay: 1, endDay: 5, accent: accent),
-              SizedBox(height: widget.isMobile ? 6 : 8),
-              _buildDayRow(startDay: 6, endDay: 10, accent: accent),
-            ],
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 10 : 12),
-
-        // Live Step XP Calculation Breakdown
-        _StaggeredEntrance(
-          order: 3,
-          child: _ObsidianSubPanel(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Step Reward (Day $_selectedDay / 10)',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFCBD5E1),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TweenAnimationBuilder<int>(
-                      tween: IntTween(begin: 10, end: totalStepXp),
-                      duration: const Duration(milliseconds: 350),
-                      builder: (context, animatedXp, _) {
-                        return Text(
-                          '10 base + $_selectedDay = +$animatedXp XP',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        );
-                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                _AnimatedProgressTrack(
-                  targetValue: _selectedDay / 10.0,
-                  color: accent,
-                  secondaryColor: const Color(0xFFF87171),
+              ),
+            ),
+            SizedBox(height: widget.isMobile ? 10 : 12),
+
+            // Interactive 10-Day Milestone Strip (sequential one-by-one pop-up wave)
+            Column(
+              children: [
+                _buildDayRow(
+                  startDay: 1,
+                  endDay: 5,
+                  accent: accent,
+                  revealValue: revealValue,
+                ),
+                SizedBox(height: widget.isMobile ? 6 : 8),
+                _buildDayRow(
+                  startDay: 6,
+                  endDay: 10,
+                  accent: accent,
+                  revealValue: revealValue,
                 ),
               ],
             ),
-          ),
-        ),
-      ],
+            SizedBox(height: widget.isMobile ? 10 : 12),
+
+            // Live Step XP Calculation Breakdown
+            _StaggeredEntrance(
+              order: 3,
+              child: _ObsidianSubPanel(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 11,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Step Reward (Day $_selectedDay / 10)',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TweenAnimationBuilder<int>(
+                          tween: IntTween(begin: 10, end: totalStepXp),
+                          duration: const Duration(milliseconds: 350),
+                          builder: (context, animatedXp, _) {
+                            final int shownXp = _revealController.isCompleted
+                                ? animatedXp
+                                : displayedStepXp;
+                            return Text(
+                              '10 base + $_selectedDay = +$shownXp XP',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: accent,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _AnimatedProgressTrack(
+                      targetValue: _selectedDay / 10.0,
+                      revealFactor: trackT,
+                      isRevealing: !_revealController.isCompleted,
+                      color: accent,
+                      secondaryColor: const Color(0xFFF87171),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -627,6 +794,7 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup> {
     required int startDay,
     required int endDay,
     required Color accent,
+    required double revealValue,
   }) {
     final int count = endDay - startDay + 1;
     return Row(
@@ -634,99 +802,157 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup> {
         final int day = startDay + idx;
         final bool isSelected = day == _selectedDay;
         final bool isActive = day <= _selectedDay;
+        final bool isHovered = _hoveredDay == day;
+
+        const double initialDelay = 0.05;
+        const double stepOffset = 0.048;
+        const double popDuration = 0.44;
+        final double start = (initialDelay + (day - 1) * stepOffset).clamp(
+          0.0,
+          0.90,
+        );
+        final double litT = isActive
+            ? Interval(
+                (start + 0.10).clamp(0.0, 0.95),
+                (start + popDuration).clamp(0.0, 1.0),
+                curve: Curves.easeOutCubic,
+              ).transform(revealValue)
+            : 0.0;
+
+        final Color targetBg = isSelected
+            ? accent.withValues(alpha: 0.24)
+            : (isActive
+                  ? accent.withValues(alpha: isHovered ? 0.17 : 0.11)
+                  : Colors.white.withValues(alpha: isHovered ? 0.07 : 0.03));
+        final Color targetBorder = isSelected
+            ? accent
+            : (isActive
+                  ? accent.withValues(alpha: isHovered ? 0.65 : 0.35)
+                  : Colors.white.withValues(alpha: isHovered ? 0.22 : 0.08));
 
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(
               right: idx == count - 1 ? 0 : (widget.isMobile ? 5 : 7),
             ),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                key: ValueKey<String>('streak_day_$day'),
-                onTap: () => _selectDay(day),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: widget.isMobile ? 2 : 6,
-                    vertical: widget.isMobile ? 7 : 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? accent.withValues(alpha: 0.24)
-                        : (isActive
-                              ? accent.withValues(alpha: 0.11)
-                              : Colors.white.withValues(alpha: 0.03)),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(
-                      color: isSelected
-                          ? accent
-                          : (isActive
-                                ? accent.withValues(alpha: 0.35)
-                                : Colors.white.withValues(alpha: 0.08)),
-                      width: isSelected ? 1.4 : 1.0,
-                    ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: accent.withValues(alpha: 0.30),
-                              blurRadius: 12,
+            child: _SequentialPopItem(
+              animation: _revealController,
+              index: day - 1,
+              initialDelay: initialDelay,
+              stepOffset: stepOffset,
+              popDuration: popDuration,
+              child: Transform.translate(
+                offset: Offset(0, isHovered && !isSelected ? -2.0 : 0.0),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  onEnter: (_) => setState(() => _hoveredDay = day),
+                  onExit: (_) {
+                    if (_hoveredDay == day) {
+                      setState(() => _hoveredDay = null);
+                    }
+                  },
+                  child: GestureDetector(
+                    key: ValueKey<String>('streak_day_$day'),
+                    onTap: () => _selectDay(day),
+                    behavior: HitTestBehavior.opaque,
+                    child: AnimatedContainer(
+                      duration: _revealController.isCompleted
+                          ? const Duration(milliseconds: 200)
+                          : Duration.zero,
+                      curve: Curves.easeOutCubic,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.isMobile ? 2 : 6,
+                        vertical: widget.isMobile ? 7 : 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? Color.lerp(
+                                Colors.white.withValues(alpha: 0.03),
+                                targetBg,
+                                litT,
+                              )
+                            : targetBg,
+                        borderRadius: BorderRadius.circular(11),
+                        border: Border.all(
+                          color: isActive
+                              ? (Color.lerp(
+                                      Colors.white.withValues(alpha: 0.08),
+                                      targetBorder,
+                                      litT,
+                                    ) ??
+                                    targetBorder)
+                              : targetBorder,
+                          width: isSelected ? 1.4 : 1.0,
+                        ),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.30 * litT),
+                                  blurRadius: 12,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Day $day',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : (isActive
+                                          ? const Color(0xFFCBD5E1)
+                                          : const Color(0xFF64748B)),
+                                fontSize: 10,
+                                fontWeight: isSelected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
                             ),
-                          ]
-                        : null,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'Day $day',
-                          style: TextStyle(
-                            color: isSelected
-                                ? Colors.white
-                                : (isActive
-                                      ? const Color(0xFFCBD5E1)
-                                      : const Color(0xFF64748B)),
-                            fontSize: 10,
-                            fontWeight: isSelected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Icon(
-                        isActive
-                            ? Icons.local_fire_department_rounded
-                            : Icons.local_fire_department_outlined,
-                        color: isSelected
-                            ? const Color(0xFFFCA5A5)
-                            : (isActive
-                                  ? accent
-                                  : Colors.white.withValues(alpha: 0.22)),
-                        size: widget.isMobile ? 14 : 16,
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '+${day * 10}%',
-                          style: TextStyle(
-                            color: isSelected
-                                ? const Color(0xFFFECACA)
-                                : (isActive
-                                      ? accent.withValues(alpha: 0.9)
-                                      : const Color(0xFF64748B)),
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                          const SizedBox(height: 3),
+                          Icon(
+                            isActive
+                                ? Icons.local_fire_department_rounded
+                                : Icons.local_fire_department_outlined,
+                            color: isActive
+                                ? Color.lerp(
+                                    Colors.white.withValues(alpha: 0.22),
+                                    isSelected
+                                        ? const Color(0xFFFCA5A5)
+                                        : accent,
+                                    litT,
+                                  )
+                                : Colors.white.withValues(alpha: 0.22),
+                            size: widget.isMobile ? 14 : 16,
                           ),
-                        ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '+${day * 10}%',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? const Color(0xFFFECACA)
+                                    : (isActive
+                                          ? accent.withValues(
+                                              alpha: 0.4 + 0.5 * litT,
+                                            )
+                                          : const Color(0xFF64748B)),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -1117,6 +1343,7 @@ class _MasteryLadderMockup extends StatefulWidget {
   final bool isMobile;
   final bool isTablet;
   final bool isLargeDesktop;
+  final bool isVisible;
   final VoidCallback? onInteraction;
 
   const _MasteryLadderMockup({
@@ -1124,6 +1351,7 @@ class _MasteryLadderMockup extends StatefulWidget {
     required this.isMobile,
     required this.isTablet,
     required this.isLargeDesktop,
+    this.isVisible = true,
     this.onInteraction,
   });
 
@@ -1131,9 +1359,51 @@ class _MasteryLadderMockup extends StatefulWidget {
   State<_MasteryLadderMockup> createState() => _MasteryLadderMockupState();
 }
 
-class _MasteryLadderMockupState extends State<_MasteryLadderMockup> {
+class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
+    with SingleTickerProviderStateMixin {
   // Default: Level 6 (Concept Master, index 5)
   int _selectedIndex = 5;
+  int? _hoveredIndex;
+  late final AnimationController _revealController;
+  bool _hasStartedReveal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1250),
+    );
+    if (widget.isVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _MasteryLadderMockup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
+      _startReveal();
+    }
+  }
+
+  void _startReveal() {
+    if (_hasStartedReveal || !mounted) return;
+    _hasStartedReveal = true;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _revealController.value = 1.0;
+    } else {
+      _revealController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
 
   void _selectLevel(int index) {
     widget.onInteraction?.call();
@@ -1171,477 +1441,595 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup> {
         ? 162
         : (widget.isLargeDesktop ? 186 : 174);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _StaggeredEntrance(
-          order: 0,
-          child: _MockupWindowHeader(
-            accentColor: widget.accentColor,
-            icon: Icons.military_tech_rounded,
-            eyebrow: '10-LEVEL PROGRESSION LADDER',
-            interactiveHint: 'Tap any rung (L1–L10) on the ladder chart',
-            badgeText: 'LVL $currentLevel / 10',
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 10 : 12),
+    return AnimatedBuilder(
+      animation: _revealController,
+      builder: (context, _) {
+        final double revealValue = _revealController.value;
+        final double heroT = const Interval(
+          0.06,
+          0.74,
+          curve: Curves.easeOutCubic,
+        ).transform(revealValue);
+        final double chartOpacity = const Interval(
+          0.0,
+          0.22,
+          curve: Curves.easeOutCubic,
+        ).transform(revealValue);
+        final double pathT = const Interval(
+          0.22,
+          0.95,
+          curve: Curves.easeInOutCubic,
+        ).transform(revealValue);
+        final List<double> rungReveals = List.generate(levels.length, (i) {
+          final double start = 0.14 + i * 0.045;
+          return Interval(
+            start,
+            (start + 0.38).clamp(0.0, 1.0),
+            curve: Curves.easeOutCubic,
+          ).transform(revealValue);
+        });
+        final int animatedLevelNum = _revealController.isCompleted
+            ? currentLevel
+            : (1 + ((currentLevel - 1) * heroT)).round().clamp(1, currentLevel);
 
-        // Hero Active Rank Summary Card (App Theme Green)
-        _StaggeredEntrance(
-          order: 1,
-          child: _ObsidianSubPanel(
-            borderColor: widget.accentColor.withValues(alpha: 0.44),
-            glowColor: widget.accentColor,
-            padding: EdgeInsets.all(widget.isMobile ? 11 : 13),
-            child: Row(
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: ringProgress),
-                  duration: const Duration(milliseconds: 520),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, animatedPct, _) {
-                    final double ringSize = widget.isMobile ? 48 : 54;
-                    return SizedBox(
-                      width: ringSize,
-                      height: ringSize,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          GradientCircularProgress(
-                            progress: animatedPct,
-                            size: ringSize,
-                            strokeWidth: 4.5,
-                            trackColor: Colors.white.withValues(alpha: 0.10),
-                            gradient: LinearGradient(
-                              colors: [
-                                widget.accentColor,
-                                AppColors.greenMint,
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '$currentLevel',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: widget.isMobile ? 15 : 17,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 3,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            currentTitle,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: widget.isMobile ? 13.5 : 14.5,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            isMax ? '1,000+ XP' : '$currentXpReq XP',
-                            style: TextStyle(
-                              color: widget.accentColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFCBD5E1),
-                          fontSize: 11,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        isMax
-                            ? 'Maximum Scholarly Rank Unlocked'
-                            : 'Next Rank: $nextTitle at $nextXp XP',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: widget.accentColor.withValues(alpha: 0.92),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _StaggeredEntrance(
+              order: 0,
+              child: _MockupWindowHeader(
+                accentColor: widget.accentColor,
+                icon: Icons.military_tech_rounded,
+                eyebrow: '10-LEVEL PROGRESSION LADDER',
+                interactiveHint: 'Tap any rung (L1–L10) on the ladder chart',
+                badgeText: 'LVL $currentLevel / 10',
+              ),
             ),
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 10 : 12),
+            SizedBox(height: widget.isMobile ? 10 : 12),
 
-        // Interactive 10-Level Ascending Ladder Chart (All 10 Levels Visible)
-        _StaggeredEntrance(
-          order: 2,
-          child: _ObsidianSubPanel(
-            borderColor: widget.accentColor.withValues(alpha: 0.30),
-            padding: EdgeInsets.fromLTRB(
-              widget.isMobile ? 10 : 13,
-              11,
-              widget.isMobile ? 10 : 13,
-              10,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Hero Active Rank Summary Card (App Theme Green)
+            _StaggeredEntrance(
+              order: 1,
+              child: _ObsidianSubPanel(
+                borderColor: widget.accentColor.withValues(alpha: 0.44),
+                glowColor: widget.accentColor,
+                padding: EdgeInsets.all(widget.isMobile ? 11 : 13),
+                child: Row(
                   children: [
-                    Flexible(
-                      child: Text(
-                        'ALL 10 LEVELS · 0 → 1,000 XP',
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.9,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _AccentBadgePill(
-                      text: 'L$currentLevel · $currentXpReq XP',
-                      color: widget.accentColor,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: chartHeight,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0.0, end: 1.0),
-                    duration: const Duration(milliseconds: 620),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, reveal, _) {
-                      const double topSpace = 22.0;
-                      const double bottomSpace = 20.0;
-                      final double plotHeight =
-                          chartHeight - topSpace - bottomSpace;
-
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Y-Axis Labels (1K, 500, 0)
-                          SizedBox(
-                            width: widget.isMobile ? 24 : 28,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                top: topSpace - 5,
-                                bottom: bottomSpace - 4,
-                              ),
-                              child: Column(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: const [
-                                  Text(
-                                    '1K',
-                                    style: TextStyle(
-                                      color: Color(0xFF64748B),
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                    Builder(
+                      builder: (context) {
+                        final double ringSize = widget.isMobile ? 48 : 54;
+                        return SizedBox(
+                          width: ringSize,
+                          height: ringSize,
+                          child: _revealController.isCompleted
+                              ? TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                    begin: ringProgress,
+                                    end: ringProgress,
                                   ),
-                                  Text(
-                                    '500',
-                                    style: TextStyle(
-                                      color: Color(0xFF64748B),
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                  Text(
-                                    '0',
-                                    style: TextStyle(
-                                      color: Color(0xFF64748B),
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w700,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-
-                          // Interactive Ladder Canvas + 10 Rungs
-                          Expanded(
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: CustomPaint(
-                                      painter: _MasteryLadderChartPainter(
-                                        levels: levels,
-                                        selectedIndex: _selectedIndex,
-                                        revealProgress: reveal,
-                                        accentColor: widget.accentColor,
-                                        topSpace: topSpace,
-                                        bottomSpace: bottomSpace,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: List.generate(levels.length, (i) {
-                                    final int levelNum =
-                                        levels[i]['level'] as int;
-                                    final int xpReq =
-                                        levels[i]['xp_required'] as int;
-                                    final bool isSelected =
-                                        i == _selectedIndex;
-                                    final bool isUnlocked = i < _selectedIndex;
-                                    final double normH =
-                                        _normalizedRungHeight(xpReq) * reveal;
-                                    final double barHeight =
-                                        (plotHeight * normH).clamp(
-                                          6.0,
-                                          plotHeight,
-                                        );
-
-                                    return Expanded(
-                                      child: MouseRegion(
-                                        cursor: SystemMouseCursors.click,
-                                        child: GestureDetector(
-                                          key: ValueKey<String>(
-                                            'ladder_level_$levelNum',
+                                  duration: const Duration(milliseconds: 420),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, animatedPct, _) {
+                                    return Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        GradientCircularProgress(
+                                          progress: animatedPct,
+                                          size: ringSize,
+                                          strokeWidth: 4.5,
+                                          trackColor: Colors.white.withValues(
+                                            alpha: 0.10,
                                           ),
-                                          onTap: () => _selectLevel(i),
-                                          behavior: HitTestBehavior.opaque,
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.end,
-                                            children: [
-                                              // Floating XP callout on selected rung or apex L10
-                                              SizedBox(
-                                                height: topSpace,
-                                                child: Align(
-                                                  alignment:
-                                                      Alignment.bottomCenter,
-                                                  child: isSelected
-                                                      ? FittedBox(
-                                                          fit: BoxFit.scaleDown,
-                                                          child: Padding(
-                                                            padding:
-                                                                const EdgeInsets.only(
-                                                                  bottom: 4,
-                                                                ),
-                                                            child: Text(
-                                                              xpReq >= 1000
-                                                                  ? '1K'
-                                                                  : '$xpReq',
-                                                              style: TextStyle(
-                                                                color: widget
-                                                                    .accentColor,
-                                                                fontSize: 9.5,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w900,
-                                                                fontFeatures: const [
-                                                                  FontFeature.tabularFigures(),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        )
-                                                      : (levelNum == 10
-                                                            ? const Padding(
-                                                                padding:
-                                                                    EdgeInsets.only(
-                                                                      bottom: 4,
-                                                                    ),
-                                                                child: Icon(
-                                                                  Icons
-                                                                      .workspace_premium_rounded,
-                                                                  color: AppColors
-                                                                      .accentAmber,
-                                                                  size: 12,
-                                                                ),
-                                                              )
-                                                            : const SizedBox.shrink()),
-                                                ),
-                                              ),
-
-                                              // Remaining flexible space above rung
-                                              Expanded(
-                                                child: Align(
-                                                  alignment:
-                                                      Alignment.bottomCenter,
-                                                  child: Padding(
-                                                    padding:
-                                                        EdgeInsets.symmetric(
-                                                          horizontal:
-                                                              widget.isMobile
-                                                              ? 2.5
-                                                              : 4.5,
-                                                        ),
-                                                    child: AnimatedContainer(
-                                                      duration: const Duration(
-                                                        milliseconds: 220,
-                                                      ),
-                                                      curve:
-                                                          Curves.easeOutCubic,
-                                                      height: barHeight,
-                                                      decoration: BoxDecoration(
-                                                        color: isSelected
-                                                            ? widget.accentColor
-                                                            : (isUnlocked
-                                                                  ? widget
-                                                                        .accentColor
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.40,
-                                                                        )
-                                                                  : Colors.white
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.08,
-                                                                        )),
-                                                        borderRadius:
-                                                            const BorderRadius.vertical(
-                                                              top:
-                                                                  Radius.circular(
-                                                                    5,
-                                                                  ),
-                                                              bottom:
-                                                                  Radius.circular(
-                                                                    2,
-                                                                  ),
-                                                            ),
-                                                        border: Border.all(
-                                                          color: isSelected
-                                                              ? Colors.white
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.75,
-                                                                    )
-                                                              : (isUnlocked
-                                                                    ? widget
-                                                                          .accentColor
-                                                                          .withValues(
-                                                                            alpha:
-                                                                                0.60,
-                                                                          )
-                                                                    : Colors
-                                                                          .white
-                                                                          .withValues(
-                                                                            alpha:
-                                                                                0.10,
-                                                                          )),
-                                                          width: isSelected
-                                                              ? 1.2
-                                                              : 0.8,
-                                                        ),
-                                                        boxShadow: isSelected
-                                                            ? [
-                                                                BoxShadow(
-                                                                  color: widget
-                                                                      .accentColor
-                                                                      .withValues(
-                                                                        alpha:
-                                                                            0.45,
-                                                                      ),
-                                                                  blurRadius:
-                                                                      12,
-                                                                ),
-                                                              ]
-                                                            : null,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-
-                                              // Bottom Level Tick (L1..L10)
-                                              SizedBox(
-                                                height: bottomSpace,
-                                                child: Center(
-                                                  child: FittedBox(
-                                                    fit: BoxFit.scaleDown,
-                                                    child: Text(
-                                                      'L$levelNum',
-                                                      style: TextStyle(
-                                                        color: isSelected
-                                                            ? Colors.white
-                                                            : (isUnlocked
-                                                                  ? widget
-                                                                        .accentColor
-                                                                  : const Color(
-                                                                      0xFF64748B,
-                                                                    )),
-                                                        fontSize:
-                                                            widget.isMobile
-                                                            ? 8.5
-                                                            : 9.5,
-                                                        fontWeight: isSelected
-                                                            ? FontWeight.w900
-                                                            : FontWeight.w700,
-                                                        fontFeatures: const [
-                                                          FontFeature.tabularFigures(),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              widget.accentColor,
+                                              AppColors.greenMint,
                                             ],
                                           ),
                                         ),
-                                      ),
+                                        Text(
+                                          '$currentLevel',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: widget.isMobile ? 15 : 17,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
                                     );
-                                  }),
+                                  },
+                                )
+                              : Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    GradientCircularProgress(
+                                      progress: (ringProgress * heroT).clamp(
+                                        0.0,
+                                        1.0,
+                                      ),
+                                      size: ringSize,
+                                      strokeWidth: 4.5,
+                                      trackColor: Colors.white.withValues(
+                                        alpha: 0.10,
+                                      ),
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          widget.accentColor,
+                                          AppColors.greenMint,
+                                        ],
+                                      ),
+                                    ),
+                                    Text(
+                                      '$animatedLevelNum',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: widget.isMobile ? 15 : 17,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 3,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                currentTitle,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: widget.isMobile ? 13.5 : 14.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                isMax ? '1,000+ XP' : '$currentXpReq XP',
+                                style: TextStyle(
+                                  color: widget.accentColor,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 11,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            isMax
+                                ? 'Maximum Scholarly Rank Unlocked'
+                                : 'Next Rank: $nextTitle at $nextXp XP',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: widget.accentColor.withValues(alpha: 0.92),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
+            SizedBox(height: widget.isMobile ? 10 : 12),
+
+            // Interactive 10-Level Ascending Ladder Chart (Staggered Equalizer Climb)
+            Opacity(
+              opacity: chartOpacity,
+              child: _ObsidianSubPanel(
+                borderColor: widget.accentColor.withValues(alpha: 0.30),
+                padding: EdgeInsets.fromLTRB(
+                  widget.isMobile ? 10 : 13,
+                  11,
+                  widget.isMobile ? 10 : 13,
+                  10,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Flexible(
+                          child: Text(
+                            'ALL 10 LEVELS · 0 → 1,000 XP',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.9,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _AccentBadgePill(
+                          text: 'L$currentLevel · $currentXpReq XP',
+                          color: widget.accentColor,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: chartHeight,
+                      child: Builder(
+                        builder: (context) {
+                          const double topSpace = 22.0;
+                          const double bottomSpace = 20.0;
+                          final double plotHeight =
+                              chartHeight - topSpace - bottomSpace;
+
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Y-Axis Labels (1K, 500, 0)
+                              SizedBox(
+                                width: widget.isMobile ? 24 : 28,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: topSpace - 5,
+                                    bottom: bottomSpace - 4,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: const [
+                                      Text(
+                                        '1K',
+                                        style: TextStyle(
+                                          color: Color(0xFF64748B),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        '500',
+                                        style: TextStyle(
+                                          color: Color(0xFF64748B),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        '0',
+                                        style: TextStyle(
+                                          color: Color(0xFF64748B),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+
+                              // Interactive Ladder Canvas + 10 Staggered Rungs
+                              Expanded(
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: _MasteryLadderChartPainter(
+                                            levels: levels,
+                                            selectedIndex: _selectedIndex,
+                                            rungReveals: rungReveals,
+                                            pathProgress: pathT,
+                                            accentColor: widget.accentColor,
+                                            topSpace: topSpace,
+                                            bottomSpace: bottomSpace,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: List.generate(levels.length, (i) {
+                                        final int levelNum =
+                                            levels[i]['level'] as int;
+                                        final int xpReq =
+                                            levels[i]['xp_required'] as int;
+                                        final bool isSelected =
+                                            i == _selectedIndex;
+                                        final bool isUnlocked =
+                                            i < _selectedIndex;
+                                        final bool isHovered =
+                                            _hoveredIndex == i;
+                                        final double rungReveal =
+                                            rungReveals[i];
+                                        final double normH =
+                                            _normalizedRungHeight(xpReq) *
+                                            rungReveal;
+                                        final double barHeight =
+                                            (plotHeight * normH).clamp(
+                                              6.0,
+                                              plotHeight,
+                                            );
+
+                                        return Expanded(
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.click,
+                                            onEnter: (_) => setState(
+                                              () => _hoveredIndex = i,
+                                            ),
+                                            onExit: (_) {
+                                              if (_hoveredIndex == i) {
+                                                setState(
+                                                  () => _hoveredIndex = null,
+                                                );
+                                              }
+                                            },
+                                            child: GestureDetector(
+                                              key: ValueKey<String>(
+                                                'ladder_level_$levelNum',
+                                              ),
+                                              onTap: () => _selectLevel(i),
+                                              behavior: HitTestBehavior.opaque,
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.end,
+                                                children: [
+                                                  // Floating XP callout on selected rung or apex L10
+                                                  SizedBox(
+                                                    height: topSpace,
+                                                    child: Align(
+                                                      alignment:
+                                                          Alignment.bottomCenter,
+                                                      child: Opacity(
+                                                        opacity: rungReveal
+                                                            .clamp(0.0, 1.0),
+                                                        child: isSelected
+                                                            ? FittedBox(
+                                                                fit: BoxFit
+                                                                    .scaleDown,
+                                                                child: Padding(
+                                                                  padding:
+                                                                      const EdgeInsets.only(
+                                                                        bottom:
+                                                                            4,
+                                                                      ),
+                                                                  child: Text(
+                                                                    xpReq >=
+                                                                            1000
+                                                                        ? '1K'
+                                                                        : '$xpReq',
+                                                                    style: TextStyle(
+                                                                      color: widget
+                                                                          .accentColor,
+                                                                      fontSize:
+                                                                          9.5,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w900,
+                                                                      fontFeatures: const [
+                                                                        FontFeature.tabularFigures(),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              )
+                                                            : (levelNum == 10
+                                                                  ? const Padding(
+                                                                      padding: EdgeInsets.only(
+                                                                        bottom:
+                                                                            4,
+                                                                      ),
+                                                                      child: Icon(
+                                                                        Icons
+                                                                            .workspace_premium_rounded,
+                                                                        color: AppColors
+                                                                            .accentAmber,
+                                                                        size:
+                                                                            12,
+                                                                      ),
+                                                                    )
+                                                                  : const SizedBox.shrink()),
+                                                      ),
+                                                    ),
+                                                  ),
+
+                                                  // Remaining flexible space above rung
+                                                  Expanded(
+                                                    child: Align(
+                                                      alignment:
+                                                          Alignment.bottomCenter,
+                                                      child: Padding(
+                                                        padding:
+                                                            EdgeInsets.symmetric(
+                                                              horizontal:
+                                                                  widget.isMobile
+                                                                  ? 2.5
+                                                                  : 4.5,
+                                                            ),
+                                                        child: SizedBox(
+                                                          width: double.infinity,
+                                                          height: barHeight,
+                                                          child: AnimatedContainer(
+                                                            duration:
+                                                                const Duration(
+                                                                  milliseconds:
+                                                                      180,
+                                                                ),
+                                                            curve: Curves
+                                                                .easeOutCubic,
+                                                            transform:
+                                                                Matrix4.translationValues(
+                                                                  0,
+                                                                  isHovered &&
+                                                                          !isSelected
+                                                                      ? -2.0
+                                                                      : 0.0,
+                                                                  0,
+                                                                ),
+                                                            decoration: BoxDecoration(
+                                                            color: isSelected
+                                                                ? widget
+                                                                      .accentColor
+                                                                : (isUnlocked
+                                                                      ? widget
+                                                                            .accentColor
+                                                                            .withValues(
+                                                                              alpha: isHovered
+                                                                                  ? 0.56
+                                                                                  : 0.40,
+                                                                            )
+                                                                      : Colors.white.withValues(
+                                                                          alpha: isHovered
+                                                                              ? 0.18
+                                                                              : 0.08,
+                                                                        )),
+                                                            borderRadius:
+                                                                const BorderRadius.vertical(
+                                                                  top: Radius.circular(
+                                                                    5,
+                                                                  ),
+                                                                  bottom: Radius.circular(
+                                                                    2,
+                                                                  ),
+                                                                ),
+                                                            border: Border.all(
+                                                              color: isSelected
+                                                                  ? Colors.white
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.75,
+                                                                        )
+                                                                  : (isUnlocked
+                                                                        ? widget
+                                                                              .accentColor
+                                                                              .withValues(
+                                                                                alpha: isHovered
+                                                                                    ? 0.85
+                                                                                    : 0.60,
+                                                                              )
+                                                                        : Colors.white.withValues(
+                                                                            alpha: isHovered
+                                                                                ? 0.30
+                                                                                : 0.10,
+                                                                          )),
+                                                              width: isSelected
+                                                                  ? 1.2
+                                                                  : 0.8,
+                                                            ),
+                                                            boxShadow:
+                                                                isSelected ||
+                                                                    isHovered
+                                                                ? [
+                                                                    BoxShadow(
+                                                                      color: widget
+                                                                          .accentColor
+                                                                          .withValues(
+                                                                            alpha: isSelected
+                                                                                ? 0.45
+                                                                                : 0.24,
+                                                                          ),
+                                                                      blurRadius:
+                                                                          12,
+                                                                    ),
+                                                                  ]
+                                                                : null,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+
+                                                  // Bottom Level Tick (L1..L10)
+                                                  SizedBox(
+                                                    height: bottomSpace,
+                                                    child: Center(
+                                                      child: FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        child: Text(
+                                                          'L$levelNum',
+                                                          style: TextStyle(
+                                                            color:
+                                                                isSelected ||
+                                                                    isHovered
+                                                                ? Colors.white
+                                                                : (isUnlocked
+                                                                      ? widget
+                                                                            .accentColor
+                                                                      : const Color(
+                                                                          0xFF64748B,
+                                                                        )),
+                                                            fontSize:
+                                                                widget.isMobile
+                                                                ? 8.5
+                                                                : 9.5,
+                                                            fontWeight:
+                                                                isSelected
+                                                                ? FontWeight
+                                                                      .w900
+                                                                : FontWeight
+                                                                      .w700,
+                                                            fontFeatures: const [
+                                                              FontFeature.tabularFigures(),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -1651,7 +2039,8 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup> {
 class _MasteryLadderChartPainter extends CustomPainter {
   final List<Map<String, Object>> levels;
   final int selectedIndex;
-  final double revealProgress;
+  final List<double> rungReveals;
+  final double pathProgress;
   final Color accentColor;
   final double topSpace;
   final double bottomSpace;
@@ -1659,7 +2048,8 @@ class _MasteryLadderChartPainter extends CustomPainter {
   const _MasteryLadderChartPainter({
     required this.levels,
     required this.selectedIndex,
-    required this.revealProgress,
+    required this.rungReveals,
+    required this.pathProgress,
     required this.accentColor,
     required this.topSpace,
     required this.bottomSpace,
@@ -1689,36 +2079,19 @@ class _MasteryLadderChartPainter extends CustomPainter {
     // Compute exact top-center points for each of the 10 rungs
     final List<Offset> points = List.generate(levels.length, (i) {
       final int xp = levels[i]['xp_required'] as int;
+      final double rungFactor = i < rungReveals.length ? rungReveals[i] : 1.0;
       final double normH =
-          _MasteryLadderMockupState._normalizedRungHeight(xp) * revealProgress;
+          _MasteryLadderMockupState._normalizedRungHeight(xp) * rungFactor;
       final double barH = (plotHeight * normH).clamp(6.0, plotHeight);
       final double x = (i + 0.5) * colWidth;
       final double y = bottomY - barH;
       return Offset(x, y);
     });
 
-    // 2. Stepped ascending path for remaining (upcoming) levels
-    final Path futurePath = Path();
-    for (int i = selectedIndex; i < points.length; i++) {
-      final p = points[i];
-      if (i == selectedIndex) {
-        futurePath.moveTo(p.dx, p.dy);
-      } else {
-        futurePath.lineTo(p.dx, points[i - 1].dy);
-        futurePath.lineTo(p.dx, p.dy);
-      }
-    }
-    canvas.drawPath(
-      futurePath,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.16)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
+    final double clampedPath = pathProgress.clamp(0.0, 1.0);
+    if (clampedPath <= 0.0) return;
 
-    // 3. Glowing emerald stepped ascending path up to selectedIndex
+    // Build full stepped path across all levels and extract active/future segments smoothly
     final Path activePath = Path();
     for (int i = 0; i <= selectedIndex && i < points.length; i++) {
       final p = points[i];
@@ -1729,44 +2102,119 @@ class _MasteryLadderChartPainter extends CustomPainter {
         activePath.lineTo(p.dx, p.dy);
       }
     }
-    canvas.drawPath(
-      activePath,
-      Paint()
-        ..color = accentColor.withValues(alpha: 0.90)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
 
-    // 4. Node dots at top of every rung
+    final Path futurePath = Path();
+    for (int i = selectedIndex; i < points.length; i++) {
+      final p = points[i];
+      if (i == selectedIndex) {
+        futurePath.moveTo(p.dx, p.dy);
+      } else {
+        futurePath.lineTo(p.dx, points[i - 1].dy);
+        futurePath.lineTo(p.dx, p.dy);
+      }
+    }
+
+    final double splitRatio = selectedIndex / (levels.length - 1);
+    final double activeSweep = splitRatio <= 0
+        ? 1.0
+        : (clampedPath / splitRatio).clamp(0.0, 1.0);
+    final double futureSweep = splitRatio >= 1.0
+        ? 0.0
+        : ((clampedPath - splitRatio) / (1.0 - splitRatio)).clamp(0.0, 1.0);
+
+    // 2. Stepped ascending path for upcoming levels
+    if (futureSweep > 0.0) {
+      final futureMetrics = futurePath.computeMetrics().toList();
+      if (futureMetrics.isNotEmpty) {
+        final Path partialFuture = futureSweep >= 1.0
+            ? futurePath
+            : futureMetrics.first.extractPath(
+                0,
+                futureMetrics.first.length * futureSweep,
+              );
+        canvas.drawPath(
+          partialFuture,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.18)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+    }
+
+    // 3. Glowing emerald stepped ascending path up to selectedIndex
+    Offset? tipPos;
+    if (activeSweep > 0.0) {
+      final activeMetrics = activePath.computeMetrics().toList();
+      if (activeMetrics.isNotEmpty) {
+        final metric = activeMetrics.first;
+        final double drawLen = metric.length * activeSweep;
+        final Path partialActive = activeSweep >= 1.0
+            ? activePath
+            : metric.extractPath(0, drawLen);
+        if (clampedPath < 0.98) {
+          tipPos = metric.getTangentForOffset(drawLen)?.position;
+        }
+        canvas.drawPath(
+          partialActive,
+          Paint()
+            ..color = accentColor.withValues(alpha: 0.90)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+    }
+
+    // 4. Node dots at top of every rung popping with its staggered reveal
     for (int i = 0; i < points.length; i++) {
+      final double reveal = i < rungReveals.length ? rungReveals[i] : 1.0;
+      if (reveal <= 0.05) continue;
       final bool isSelected = i == selectedIndex;
       final bool isUnlocked = i <= selectedIndex;
       if (isSelected) {
         canvas.drawCircle(
           points[i],
-          6.0,
-          Paint()..color = accentColor.withValues(alpha: 0.30),
+          6.0 * reveal,
+          Paint()..color = accentColor.withValues(alpha: 0.30 * reveal),
         );
-        canvas.drawCircle(points[i], 3.2, Paint()..color = Colors.white);
+        canvas.drawCircle(
+          points[i],
+          3.2 * reveal,
+          Paint()..color = Colors.white.withValues(alpha: reveal),
+        );
       } else {
         canvas.drawCircle(
           points[i],
-          2.2,
+          2.2 * reveal,
           Paint()
-            ..color = isUnlocked
-                ? accentColor
-                : Colors.white.withValues(alpha: 0.25),
+            ..color =
+                (isUnlocked
+                        ? accentColor
+                        : Colors.white.withValues(alpha: 0.25))
+                    .withValues(alpha: reveal),
         );
       }
+    }
+
+    if (tipPos != null && clampedPath > 0.02 && activeSweep < 0.99) {
+      canvas.drawCircle(
+        tipPos,
+        6.5,
+        Paint()..color = AppColors.greenMint.withValues(alpha: 0.35),
+      );
+      canvas.drawCircle(tipPos, 3.0, Paint()..color = Colors.white);
     }
   }
 
   @override
   bool shouldRepaint(covariant _MasteryLadderChartPainter oldDelegate) {
     return oldDelegate.selectedIndex != selectedIndex ||
-        oldDelegate.revealProgress != revealProgress ||
+        oldDelegate.pathProgress != pathProgress ||
+        oldDelegate.rungReveals != rungReveals ||
         oldDelegate.accentColor != accentColor;
   }
 }
@@ -1796,6 +2244,7 @@ class _PrestigeTrophyVaultMockup extends StatefulWidget {
   final bool isMobile;
   final bool isTablet;
   final bool isLargeDesktop;
+  final bool isVisible;
   final VoidCallback? onInteraction;
 
   const _PrestigeTrophyVaultMockup({
@@ -1803,6 +2252,7 @@ class _PrestigeTrophyVaultMockup extends StatefulWidget {
     required this.isMobile,
     required this.isTablet,
     required this.isLargeDesktop,
+    this.isVisible = true,
     this.onInteraction,
   });
 
@@ -1811,10 +2261,51 @@ class _PrestigeTrophyVaultMockup extends StatefulWidget {
       _PrestigeTrophyVaultMockupState();
 }
 
-class _PrestigeTrophyVaultMockupState
-    extends State<_PrestigeTrophyVaultMockup> {
+class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
+    with SingleTickerProviderStateMixin {
   // Default to Gold Trophy (index 2)
   int _selectedTierIndex = 2;
+  int? _hoveredTierIndex;
+  late final AnimationController _revealController;
+  bool _hasStartedReveal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    if (widget.isVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _PrestigeTrophyVaultMockup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
+      _startReveal();
+    }
+  }
+
+  void _startReveal() {
+    if (_hasStartedReveal || !mounted) return;
+    _hasStartedReveal = true;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _revealController.value = 1.0;
+    } else {
+      _revealController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
 
   static const List<_TrophyTierSpec> _tiers = [
     _TrophyTierSpec(
@@ -1890,16 +2381,18 @@ class _PrestigeTrophyVaultMockupState
         ),
         SizedBox(height: widget.isMobile ? 10 : 12),
 
-        // 3x2 Interactive Trophy Pedestal Grid
-        _StaggeredEntrance(
-          order: 1,
-          child: Column(
-            children: [
-              _buildTrophyRow(0, 3),
-              SizedBox(height: widget.isMobile ? 6 : 8),
-              _buildTrophyRow(3, 6),
-            ],
-          ),
+        // 3x2 Interactive Trophy Pedestal Grid (sequential one-by-one pop-up)
+        AnimatedBuilder(
+          animation: _revealController,
+          builder: (context, _) {
+            return Column(
+              children: [
+                _buildTrophyRow(0, 3),
+                SizedBox(height: widget.isMobile ? 6 : 8),
+                _buildTrophyRow(3, 6),
+              ],
+            );
+          },
         ),
         SizedBox(height: widget.isMobile ? 10 : 12),
 
@@ -2026,55 +2519,76 @@ class _PrestigeTrophyVaultMockupState
         final _TrophyTierSpec tier = _tiers[tierIdx];
         final TrophyStyle style = getTrophyStyle(tier.id);
         final bool isSelected = tierIdx == _selectedTierIndex;
+        final bool isHovered = _hoveredTierIndex == tierIdx;
 
         return Expanded(
           child: Padding(
             padding: EdgeInsets.only(right: idx == count - 1 ? 0 : 8),
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                key: ValueKey<String>('trophy_tile_${tier.id}'),
-                onTap: () => _selectTier(tierIdx),
-                behavior: HitTestBehavior.opaque,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  transform: Matrix4.translationValues(
-                    0,
-                    isSelected ? -2.0 : 0.0,
-                    0,
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: widget.isMobile ? 6 : 10,
-                    vertical: widget.isMobile ? 8 : 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Color.alphaBlend(
-                            style.color.withValues(alpha: 0.14),
-                            const Color(0xFF0E101E),
-                          )
-                        : Colors.white.withValues(
-                            alpha: tier.sampleUnlocked ? 0.045 : 0.02,
-                          ),
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color: isSelected
-                          ? style.color
-                          : (tier.sampleUnlocked
-                                ? style.color.withValues(alpha: 0.35)
-                                : Colors.white.withValues(alpha: 0.08)),
-                      width: isSelected ? 1.4 : 1.0,
+            child: _SequentialPopItem(
+              animation: _revealController,
+              index: tierIdx,
+              initialDelay: 0.05,
+              stepOffset: 0.075,
+              popDuration: 0.48,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                onEnter: (_) => setState(() => _hoveredTierIndex = tierIdx),
+                onExit: (_) {
+                  if (_hoveredTierIndex == tierIdx) {
+                    setState(() => _hoveredTierIndex = null);
+                  }
+                },
+                child: GestureDetector(
+                  key: ValueKey<String>('trophy_tile_${tier.id}'),
+                  onTap: () => _selectTier(tierIdx),
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: _revealController.isCompleted
+                        ? const Duration(milliseconds: 200)
+                        : Duration.zero,
+                    curve: Curves.easeOutCubic,
+                    transform: Matrix4.translationValues(
+                      0,
+                      isSelected ? -2.0 : (isHovered ? -1.5 : 0.0),
+                      0,
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: style.color.withValues(alpha: 0.26),
-                              blurRadius: 12,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.isMobile ? 6 : 10,
+                      vertical: widget.isMobile ? 8 : 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Color.alphaBlend(
+                              style.color.withValues(alpha: 0.14),
+                              const Color(0xFF0E101E),
+                            )
+                          : Colors.white.withValues(
+                              alpha: isHovered
+                                  ? 0.075
+                                  : (tier.sampleUnlocked ? 0.045 : 0.02),
                             ),
-                          ]
-                        : null,
-                  ),
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(
+                        color: isSelected
+                            ? style.color
+                            : (isHovered
+                                  ? style.color.withValues(alpha: 0.60)
+                                  : (tier.sampleUnlocked
+                                        ? style.color.withValues(alpha: 0.35)
+                                        : Colors.white.withValues(alpha: 0.08))),
+                        width: isSelected ? 1.4 : 1.0,
+                      ),
+                      boxShadow: isSelected || isHovered
+                          ? [
+                              BoxShadow(
+                                color: style.color.withValues(
+                                  alpha: isSelected ? 0.26 : 0.16,
+                                ),
+                                blurRadius: 12,
+                              ),
+                            ]
+                          : null,
+                    ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -2154,7 +2668,8 @@ class _PrestigeTrophyVaultMockupState
               ),
             ),
           ),
-        );
+        ),
+      );
       }),
     );
   }

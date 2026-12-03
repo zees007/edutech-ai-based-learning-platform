@@ -128,6 +128,9 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
   Timer? _sliderTimer;
   bool _isSliderHovered = false;
   bool _isCardsHovered = false;
+  bool _hasEnteredViewport = false;
+  ScrollPosition? _scrollPosition;
+  double _screenHeight = 1000.0;
 
   bool get _shouldPauseRotation => _isSliderHovered || _isCardsHovered;
 
@@ -139,6 +142,42 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
       duration: const Duration(milliseconds: 850),
     )..forward();
     _startSliderTimer();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _screenHeight = MediaQuery.maybeSizeOf(context)?.height ?? 1000.0;
+    final newPosition = Scrollable.maybeOf(context)?.position;
+    if (newPosition != _scrollPosition) {
+      _scrollPosition?.removeListener(_checkVisibility);
+      _scrollPosition = newPosition;
+      _scrollPosition?.addListener(_checkVisibility);
+    }
+    if (!_hasEnteredViewport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+    }
+  }
+
+  void _checkVisibility() {
+    if (_hasEnteredViewport || !mounted) return;
+    final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return;
+    final position = renderBox.localToGlobal(Offset.zero);
+    final double sectionBottom = position.dy + renderBox.size.height;
+    if (sectionBottom > 40.0 && position.dy < _screenHeight * 0.96) {
+      setState(() {
+        _hasEnteredViewport = true;
+      });
+      _scrollPosition?.removeListener(_checkVisibility);
+    }
+  }
+
+  @override
+  void deactivate() {
+    _scrollPosition?.removeListener(_checkVisibility);
+    super.deactivate();
   }
 
   void _startSliderTimer() {
@@ -177,6 +216,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
 
   @override
   void dispose() {
+    _scrollPosition?.removeListener(_checkVisibility);
     _sliderTimer?.cancel();
     _entranceController.dispose();
     super.dispose();
@@ -445,6 +485,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
       activeIndex: _currentIndex,
       accentColor: activeTile.accentColor,
       isCompact: isMobile,
+      isVisible: _hasEnteredViewport,
       onInteraction: _onMockupInteraction,
     );
 
