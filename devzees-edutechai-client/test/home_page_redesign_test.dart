@@ -923,6 +923,64 @@ void main() {
 
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'UseCasesSection renders persona titles beside icons and stays overflow-free on mobile',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [320.0, 375.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: UseCasesSection(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final iconCenter = tester.getCenter(find.byIcon(Icons.bolt_rounded));
+          final personaRect = tester.getRect(
+            find.text('HIGH SCHOOL & EXAM PREP'),
+          );
+
+          // Persona text displays inline right after its icon
+          expect(personaRect.left, greaterThan(iconCenter.dx));
+          expect((personaRect.center.dy - iconCenter.dy).abs(), lessThan(20));
+
+          // Horizontal mobile slider: card 2 sits to the right of card 1 on the same row
+          final card1Center = tester.getCenter(
+            find.text('HIGH SCHOOL & EXAM PREP'),
+          );
+          final card2Center = tester.getCenter(
+            find.text('UNIVERSITY & STEM MAJORS'),
+          );
+          expect(card2Center.dx, greaterThan(card1Center.dx + 100));
+          expect((card2Center.dy - card1Center.dy).abs(), lessThan(20));
+
+          await tester.ensureVisible(
+            find.byKey(const Key('use_cases_slider_next')),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('use_cases_slider_next')));
+          await tester.pumpAndSettle();
+
+          final scrolledCard2X = tester
+              .getCenter(find.text('UNIVERSITY & STEM MAJORS'))
+              .dx;
+          expect(scrolledCard2X, lessThan(card2Center.dx));
+
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   });
 
   group('GamifiedMasterySection Widget Tests', () {

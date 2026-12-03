@@ -2490,8 +2490,8 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: widget.isMobile ? 54 : 64,
-                    height: widget.isMobile ? 54 : 64,
+                    width: widget.isMobile ? 60 : 68,
+                    height: widget.isMobile ? 60 : 68,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -2503,7 +2503,7 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
                     child: _TrophyArtwork(
                       style: activeStyle,
                       unlocked: activeTier.sampleUnlocked,
-                      size: widget.isMobile ? 38 : 46,
+                      size: widget.isMobile ? 44 : 52,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2612,9 +2612,9 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
   Widget _buildTrophyRow(int start, int end) {
     final int count = end - start;
     final double artworkSize = widget.isMobile
-        ? 44.0
-        : (widget.isLargeDesktop ? 54.0 : 48.0);
-    final double haloSize = artworkSize + 18.0;
+        ? 52.0
+        : (widget.isLargeDesktop ? 64.0 : 58.0);
+    final double haloSize = artworkSize + 14.0;
 
     return Row(
       children: List.generate(count, (idx) {
