@@ -571,7 +571,7 @@ void main() {
       },
     );
 
-    testWidgets('HowItWorksSection scrolls horizontally on mobile', (
+    testWidgets('HowItWorksSection stacks vertically with step connectors on mobile', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -587,18 +587,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Swipe horizontally to explore all 3 steps'),
-        findsOneWidget,
-      );
-      final horizontalScroll = find.byWidgetPredicate(
-        (w) =>
-            w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
-      );
-      expect(horizontalScroll, findsOneWidget);
-      await tester.drag(horizontalScroll, const Offset(-320, 0));
-      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_downward_rounded), findsNWidgets(2));
+      expect(find.text('01'), findsOneWidget);
+      expect(find.text('02'), findsOneWidget);
       expect(find.text('03'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('02')).dy,
+        greaterThan(tester.getTopLeft(find.text('01')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('03')).dy,
+        greaterThan(tester.getTopLeft(find.text('02')).dy),
+      );
       expect(tester.takeException(), isNull);
     });
 

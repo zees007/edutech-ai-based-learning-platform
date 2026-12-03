@@ -4,6 +4,7 @@ import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/dock_tide_row.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
 
@@ -29,8 +30,25 @@ class _StepInfo {
 
 /// Buyer-focused 3-step explanation of EduTech AI's multi-agent learning workflow,
 /// replacing dense internal architecture diagrams and microservice cards.
-class HowItWorksSection extends StatelessWidget {
+class HowItWorksSection extends StatefulWidget {
   const HowItWorksSection({super.key});
+
+  @override
+  State<HowItWorksSection> createState() => _HowItWorksSectionState();
+}
+
+class _HowItWorksSectionState extends State<HowItWorksSection> {
+  double? _cursorNormalizedX;
+  int? _hoveredStepIndex;
+
+  double _tideFactorForIndex(int index) {
+    if (_cursorNormalizedX == null && _hoveredStepIndex == null) return 0.0;
+    final double cursorCardPos = _cursorNormalizedX != null
+        ? (_cursorNormalizedX! * _steps.length) - 0.5
+        : _hoveredStepIndex!.toDouble();
+    final double distance = (index - cursorCardPos).abs();
+    return math.exp(-(distance * distance) / 1.15);
+  }
 
   static const List<_StepInfo> _steps = [
     _StepInfo(
@@ -38,8 +56,8 @@ class HowItWorksSection extends StatelessWidget {
       eyebrow: 'PERSONALIZED PLAN',
       title: 'Map Any Topic Into Clear Milestones',
       description:
-          'Enter what you want to learn and pick your mode and grade level. Our planner detects missing prerequisites and builds a 4–7 step study roadmap.',
-      highlights: ['Auto Prerequisite Warmup', '4–7 Progressive Milestones'],
+          'Enter what you want to learn and pick your mode and grade level. Our planner detects missing prerequisites and builds a 4–10 step study roadmap.',
+      highlights: ['Auto Prerequisite Warmup', '4–10 Progressive Milestones'],
       icon: Icons.alt_route_rounded,
       color: AppColors.blueLight,
     ),
@@ -48,8 +66,8 @@ class HowItWorksSection extends StatelessWidget {
       eyebrow: 'MULTI-MODAL GUIDANCE',
       title: 'Learn Actively—Zero Scrubbing',
       description:
-          'Explore Socratic analogies and visual diagrams alongside YouTube clips cued to the exact explanation second and open-access arXiv/OpenAlex papers.',
-      highlights: ['Socratic Tutor & Diagrams', 'Timestamped Video & Papers'],
+          'Explore guided analogies and visual diagrams alongside YouTube clips cued to the exact explanation second and open-access arXiv/OpenAlex papers.',
+      highlights: ['Guided Tutor & Diagrams', 'Timestamped Video & Papers'],
       icon: Icons.psychology_rounded,
       color: AppColors.emerald,
     ),
@@ -58,7 +76,7 @@ class HowItWorksSection extends StatelessWidget {
       eyebrow: 'MEASURABLE MASTERY',
       title: 'Test Understanding & Export Study Kits',
       description:
-          'Pass grounded step quizzes for instant XP and streaks, spot weak concepts in your analytics hub, and download clean PDF, HTML, or Markdown notes.',
+          'Pass quick step quizzes for instant XP and streaks, spot weak concepts in your Performance Dashboard, and download clean PDF, HTML, or Markdown notes.',
       highlights: ['Weak-Spot Detection', 'PDF, HTML & Markdown Export'],
       icon: Icons.verified_rounded,
       color: AppColors.purpleLight,
@@ -100,100 +118,103 @@ class HowItWorksSection extends StatelessWidget {
 
         LayoutBuilder(
           builder: (context, constraints) {
-            final bool isHorizontalScroll = !Responsive.isDesktop(context);
-            if (isHorizontalScroll) {
-              final double minCardWidth = math.min(280.0, constraints.maxWidth);
-              final double cardWidth = (constraints.maxWidth * 0.84).clamp(
-                minCardWidth,
-                350.0,
+            final bool isCompact = !Responsive.isDesktop(context);
+            if (isCompact) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: List.generate(_steps.length, (i) {
+                      return [
+                        _HowItWorksCard(step: _steps[i]),
+                        if (i < _steps.length - 1)
+                          _VerticalStepConnector(
+                            fromColor: _steps[i].color,
+                            toColor: _steps[i + 1].color,
+                          ),
+                      ];
+                    }).expand((e) => e).toList(),
+                  ),
+                ),
               );
-              return Column(
+            }
+
+            const double connectorGap = 56.0;
+            final double desktopCardWidth =
+                ((constraints.maxWidth - ((_steps.length - 1) * connectorGap)) /
+                        _steps.length)
+                    .floorToDouble();
+            final List<double> tideFactors = List.generate(
+              _steps.length,
+              _tideFactorForIndex,
+            );
+
+            return MouseRegion(
+              onHover: (event) {
+                if (constraints.maxWidth <= 0) return;
+                final double norm =
+                    (event.localPosition.dx / constraints.maxWidth).clamp(
+                      0.0,
+                      1.0,
+                    );
+                setState(() => _cursorNormalizedX = norm);
+              },
+              onExit: (_) {
+                setState(() {
+                  _cursorNormalizedX = null;
+                  _hoveredStepIndex = null;
+                });
+              },
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(9999),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.22),
-                      ),
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
+                  DockTideRow(
+                    gap: connectorGap,
+                    tideFactors: tideFactors,
+                    children: List.generate(_steps.length, (i) {
+                      return _HowItWorksCard(
+                        step: _steps[i],
+                        tideFactor: tideFactors[i],
+                        onHoverChanged: (hovering) {
+                          setState(() {
+                            if (hovering) {
+                              _hoveredStepIndex = i;
+                            } else if (_hoveredStepIndex == i) {
+                              _hoveredStepIndex = null;
+                            }
+                          });
+                        },
+                      );
+                    }),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.swap_horiz_rounded,
-                            size: 15,
-                            color: AppColors.blueLight,
+                          SizedBox(width: desktopCardWidth),
+                          _StepConnector(
+                            width: connectorGap,
+                            fromColor: _steps[0].color,
+                            toColor: _steps[1].color,
+                            isHighlighted:
+                                tideFactors[0] > 0.35 || tideFactors[1] > 0.35,
                           ),
-                          SizedBox(width: 6),
-                          Text(
-                            'Swipe horizontally to explore all 3 steps',
-                            style: TextStyle(
-                              color: Color(0xFFCBD5E1),
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          SizedBox(width: desktopCardWidth),
+                          _StepConnector(
+                            width: connectorGap,
+                            fromColor: _steps[1].color,
+                            toColor: _steps[2].color,
+                            isHighlighted:
+                                tideFactors[1] > 0.35 || tideFactors[2] > 0.35,
                           ),
+                          SizedBox(width: desktopCardWidth),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: List.generate(_steps.length, (i) {
-                          return [
-                            SizedBox(
-                              width: cardWidth,
-                              child: _HowItWorksCard(step: _steps[i]),
-                            ),
-                            if (i < _steps.length - 1)
-                              _StepConnector(
-                                fromColor: _steps[i].color,
-                                toColor: _steps[i + 1].color,
-                              ),
-                          ];
-                        }).expand((e) => e).toList(),
-                      ),
-                    ),
-                  ),
                 ],
-              );
-            }
-
-            final double desktopCardWidth =
-                ((constraints.maxWidth - ((_steps.length - 1) * 40.0)) /
-                        _steps.length)
-                    .floorToDouble();
-
-            return IntrinsicHeight(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: List.generate(_steps.length, (i) {
-                  return [
-                    SizedBox(
-                      width: desktopCardWidth,
-                      child: _HowItWorksCard(step: _steps[i]),
-                    ),
-                    if (i < _steps.length - 1)
-                      _StepConnector(
-                        fromColor: _steps[i].color,
-                        toColor: _steps[i + 1].color,
-                      ),
-                  ];
-                }).expand((e) => e).toList(),
               ),
             );
           },
@@ -204,34 +225,51 @@ class HowItWorksSection extends StatelessWidget {
 }
 
 class _StepConnector extends StatelessWidget {
+  final double width;
   final Color fromColor;
   final Color toColor;
+  final bool isHighlighted;
 
-  const _StepConnector({required this.fromColor, required this.toColor});
+  const _StepConnector({
+    required this.width,
+    required this.fromColor,
+    required this.toColor,
+    this.isHighlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final Color blended = Color.lerp(fromColor, toColor, 0.5)!;
+
     return SizedBox(
-      width: 40,
+      width: width,
       child: Center(
-        child: Container(
-          width: 28,
-          height: 28,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          width: 30,
+          height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xE0090A14),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            color: const Color(0xEE090A14),
+            border: Border.all(
+              color: isHighlighted
+                  ? blended.withValues(alpha: 0.72)
+                  : blended.withValues(alpha: 0.30),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 8,
+                color: isHighlighted
+                    ? blended.withValues(alpha: 0.32)
+                    : Colors.black.withValues(alpha: 0.45),
+                blurRadius: isHighlighted ? 14 : 8,
               ),
             ],
           ),
           child: Icon(
             Icons.arrow_forward_rounded,
-            size: 14,
-            color: Color.lerp(fromColor, toColor, 0.5),
+            size: 15,
+            color: isHighlighted ? Colors.white : blended,
           ),
         ),
       ),
@@ -239,10 +277,77 @@ class _StepConnector extends StatelessWidget {
   }
 }
 
+class _VerticalStepConnector extends StatelessWidget {
+  final Color fromColor;
+  final Color toColor;
+
+  const _VerticalStepConnector({
+    required this.fromColor,
+    required this.toColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color blended = Color.lerp(fromColor, toColor, 0.5)!;
+
+    return SizedBox(
+      height: 38,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 1.5,
+            height: 38,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  fromColor.withValues(alpha: 0.45),
+                  toColor.withValues(alpha: 0.45),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xEE090A14),
+              border: Border.all(
+                color: blended.withValues(alpha: 0.40),
+                width: 1.1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.arrow_downward_rounded,
+              size: 14,
+              color: blended,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HowItWorksCard extends StatefulWidget {
   final _StepInfo step;
+  final double tideFactor;
+  final ValueChanged<bool>? onHoverChanged;
 
-  const _HowItWorksCard({required this.step});
+  const _HowItWorksCard({
+    required this.step,
+    this.tideFactor = 0.0,
+    this.onHoverChanged,
+  });
 
   @override
   State<_HowItWorksCard> createState() => _HowItWorksCardState();
@@ -254,48 +359,71 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
   @override
   Widget build(BuildContext context) {
     final step = widget.step;
+    final double tide = widget.tideFactor;
+    final Color borderColor = _isHovered
+        ? step.color.withValues(alpha: 0.55)
+        : Color.lerp(
+            step.color.withValues(alpha: 0.24),
+            step.color.withValues(alpha: 0.42),
+            tide,
+          )!;
 
-    return Interactive3DCard(
-      maxTiltAngle: 0.05,
-      perspective: 0.001,
-      hoverScale: 1.015,
-      glareColor: step.color,
-      maxGlareOpacity: 0.13,
-      borderRadius: BorderRadius.circular(22),
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: _isHovered
-                ? Color.alphaBlend(
-                    step.color.withValues(alpha: 0.045),
-                    const Color(0xE0090A14),
-                  )
-                : const Color(0xE0090A14),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 145),
+      curve: Curves.easeOutCubic,
+      scale: 1.0 + (0.09 * tide),
+      alignment: Alignment.center,
+      child: Interactive3DCard(
+        maxTiltAngle: 0.05,
+        perspective: 0.001,
+        hoverScale: 1.0,
+        glareColor: step.color,
+        maxGlareOpacity: 0.13,
+        borderRadius: BorderRadius.circular(22),
+        child: MouseRegion(
+          onEnter: (_) {
+            setState(() => _isHovered = true);
+            widget.onHoverChanged?.call(true);
+          },
+          onExit: (_) {
+            setState(() => _isHovered = false);
+            widget.onHoverChanged?.call(false);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
               color: _isHovered
-                  ? step.color.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.09),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: _isHovered ? 0.55 : 0.42),
-                blurRadius: _isHovered ? 28 : 20,
-                offset: Offset(0, _isHovered ? 12 : 8),
-              ),
-              if (_isHovered)
+                  ? Color.alphaBlend(
+                      step.color.withValues(alpha: 0.055),
+                      const Color(0xEE090A14),
+                    )
+                  : (tide > 0.10
+                        ? Color.alphaBlend(
+                            step.color.withValues(alpha: 0.03 * tide),
+                            const Color(0xEB090A14),
+                          )
+                        : const Color(0xE0090A14)),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: borderColor, width: 1.2),
+              boxShadow: [
                 BoxShadow(
-                  color: step.color.withValues(alpha: 0.14),
-                  blurRadius: 22,
+                  color: Colors.black.withValues(
+                    alpha: _isHovered ? 0.65 : (0.42 + 0.16 * tide),
+                  ),
+                  blurRadius: _isHovered ? 34 : (20 + 12 * tide),
+                  offset: Offset(0, _isHovered ? 16 : (8 + 6 * tide)),
                 ),
-            ],
-          ),
+                if (_isHovered || tide > 0.10)
+                  BoxShadow(
+                    color: step.color.withValues(
+                      alpha: _isHovered ? 0.18 : (0.11 * tide),
+                    ),
+                    blurRadius: _isHovered ? 26 : 20,
+                  ),
+              ],
+            ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -304,7 +432,7 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
                         width: 44,
@@ -322,6 +450,22 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
                         ),
                         child: Icon(step.icon, color: step.color, size: 22),
                       ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          step.eyebrow,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: step.color,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.15,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       Text(
                         step.number,
                         style: TextStyle(
@@ -335,17 +479,7 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    step.eyebrow,
-                    style: TextStyle(
-                      color: step.color,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 16),
                   Text(
                     step.title,
                     style: const TextStyle(
@@ -413,6 +547,7 @@ class _HowItWorksCardState extends State<_HowItWorksCard> {
           ),
         ),
       ),
+    ),
     );
   }
 }
