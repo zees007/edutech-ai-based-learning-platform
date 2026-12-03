@@ -1283,6 +1283,50 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      'desktop mode cards remain equal height with zero overflow under 1.35x text scaling',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(1024, 900),
+              textScaler: TextScaler.linear(1.35),
+            ),
+            child: const MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 40),
+                    child: ModesAndLevelsSection(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        final cards = find.descendant(
+          of: find.byType(ModesAndLevelsSection),
+          matching: find.byType(Interactive3DCard),
+        );
+        expect(cards, findsNWidgets(3));
+
+        final firstRect = tester.getRect(cards.at(0));
+        final secondRect = tester.getRect(cards.at(1));
+        final thirdRect = tester.getRect(cards.at(2));
+        expect(firstRect.height, equals(secondRect.height));
+        expect(secondRect.height, equals(thirdRect.height));
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('PricingSection Widget Tests', () {

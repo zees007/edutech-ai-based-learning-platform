@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
@@ -364,39 +366,21 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
   Widget _buildDesktopComparisonStage({required bool isLargeDesktop}) {
     final double gap = isLargeDesktop ? 22.0 : 18.0;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double desktopCardWidth =
-            ((constraints.maxWidth - ((_modes.length - 1) * gap)) /
-                    _modes.length)
-                .floorToDouble();
-
-        return IntrinsicHeight(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: List.generate(_modes.length, (i) {
-              return [
-                SizedBox(
-                  width: desktopCardWidth,
-                  child: _ModeComparisonCard(
-                    mode: _modes[i],
-                    isSelected: _selectedMode == i,
-                    isHovered: _hoveredMode == i,
-                    isCompact: false,
-                    stretchFooter: true,
-                    onHoverChanged: (hovering) {
-                      setState(() => _hoveredMode = hovering ? i : null);
-                    },
-                    onTap: () => _onModeSelected(i),
-                  ),
-                ),
-                if (i < _modes.length - 1) SizedBox(width: gap),
-              ];
-            }).expand((e) => e).toList(),
-          ),
+    return _EqualHeightDesktopRow(
+      gap: gap,
+      children: List.generate(_modes.length, (i) {
+        return _ModeComparisonCard(
+          mode: _modes[i],
+          isSelected: _selectedMode == i,
+          isHovered: _hoveredMode == i,
+          isCompact: false,
+          stretchFooter: true,
+          onHoverChanged: (hovering) {
+            setState(() => _hoveredMode = hovering ? i : null);
+          },
+          onTap: () => _onModeSelected(i),
         );
-      },
+      }),
     );
   }
 
@@ -1638,5 +1622,146 @@ class _TryInPreviewButtonState extends State<_TryInPreviewButton> {
         ),
       ),
     );
+  }
+}
+
+/// Lays out children in an equal-width horizontal row where every child matches
+/// the real laid-out height of the tallest sibling, avoiding `IntrinsicHeight`
+/// dry-measure vs layout wrapping mismatches across web fonts and text scaling.
+class _EqualHeightDesktopRow extends MultiChildRenderObjectWidget {
+  final double gap;
+
+  const _EqualHeightDesktopRow({
+    required this.gap,
+    required super.children,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderEqualHeightDesktopRow(gap);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderEqualHeightDesktopRow renderObject,
+  ) {
+    renderObject.gap = gap;
+  }
+}
+
+class _EqualHeightRowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualHeightDesktopRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _EqualHeightRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _EqualHeightRowParentData> {
+  double _gap;
+
+  _RenderEqualHeightDesktopRow(this._gap);
+
+  double get gap => _gap;
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _EqualHeightRowParentData) {
+      child.parentData = _EqualHeightRowParentData();
+    }
+  }
+
+  double _cardWidthFor(double totalWidth) {
+    if (childCount == 0) return 0.0;
+    return ((totalWidth - (_gap * (childCount - 1))) / childCount)
+        .floorToDouble()
+        .clamp(0.0, double.infinity);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    if (childCount == 0) return constraints.constrain(Size.zero);
+    final double cardWidth = _cardWidthFor(constraints.maxWidth);
+    final BoxConstraints childConstraints = BoxConstraints(
+      minWidth: cardWidth,
+      maxWidth: cardWidth,
+      minHeight: 0.0,
+      maxHeight: double.infinity,
+    );
+    double maxHeight = 0.0;
+    RenderBox? child = firstChild;
+    while (child != null) {
+      maxHeight = math.max(
+        maxHeight,
+        child.getDryLayout(childConstraints).height,
+      );
+      child = childAfter(child);
+    }
+    return Size(constraints.maxWidth, constraints.constrainHeight(maxHeight));
+  }
+
+  @override
+  void performLayout() {
+    if (childCount == 0) {
+      size = constraints.constrain(Size.zero);
+      return;
+    }
+
+    final double totalWidth = constraints.maxWidth;
+    final double cardWidth = _cardWidthFor(totalWidth);
+
+    // Pass 1: Measure real laid-out height of each card without height cap.
+    final BoxConstraints naturalConstraints = BoxConstraints(
+      minWidth: cardWidth,
+      maxWidth: cardWidth,
+      minHeight: 0.0,
+      maxHeight: double.infinity,
+    );
+
+    double maxHeight = 0.0;
+    RenderBox? child = firstChild;
+    while (child != null) {
+      child.layout(naturalConstraints, parentUsesSize: true);
+      maxHeight = math.max(maxHeight, child.size.height);
+      child = childAfter(child);
+    }
+
+    // Pass 2: Stretch shorter cards to match the tallest card's exact height.
+    final double finalHeight = constraints.constrainHeight(maxHeight);
+    final BoxConstraints stretchedConstraints = BoxConstraints.tightFor(
+      width: cardWidth,
+      height: finalHeight,
+    );
+
+    final double totalUsedWidth =
+        (cardWidth * childCount) + (_gap * (childCount - 1));
+    double dx = math.max(0.0, (totalWidth - totalUsedWidth) / 2.0);
+
+    child = firstChild;
+    while (child != null) {
+      if ((child.size.height - finalHeight).abs() > 0.01) {
+        child.layout(stretchedConstraints, parentUsesSize: true);
+      }
+      final _EqualHeightRowParentData childParentData =
+          child.parentData! as _EqualHeightRowParentData;
+      childParentData.offset = Offset(dx, 0.0);
+      dx += cardWidth + _gap;
+      child = childAfter(child);
+    }
+
+    size = Size(totalWidth, finalHeight);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
   }
 }
