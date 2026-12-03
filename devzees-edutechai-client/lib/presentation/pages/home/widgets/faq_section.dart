@@ -21,19 +21,44 @@ class _FaqSectionState extends State<FaqSection> {
       'question':
           'How does EduTech AI differ from generic AI chatbots like ChatGPT or Claude?',
       'answer':
-          'Standard chatbots generate long walls of text that are easy to skim and forget. EduTech AI turns any topic into a structured 4–7 milestone roadmap, teaches through Socratic analogies and visual diagrams, pairs each step with exact-timestamp YouTube segments and open-access research papers, and checks your comprehension with instant quizzes.',
+          'Standard chatbots generate long walls of text that are easy to skim and forget. EduTech AI turns any topic into a structured 4–10 step roadmap, teaches through guided hints, relatable analogies, and visual diagrams, pairs each step with exact-timestamp YouTube segments and open-access research papers, and checks your understanding with instant quizzes.',
     },
     {
       'category': 'ACCURACY & GROUNDING',
       'question': 'How do you keep lessons, videos, and quizzes accurate?',
       'answer':
-          'Quizzes are generated directly from the active lesson step so questions stay strictly relevant to what you just studied. Video clips are matched against verified video transcripts to drop you at the exact explanation timestamp, and academic citations pull directly from live OpenAlex, Semantic Scholar, and arXiv records with real DOIs and PDF links.',
+          'Quizzes are generated directly from the active lesson step so questions stay strictly relevant to what you just studied. Video clips are matched against verified video transcripts to drop you at the exact explanation timestamp—so you never have to scrub through long lectures—and academic citations pull directly from live OpenAlex, Semantic Scholar, and arXiv records with real DOIs and direct PDF links.',
     },
     {
       'category': 'LEVELS & SUBJECTS',
-      'question': 'What subjects and education levels does EduTech AI support?',
+      'question': 'What topics, subjects, and education levels does EduTech AI support?',
       'answer':
-          'You can enter any subject—from physics, calculus, and computer science to biology, economics, and history—and calibrate depth across 5 education levels (Middle School, High School, Undergraduate, Graduate, and General Curious) plus 3 modes (Visual, Deep Dive, and Bite-Sized).',
+          'You are free to ask about any topic—from school and university subjects (like math, science, economics, or history) to programming languages, modern technologies, or anything you are curious to learn—and calibrate depth across 5 education levels (Middle School, High School, Undergraduate, Graduate, and General Curious) plus 3 modes. Bite-Sized and Visual modes are included on Free, while Deep Dive mode unlocks on Pro and Ultra.',
+    },
+    {
+      'category': 'AI TUTOR & FOLLOW-UPS',
+      'question': 'Can I ask follow-up questions if I get stuck on a step?',
+      'answer':
+          'Yes. Every lesson step includes an interactive AI Tutor chat for hints, examples, and step-by-step clarifications—with 1 follow-up per step on Free, 5 per step on Pro, and unlimited follow-ups on Ultra. Pro and Ultra plans also let you regenerate a step explanation anytime for a fresh perspective.',
+    },
+    {
+      'category': 'PROGRESS & ANALYTICS',
+      'question':
+          'Does EduTech AI track my progress and weak concepts over time?',
+      'answer':
+          'Yes. Every completed session, milestone, quiz score, study duration, daily streak, and XP rank is saved to your account. Your Performance Dashboard automatically highlights weak concepts where quiz accuracy dipped so you can jump back to that exact step for targeted review.',
+    },
+    {
+      'category': 'QUIZZES, XP & STREAKS',
+      'question': 'How do quizzes, XP, streaks, and trophies work?',
+      'answer':
+          'Each lesson step ends with a quick 3-question quiz to verify your grasp. You earn +10 XP per completed step, +20 XP per correct quiz answer, and a +10 XP bonus for 3/3 accuracy—climbing 10 Mastery Ranks and unlocking 6 Prestige Trophies (Bronze through Diamond), boosted by daily streaks (with 1.5x streak XP on Pro and 2x on Ultra).',
+    },
+    {
+      'category': 'STUDY EXPORTS',
+      'question': 'Can I download and keep my study notes offline?',
+      'answer':
+          'Yes! Once you complete a learning journey, Pro subscribers can export sessions as clean Markdown (.md) with visual diagrams and math formulas or standalone Interactive HTML documents, and Ultra subscribers unlock professionally styled PDF (.pdf) study guides—yours to keep forever.',
     },
     {
       'category': 'PRICING & ACCESS',
@@ -43,17 +68,11 @@ class _FaqSectionState extends State<FaqSection> {
           'The Free plan gives you 10 AI learning sessions every month with no credit card required—including Bite-Sized and Visual modes, quizzes, XP, and all 5 education levels. Paid Pro and Ultra plans unlock unlimited sessions, Deep Dive mode, research paper access, and full exports, and you can upgrade, downgrade, or cancel auto-renewal in one click.',
     },
     {
-      'category': 'STUDY EXPORTS',
-      'question': 'Can I download and keep my study notes offline?',
-      'answer':
-          'Yes! Once you complete a learning journey, Pro subscribers can export sessions as clean Markdown (.md) with Mermaid diagrams or standalone Interactive HTML documents, and Ultra subscribers unlock professionally styled PDF (.pdf) study guides—yours to keep forever.',
-    },
-    {
-      'category': 'PROGRESS & ANALYTICS',
+      'category': 'DATA & CANCELLATION',
       'question':
-          'Does EduTech AI track my progress and weak concepts over time?',
+          'What happens to my saved progress and notes if I cancel or downgrade?',
       'answer':
-          'Yes. Every completed session, milestone, quiz score, study duration, daily streak, and XP rank is saved to your account. Your Performance Dashboard automatically highlights weak concepts where quiz accuracy dipped so you can jump back to that exact step for targeted review.',
+          'Your past learning sessions, study streaks, XP, earned trophies, and any notes you have already exported stay safely saved in your account—nothing is deleted if you switch back to the Free plan.',
     },
   ];
 
@@ -80,7 +99,7 @@ class _FaqSectionState extends State<FaqSection> {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: Text(
-            'Everything you need to know about our multi-agent architecture, grounding safety, subscription tiers, and study exports.',
+            'Everything you need to know about how EduTech AI teaches, keeps answers accurate, tracks your progress, and handles plans or exports.',
             textAlign: TextAlign.center,
             style: AppTextStyles.body1.copyWith(
               color: const Color(0xFF94A3B8),

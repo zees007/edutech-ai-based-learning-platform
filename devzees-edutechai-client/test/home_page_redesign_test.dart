@@ -1394,7 +1394,17 @@ void main() {
 
       expect(find.text('FREQUENTLY ASKED QUESTIONS'), findsOneWidget);
       expect(find.text('01'), findsOneWidget);
+      expect(find.text('09'), findsOneWidget);
       expect(find.text('ACCURACY & GROUNDING'), findsOneWidget);
+      expect(find.text('AI TUTOR & FOLLOW-UPS'), findsOneWidget);
+      expect(find.text('QUIZZES, XP & STREAKS'), findsOneWidget);
+      expect(find.text('DATA & CANCELLATION'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('QUIZZES, XP & STREAKS'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('QUIZZES, XP & STREAKS'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('+10 XP per completed step'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
