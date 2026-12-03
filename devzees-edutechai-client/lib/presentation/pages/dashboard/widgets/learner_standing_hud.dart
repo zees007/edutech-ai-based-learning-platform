@@ -611,11 +611,15 @@ class LearnerStandingHud extends ConsumerWidget {
     required bool isDark,
     required double width,
   }) {
-    return Column(
+    final dividerColor = isDark
+        ? const Color(0xFF6B47EB).withValues(alpha: 0.22)
+        : const Color(0xFFE2E8F0);
+
+    final gridRows = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── ROW 1: Current Trophy & Theme Toggle ─────────────────────────────
+        // ── ROW 1: Current Trophy | Trophies Unlocked (50 / 50 aligned) ──────
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -630,86 +634,75 @@ class LearnerStandingHud extends ConsumerWidget {
                 isFlexible: true,
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            const SizedBox(width: 10),
+            _buildVerticalDivider(isDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _buildCompactMobileTrophiesCard(
+                    unlockedTrophies: unlockedTrophies,
+                    totalTrophies: totalTrophies,
+                    fraction: clampedFraction,
+                    nextTrophyTitle: nextTrophyTitle,
+                    isDark: isDark,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
 
-        // ── ROW 2: Trophies Unlock (Full-Width Card) ─────────────────────────
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF141529).withValues(alpha: 0.65)
-                : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFF6B47EB).withValues(alpha: 0.22)
-                  : const Color(0xFFE2E8F0),
-            ),
-          ),
-          child: _buildTrophiesUnlockSection(
-            unlockedTrophies: unlockedTrophies,
-            totalTrophies: totalTrophies,
-            fraction: clampedFraction,
-            nextTrophyTitle: nextTrophyTitle,
-            isDark: isDark,
-            isCompact: true,
-            isMobile: true,
-          ),
+          height: 1.0,
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          color: dividerColor,
         ),
-        const SizedBox(height: 6),
 
-        // ── ROW 3: Total XP Rewards & Streak (Side by Side) ──────────────────
+        // ── ROW 2: Total XP Rewards | Streak (50 / 50 aligned) ───────────────
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF141529).withValues(alpha: 0.65)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF6B47EB).withValues(alpha: 0.18)
-                        : const Color(0xFFE2E8F0),
-                  ),
-                ),
-                child: _buildTotalXpSection(
-                  totalXp: totalXp,
-                  isDark: isDark,
-                  isCompact: true,
-                  isFlexible: true,
-                ),
+              child: _buildTotalXpSection(
+                totalXp: totalXp,
+                isDark: isDark,
+                isCompact: true,
+                isFlexible: true,
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
+            _buildVerticalDivider(isDark),
+            const SizedBox(width: 10),
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF141529).withValues(alpha: 0.65)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFFF97316).withValues(alpha: 0.20)
-                        : const Color(0xFFE2E8F0),
-                  ),
-                ),
-                child: _buildStreakSection(
-                  currentStreak: currentStreak,
-                  longestStreak: longestStreak,
-                  isDark: isDark,
-                  isCompact: true,
-                  isFlexible: true,
-                ),
+              child: _buildStreakSection(
+                currentStreak: currentStreak,
+                longestStreak: longestStreak,
+                isDark: isDark,
+                isCompact: true,
+                isFlexible: true,
               ),
             ),
+          ],
+        ),
+      ],
+    );
+
+    if (trailing == null) return gridRows;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: gridRows),
+            const SizedBox(width: 8),
+            trailing!,
           ],
         ),
       ],
@@ -835,6 +828,167 @@ class LearnerStandingHud extends ConsumerWidget {
     );
   }
 
+  String _trophyProgressTooltipMessage({
+    required int unlockedTrophies,
+    required int totalTrophies,
+    required double clampedFraction,
+    required String? nextTrophyTitle,
+  }) {
+    final percent = (clampedFraction * 100).toInt();
+    return (nextTrophyTitle != null &&
+            nextTrophyTitle.isNotEmpty &&
+            unlockedTrophies < totalTrophies)
+        ? '$unlockedTrophies of $totalTrophies Trophies Unlocked\nNext: $nextTrophyTitle ($percent% to unlock)'
+        : 'All $totalTrophies Trophies Unlocked!\nMaximum prestige achieved 💎';
+  }
+
+  /// Renders the row of mini trophy tier icons above the glowing progress bar.
+  Widget _buildMiniTrophiesAndProgressBar({
+    required int unlockedTrophies,
+    required int totalTrophies,
+    required double clampedFraction,
+    required bool isDark,
+    required bool isCompact,
+    CrossAxisAlignment alignment = CrossAxisAlignment.end,
+    double iconSpacing = 2.5,
+    double? barWidth,
+  }) {
+    return Column(
+      crossAxisAlignment: alignment,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(totalTrophies > 0 ? totalTrophies : 6, (index) {
+            final isUnlocked = index < unlockedTrophies;
+            return Padding(
+              padding: EdgeInsets.only(left: index == 0 ? 0 : iconSpacing),
+              child: Icon(
+                Icons.emoji_events_rounded,
+                size: isCompact ? 11 : 12.5,
+                color: isUnlocked
+                    ? (isDark
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFFD97706))
+                    : (isDark
+                          ? const Color(0xFF6B47EB).withValues(alpha: 0.35)
+                          : const Color(0xFF94A3B8)),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 3.5),
+        Container(
+          width: barWidth ?? (isCompact ? 72 : 86),
+          height: 5.0,
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1F38) : const Color(0xFFE2E8F0),
+            borderRadius: BorderRadius.circular(2.5),
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: clampedFraction,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(2.5),
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFF6B47EB),
+                      Color(0xFF8B5CF6),
+                      Color(0xFFB838EE),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.60),
+                      blurRadius: 4,
+                      offset: const Offset(0, 0.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Compact mobile-card Trophies Unlock badge designed to sit beside the
+  /// Current Trophy on Row 1 while keeping the 6 mini trophies + progress bar.
+  Widget _buildCompactMobileTrophiesCard({
+    required int unlockedTrophies,
+    required int totalTrophies,
+    required double fraction,
+    required String? nextTrophyTitle,
+    required bool isDark,
+  }) {
+    final clamped = fraction.clamp(0.0, 1.0);
+    final tooltipMsg = _trophyProgressTooltipMessage(
+      unlockedTrophies: unlockedTrophies,
+      totalTrophies: totalTrophies,
+      clampedFraction: clamped,
+      nextTrophyTitle: nextTrophyTitle,
+    );
+
+    return Tooltip(
+      triggerMode: TooltipTriggerMode.tap,
+      preferBelow: true,
+      verticalOffset: 14,
+      message: tooltipMsg,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$unlockedTrophies / $totalTrophies',
+                  style: AppTextStyles.subtitle2.copyWith(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.0,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    letterSpacing: -0.3,
+                    height: 1.0,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Trophies',
+                  style: AppTextStyles.caption.copyWith(
+                    color: isDark
+                        ? const Color(0xFF94A3B8)
+                        : const Color(0xFF64748B),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9.5,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            _buildMiniTrophiesAndProgressBar(
+              unlockedTrophies: unlockedTrophies,
+              totalTrophies: totalTrophies,
+              clampedFraction: clamped,
+              isDark: isDark,
+              isCompact: true,
+              alignment: CrossAxisAlignment.start,
+              iconSpacing: 2.0,
+              barWidth: 76,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ═══════════════════════════════════════════════════════════════════════════
   // ─── 2. TROPHIES UNLOCK SECTION (With Mini Trophies & Glowing Progress) ────
   // ═══════════════════════════════════════════════════════════════════════════
@@ -848,13 +1002,12 @@ class LearnerStandingHud extends ConsumerWidget {
     bool isMobile = false,
   }) {
     final clamped = fraction.clamp(0.0, 1.0);
-    final percent = (clamped * 100).toInt();
-    final tooltipMsg =
-        (nextTrophyTitle != null &&
-            nextTrophyTitle.isNotEmpty &&
-            unlockedTrophies < totalTrophies)
-        ? '$unlockedTrophies of $totalTrophies Trophies Unlocked\nNext: $nextTrophyTitle ($percent% to unlock)'
-        : 'All $totalTrophies Trophies Unlocked!\nMaximum prestige achieved 💎';
+    final tooltipMsg = _trophyProgressTooltipMessage(
+      unlockedTrophies: unlockedTrophies,
+      totalTrophies: totalTrophies,
+      clampedFraction: clamped,
+      nextTrophyTitle: nextTrophyTitle,
+    );
 
     return Tooltip(
       triggerMode: TooltipTriggerMode.tap,
@@ -934,76 +1087,12 @@ class LearnerStandingHud extends ConsumerWidget {
             if (isMobile) const Spacer() else const SizedBox(width: 8),
 
             // Mini Trophies Row + Glowing Progress Bar Column
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(
-                    totalTrophies > 0 ? totalTrophies : 6,
-                    (index) {
-                      final isUnlocked = index < unlockedTrophies;
-                      return Padding(
-                        padding: const EdgeInsets.only(left: 2.5),
-                        child: Icon(
-                          Icons.emoji_events_rounded,
-                          size: isCompact ? 11 : 12.5,
-                          color: isUnlocked
-                              ? (isDark
-                                    ? const Color(0xFFF59E0B)
-                                    : const Color(0xFFD97706))
-                              : (isDark
-                                    ? const Color(
-                                        0xFF6B47EB,
-                                      ).withValues(alpha: 0.35)
-                                    : const Color(0xFF94A3B8)),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 3.5),
-
-                // Radiant Glowing Progress Bar directly under the mini trophies
-                Container(
-                  width: isCompact ? 72 : 86,
-                  height: 5.0,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF1E1F38)
-                        : const Color(0xFFE2E8F0),
-                    borderRadius: BorderRadius.circular(2.5),
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: clamped,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(2.5),
-                          gradient: const LinearGradient(
-                            colors: [
-                              Color(0xFF6B47EB),
-                              Color(0xFF8B5CF6),
-                              Color(0xFFB838EE),
-                            ],
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(
-                                0xFF8B5CF6,
-                              ).withValues(alpha: 0.60),
-                              blurRadius: 4,
-                              offset: const Offset(0, 0.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            _buildMiniTrophiesAndProgressBar(
+              unlockedTrophies: unlockedTrophies,
+              totalTrophies: totalTrophies,
+              clampedFraction: clamped,
+              isDark: isDark,
+              isCompact: isCompact,
             ),
           ],
         ),
@@ -1311,94 +1400,98 @@ class _CurrentTrophyBadgeState extends State<_CurrentTrophyBadge> {
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 2),
-        isUnranked
-            ? Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 1.5,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.isDark
-                      ? const Color(0xFF1E293B).withValues(alpha: 0.65)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(
-                    color: widget.isDark
-                        ? const Color(0xFF334155)
-                        : const Color(0xFFCBD5E1),
-                    width: 0.9,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: isUnranked
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
                   ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.lock_rounded,
+                  decoration: BoxDecoration(
+                    color: widget.isDark
+                        ? const Color(0xFF1E293B).withValues(alpha: 0.65)
+                        : const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
                       color: widget.isDark
-                          ? const Color(0xFF94A3B8)
-                          : const Color(0xFF64748B),
-                      size: 9.0,
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
+                      width: 0.9,
                     ),
-                    const SizedBox(width: 2.5),
-                    Text(
-                      'Locked',
-                      style: AppTextStyles.caption.copyWith(
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_rounded,
                         color: widget.isDark
                             ? const Color(0xFF94A3B8)
                             : const Color(0xFF64748B),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 9.0,
-                        letterSpacing: 0.2,
+                        size: 9.0,
                       ),
-                    ),
-                  ],
-                ),
-              )
-            : Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 1.5,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFF1F6CFA), // App Royal Blue
-                      Color(0xFF8B5CF6), // App Violet
-                      Color(0xFFC839F6), // App Electric Magenta
+                      const SizedBox(width: 2.5),
+                      Text(
+                        'Locked',
+                        style: AppTextStyles.caption.copyWith(
+                          color: widget.isDark
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFF64748B),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 9.0,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF8B5CF6).withValues(alpha: 0.45),
-                      blurRadius: 5,
-                      offset: const Offset(0, 1),
+                )
+              : Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFF1F6CFA), // App Royal Blue
+                        Color(0xFF8B5CF6), // App Violet
+                        Color(0xFFC839F6), // App Electric Magenta
+                      ],
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.check_rounded,
-                      color: Colors.white,
-                      size: 9.5,
-                    ),
-                    const SizedBox(width: 2.5),
-                    Text(
-                      'Current',
-                      style: AppTextStyles.caption.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 9.0,
-                        letterSpacing: 0.2,
+                    borderRadius: BorderRadius.circular(5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.45),
+                        blurRadius: 5,
+                        offset: const Offset(0, 1),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.check_rounded,
+                        color: Colors.white,
+                        size: 9.5,
+                      ),
+                      const SizedBox(width: 2.5),
+                      Text(
+                        'Current',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 9.0,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+        ),
       ],
     );
 

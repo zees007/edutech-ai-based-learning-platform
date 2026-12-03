@@ -25,9 +25,20 @@ class _WeakConceptPreview {
 /// Showcases EduTech AI's built-in Performance & Weak-Concept Dashboard
 /// directly on the homepage using the real [LearnerStandingHud] and
 /// [DashboardKpiCards] components.
-class AnalyticsShowcaseSection extends StatelessWidget {
-  const AnalyticsShowcaseSection({super.key});
+class AnalyticsShowcaseSection extends StatefulWidget {
+  /// Incrementing this triggers a fresh chart/ring entrance reveal the next
+  /// time (or immediately if) the section is visible in the viewport.
+  final int replayToken;
 
+  const AnalyticsShowcaseSection({super.key, this.replayToken = 0});
+
+  @override
+  State<AnalyticsShowcaseSection> createState() =>
+      _AnalyticsShowcaseSectionState();
+}
+
+class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
+    with SingleTickerProviderStateMixin {
   static const List<double> _trendPoints = [
     0.58,
     0.67,
@@ -118,6 +129,86 @@ class AnalyticsShowcaseSection extends StatelessWidget {
     ),
   ];
 
+  late final AnimationController _revealController;
+  bool _hasEnteredViewport = false;
+  int _revealRunCount = 0;
+  ScrollPosition? _scrollPosition;
+  double _screenHeight = 1000.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+  }
+
+  @override
+  void didUpdateWidget(covariant AnalyticsShowcaseSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.replayToken != oldWidget.replayToken && _hasEnteredViewport) {
+      _hasEnteredViewport = false;
+      _revealController.reset();
+      _scrollPosition?.removeListener(_checkVisibility);
+      _scrollPosition?.addListener(_checkVisibility);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _screenHeight = MediaQuery.maybeSizeOf(context)?.height ?? 1000.0;
+    final newPosition = Scrollable.maybeOf(context)?.position;
+    if (newPosition != _scrollPosition) {
+      _scrollPosition?.removeListener(_checkVisibility);
+      _scrollPosition = newPosition;
+      _scrollPosition?.addListener(_checkVisibility);
+    }
+    if (!_hasEnteredViewport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+    }
+  }
+
+  void _checkVisibility() {
+    if (_hasEnteredViewport || !mounted) return;
+    final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return;
+    final position = renderBox.localToGlobal(Offset.zero);
+    final double sectionBottom = position.dy + renderBox.size.height;
+    final bool isInViewport =
+        sectionBottom > 40.0 && position.dy < _screenHeight * 0.96;
+    if (isInViewport) {
+      setState(() {
+        _hasEnteredViewport = true;
+        _revealRunCount++;
+      });
+      final disableAnimations =
+          MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+      if (disableAnimations) {
+        _revealController.value = 1.0;
+      } else {
+        _revealController.forward(from: 0.0);
+      }
+      _scrollPosition?.removeListener(_checkVisibility);
+    }
+  }
+
+  @override
+  void deactivate() {
+    _scrollPosition?.removeListener(_checkVisibility);
+    super.deactivate();
+  }
+
+  @override
+  void dispose() {
+    _scrollPosition?.removeListener(_checkVisibility);
+    _revealController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isMobile = Responsive.isMobile(context);
@@ -193,7 +284,8 @@ class AnalyticsShowcaseSection extends StatelessWidget {
               const SizedBox(height: 18),
 
               // 2. Real Concentric Activity Donut & 4 Interactive KPI Cards
-              const DashboardKpiCards(
+              DashboardKpiCards(
+                key: ValueKey<int>(_revealRunCount),
                 summary: _previewSummary,
                 journeysLabel: 'Learning Topics Completed',
               ),
@@ -293,45 +385,88 @@ class AnalyticsShowcaseSection extends StatelessWidget {
             style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
           ),
           const SizedBox(height: 18),
-          SizedBox(
-            height: 130,
-            width: double.infinity,
-            child: CustomPaint(painter: _AccuracyCurvePainter(points)),
-          ),
-          const SizedBox(height: 14),
-          // Compact Daily Activity Heatmap row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Daily Study Activity:',
-                style: TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: List.generate(14, (i) {
-                    final opacity = [0.2, 0.5, 0.8, 1.0, 0.3, 0.7, 0.9][i % 7];
-                    return Container(
-                      width: 11,
-                      height: 11,
-                      decoration: BoxDecoration(
-                        color: const Color(
-                          0xFF10B981,
-                        ).withValues(alpha: opacity),
-                        borderRadius: BorderRadius.circular(3),
+          AnimatedBuilder(
+            animation: _revealController,
+            builder: (context, _) {
+              final double curveProgress = const Interval(
+                0.08,
+                0.78,
+                curve: Curves.easeOutCubic,
+              ).transform(_revealController.value);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 130,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _AccuracyCurvePainter(
+                        points,
+                        progress: curveProgress,
                       ),
-                    );
-                  }),
-                ),
-              ),
-            ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // Compact Daily Activity Heatmap row
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      const Text(
+                        'Daily Study Activity:',
+                        style: TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: List.generate(14, (i) {
+                            final baseOpacity = [
+                              0.2,
+                              0.5,
+                              0.8,
+                              1.0,
+                              0.3,
+                              0.7,
+                              0.9,
+                            ][i % 7];
+                            final double start = 0.25 + (i / 13) * 0.42;
+                            final double end = (start + 0.24).clamp(0.0, 1.0);
+                            final double t = Interval(
+                              start,
+                              end,
+                              curve: Curves.easeOutBack,
+                            ).transform(_revealController.value);
+                            final double tileOpacity =
+                                baseOpacity * t.clamp(0.0, 1.0);
+                            final double tileScale =
+                                0.35 + 0.65 * t.clamp(0.0, 1.15);
+
+                            return Transform.scale(
+                              scale: tileScale,
+                              child: Container(
+                                width: 11,
+                                height: 11,
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFF10B981,
+                                  ).withValues(alpha: tileOpacity),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            );
+                          }),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -425,107 +560,138 @@ class AnalyticsShowcaseSection extends StatelessWidget {
             style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
           ),
           const SizedBox(height: 14),
-          ...List.generate(_weakConcepts.length, (i) {
-            final item = _weakConcepts[i];
-            return Padding(
-              padding: EdgeInsets.only(bottom: i == 0 ? 10 : 0),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.darkPalette.chipBackground,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(
-                            0xFFEF4444,
-                          ).withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Text(
-                        '${item.scorePercent}%',
-                        style: const TextStyle(
-                          color: Color(0xFFEF4444),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+          AnimatedBuilder(
+            animation: _revealController,
+            builder: (context, _) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: List.generate(_weakConcepts.length, (i) {
+                  final item = _weakConcepts[i];
+                  final double start = 0.22 + i * 0.16;
+                  final double itemT = Interval(
+                    start,
+                    (start + 0.45).clamp(0.0, 1.0),
+                    curve: Curves.easeOutCubic,
+                  ).transform(_revealController.value);
+                  final double scoreT = Interval(
+                    start + 0.05,
+                    (start + 0.55).clamp(0.0, 1.0),
+                    curve: Curves.easeOutCubic,
+                  ).transform(_revealController.value);
+                  final int displayScore = (item.scorePercent * scoreT).round();
+
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: i == 0 ? 10 : 0),
+                    child: Opacity(
+                      opacity: itemT.clamp(0.0, 1.0),
+                      child: Transform.translate(
+                        offset: Offset(14 * (1.0 - itemT), 0),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.darkPalette.chipBackground,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(
+                                    0xFFEF4444,
+                                  ).withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(
+                                      0xFFEF4444,
+                                    ).withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Text(
+                                  '$displayScore%',
+                                  style: const TextStyle(
+                                    color: Color(0xFFEF4444),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.topic,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.accentCyan,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.stepTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Color(0xFFF1F5F9),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              InkWell(
+                                onTap: () => context.go('/auth'),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accentAmber.withValues(
+                                      alpha: 0.10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: AppColors.accentAmber.withValues(
+                                        alpha: 0.40,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Review →',
+                                    style: TextStyle(
+                                      color: AppColors.accentAmber,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.topic,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.accentCyan,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.stepTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFF1F5F9),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      onTap: () => context.go('/auth'),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentAmber.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppColors.accentAmber.withValues(
-                              alpha: 0.40,
-                            ),
-                          ),
-                        ),
-                        child: const Text(
-                          'Review →',
-                          style: TextStyle(
-                            color: AppColors.accentAmber,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
+                  );
+                }),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -534,8 +700,9 @@ class AnalyticsShowcaseSection extends StatelessWidget {
 
 class _AccuracyCurvePainter extends CustomPainter {
   final List<double> points;
+  final double progress;
 
-  _AccuracyCurvePainter(this.points);
+  _AccuracyCurvePainter(this.points, {this.progress = 1.0});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -548,6 +715,9 @@ class _AccuracyCurvePainter extends CustomPainter {
       final y = (size.height / 3) * i;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
+
+    final double clampedProgress = progress.clamp(0.0, 1.0);
+    if (clampedProgress <= 0.0) return;
 
     final path = Path();
     final fillPath = Path();
@@ -575,6 +745,18 @@ class _AccuracyCurvePainter extends CustomPainter {
     fillPath.lineTo(offsets.last.dx, size.height);
     fillPath.close();
 
+    final metrics = path.computeMetrics().toList();
+    if (metrics.isEmpty) return;
+    final metric = metrics.first;
+    final double drawLength = metric.length * clampedProgress;
+    final Path partialPath = clampedProgress >= 1.0
+        ? path
+        : metric.extractPath(0, drawLength);
+    final tangent = metric.getTangentForOffset(drawLength);
+    final double tipX = clampedProgress >= 1.0
+        ? size.width
+        : (tangent?.position.dx ?? size.width * clampedProgress);
+
     final fillPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
@@ -584,21 +766,46 @@ class _AccuracyCurvePainter extends CustomPainter {
           const Color(0xFF10B981).withValues(alpha: 0.0),
         ],
       ).createShader(Offset.zero & size);
+
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, -8, tipX, size.height + 16));
     canvas.drawPath(fillPath, fillPaint);
+    canvas.restore();
 
     final linePaint = Paint()
       ..color = const Color(0xFF10B981)
       ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
-    canvas.drawPath(path, linePaint);
+    canvas.drawPath(partialPath, linePaint);
 
     final dotPaint = Paint()..color = const Color(0xFF00F5D4);
-    for (final pt in offsets) {
-      canvas.drawCircle(pt, 3.6, dotPaint);
+    for (int i = 0; i < offsets.length; i++) {
+      final double threshold = (offsets[i].dx / size.width) * 0.90;
+      final double localT =
+          ((clampedProgress - threshold) / 0.10).clamp(0.0, 1.0);
+      if (localT > 0.0) {
+        final double radius =
+            3.6 * Curves.easeOutBack.transform(localT).clamp(0.0, 1.25);
+        canvas.drawCircle(offsets[i], radius, dotPaint);
+      }
+    }
+
+    if (tangent != null && clampedProgress > 0.01 && clampedProgress < 0.99) {
+      canvas.drawCircle(
+        tangent.position,
+        7.5,
+        Paint()..color = const Color(0xFF00F5D4).withValues(alpha: 0.28),
+      );
+      canvas.drawCircle(
+        tangent.position,
+        3.4,
+        Paint()..color = const Color(0xFF00F5D4),
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant _AccuracyCurvePainter oldDelegate) =>
-      oldDelegate.points != points;
+      oldDelegate.points != points || oldDelegate.progress != progress;
 }

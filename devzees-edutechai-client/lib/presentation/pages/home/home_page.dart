@@ -35,6 +35,7 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final ScrollController _scrollController = ScrollController();
   bool _showScrollToTop = false;
+  int _analyticsReplayToken = 0;
 
   final GlobalKey _topicTryKey = GlobalKey();
   final GlobalKey _trustKey = GlobalKey();
@@ -105,6 +106,9 @@ class _HomePageState extends ConsumerState<HomePage> {
       case 'analytics':
       case 'dashboard':
         targetContext = _analyticsKey.currentContext;
+        setState(() {
+          _analyticsReplayToken++;
+        });
         break;
       case 'mastery':
       case 'gamified':
@@ -260,6 +264,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                                   duration: const Duration(milliseconds: 800),
                                   child: AnalyticsShowcaseSection(
                                     key: _analyticsKey,
+                                    replayToken: _analyticsReplayToken,
                                   ),
                                 ),
                               ),

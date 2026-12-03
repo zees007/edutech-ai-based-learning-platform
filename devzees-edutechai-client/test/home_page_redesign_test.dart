@@ -767,6 +767,110 @@ void main() {
       },
     );
 
+    testWidgets(
+      'AnalyticsShowcaseSection triggers ring/bar and chart reveal on viewport entry and replays via replayToken',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+
+        int replayToken = 0;
+        late StateSetter setTestState;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: Scaffold(
+                body: StatefulBuilder(
+                  builder: (context, setState) {
+                    setTestState = setState;
+                    return SingleChildScrollView(
+                      controller: scrollController,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 1800),
+                          AnalyticsShowcaseSection(replayToken: replayToken),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // While off-screen below fold, KPI cards keep pre-reveal key (0) and score badge hasn't animated to 33%
+        expect(find.byKey(const ValueKey<int>(0)), findsOneWidget);
+        expect(find.text('33%'), findsNothing);
+
+        // Scroll section into view -> triggers first KPI reveal (1) and chart reveal
+        scrollController.jumpTo(1400);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.byKey(const ValueKey<int>(1)), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(find.text('33%'), findsOneWidget);
+        expect(find.text('0%'), findsOneWidget);
+
+        // Bumping replayToken (e.g. clicking Analytics in navbar again) replays rings & chart
+        setTestState(() => replayToken++);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.byKey(const ValueKey<int>(2)), findsOneWidget);
+        expect(find.text('33%'), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(find.text('33%'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AnalyticsShowcaseSection mobile HUD pairs Current Trophy and Trophies Unlocked in Row 1 without overflow',
+      (tester) async {
+        addTearDown(() => tester.view.resetPhysicalSize());
+        for (final width in [320.0, 375.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.darkTheme,
+                home: const Scaffold(
+                  body: SingleChildScrollView(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: AnalyticsShowcaseSection(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final trophyCenterY = tester.getCenter(find.text('Gold Trophy')).dy;
+          final countCenterY = tester.getCenter(find.text('4 / 6')).dy;
+          final xpCenterY = tester.getCenter(find.text('Total XP Rewards')).dy;
+
+          expect((trophyCenterY - countCenterY).abs(), lessThan(24));
+          expect(xpCenterY, greaterThan(countCenterY + 12));
+          expect(find.text('Trophies'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
+
     testWidgets('UseCasesSection renders all 4 learner personas', (
       tester,
     ) async {
