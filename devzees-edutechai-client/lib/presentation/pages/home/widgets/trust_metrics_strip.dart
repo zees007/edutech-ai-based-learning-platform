@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
@@ -22,8 +24,16 @@ class _TrustMetric {
 
 /// 4-card credibility & coverage strip styled consistently with [HowItWorksSection]
 /// and [UseCasesSection].
-class TrustMetricsStrip extends StatelessWidget {
+class TrustMetricsStrip extends StatefulWidget {
   const TrustMetricsStrip({super.key});
+
+  @override
+  State<TrustMetricsStrip> createState() => _TrustMetricsStripState();
+}
+
+class _TrustMetricsStripState extends State<TrustMetricsStrip> {
+  double? _cursorNormalizedX;
+  int? _hoveredCardIndex;
 
   static const List<_TrustMetric> _metrics = [
     _TrustMetric(
@@ -55,6 +65,15 @@ class TrustMetricsStrip extends StatelessWidget {
       icon: Icons.auto_awesome_rounded,
     ),
   ];
+
+  double _tideFactorForIndex(int index) {
+    if (_cursorNormalizedX == null && _hoveredCardIndex == null) return 0.0;
+    final double cursorCardPos = _cursorNormalizedX != null
+        ? (_cursorNormalizedX! * _metrics.length) - 0.5
+        : _hoveredCardIndex!.toDouble();
+    final double distance = (index - cursorCardPos).abs();
+    return math.exp(-(distance * distance) / 1.15);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,17 +173,43 @@ class TrustMetricsStrip extends StatelessWidget {
               );
             }
 
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            final List<double> tideFactors = List.generate(
+              _metrics.length,
+              _tideFactorForIndex,
+            );
+
+            return MouseRegion(
+              onHover: (event) {
+                if (constraints.maxWidth <= 0) return;
+                final double norm =
+                    (event.localPosition.dx / constraints.maxWidth).clamp(
+                      0.0,
+                      1.0,
+                    );
+                setState(() => _cursorNormalizedX = norm);
+              },
+              onExit: (_) {
+                setState(() {
+                  _cursorNormalizedX = null;
+                  _hoveredCardIndex = null;
+                });
+              },
+              child: _DockTideRow(
+                gap: 16.0,
+                tideFactors: tideFactors,
                 children: List.generate(_metrics.length, (i) {
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: i < _metrics.length - 1 ? 16 : 0,
-                      ),
-                      child: _TrustMetricCard(metric: _metrics[i]),
-                    ),
+                  return _TrustMetricCard(
+                    metric: _metrics[i],
+                    tideFactor: tideFactors[i],
+                    onHoverChanged: (hovering) {
+                      setState(() {
+                        if (hovering) {
+                          _hoveredCardIndex = i;
+                        } else if (_hoveredCardIndex == i) {
+                          _hoveredCardIndex = null;
+                        }
+                      });
+                    },
                   );
                 }),
               ),
@@ -178,8 +223,14 @@ class TrustMetricsStrip extends StatelessWidget {
 
 class _TrustMetricCard extends StatefulWidget {
   final _TrustMetric metric;
+  final double tideFactor;
+  final ValueChanged<bool> onHoverChanged;
 
-  const _TrustMetricCard({required this.metric});
+  const _TrustMetricCard({
+    required this.metric,
+    required this.tideFactor,
+    required this.onHoverChanged,
+  });
 
   @override
   State<_TrustMetricCard> createState() => _TrustMetricCardState();
@@ -191,52 +242,76 @@ class _TrustMetricCardState extends State<_TrustMetricCard> {
   @override
   Widget build(BuildContext context) {
     final metric = widget.metric;
+    final double tide = widget.tideFactor;
+    final Color borderColor = _isHovered
+        ? metric.color.withValues(alpha: 0.55)
+        : Color.lerp(
+            Colors.white.withValues(alpha: 0.09),
+            metric.color.withValues(alpha: 0.36),
+            tide,
+          )!;
 
-    return Interactive3DCard(
-      maxTiltAngle: 0.05,
-      perspective: 0.001,
-      hoverScale: 1.015,
-      glareColor: metric.color,
-      maxGlareOpacity: 0.13,
-      borderRadius: BorderRadius.circular(22),
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: _isHovered
-                ? Color.alphaBlend(
-                    metric.color.withValues(alpha: 0.045),
-                    const Color(0xE0090A14),
-                  )
-                : const Color(0xE0090A14),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 145),
+      curve: Curves.easeOutCubic,
+      scale: 1.0 + (0.16 * tide),
+      alignment: Alignment.center,
+      child: Interactive3DCard(
+        maxTiltAngle: 0.05,
+        perspective: 0.001,
+        hoverScale: 1.0,
+        glareColor: metric.color,
+        maxGlareOpacity: 0.13,
+        borderRadius: BorderRadius.circular(22),
+        child: MouseRegion(
+          onEnter: (_) {
+            setState(() => _isHovered = true);
+            widget.onHoverChanged(true);
+          },
+          onExit: (_) {
+            setState(() => _isHovered = false);
+            widget.onHoverChanged(false);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
               color: _isHovered
-                  ? metric.color.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.09),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: _isHovered ? 0.55 : 0.42),
-                blurRadius: _isHovered ? 28 : 20,
-                offset: Offset(0, _isHovered ? 12 : 8),
-              ),
-              if (_isHovered)
+                  ? Color.alphaBlend(
+                      metric.color.withValues(alpha: 0.055),
+                      const Color(0xEE090A14),
+                    )
+                  : (tide > 0.10
+                        ? Color.alphaBlend(
+                            metric.color.withValues(alpha: 0.03 * tide),
+                            const Color(0xEB090A14),
+                          )
+                        : const Color(0xE0090A14)),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: borderColor, width: 1.2),
+              boxShadow: [
                 BoxShadow(
-                  color: metric.color.withValues(alpha: 0.14),
-                  blurRadius: 22,
+                  color: Colors.black.withValues(
+                    alpha: _isHovered ? 0.65 : (0.42 + 0.16 * tide),
+                  ),
+                  blurRadius: _isHovered ? 34 : (20 + 12 * tide),
+                  offset: Offset(0, _isHovered ? 16 : (8 + 6 * tide)),
                 ),
-            ],
-          ),
-          child: _MetricCardContent(
-            metric: metric,
-            isHovered: _isHovered,
-            compact: false,
+                if (_isHovered || tide > 0.10)
+                  BoxShadow(
+                    color: metric.color.withValues(
+                      alpha: _isHovered ? 0.18 : (0.11 * tide),
+                    ),
+                    blurRadius: _isHovered ? 26 : 20,
+                  ),
+              ],
+            ),
+            child: _MetricCardContent(
+              metric: metric,
+              isHovered: _isHovered,
+              compact: false,
+            ),
           ),
         ),
       ),
@@ -383,5 +458,183 @@ class _MetricCardContent extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Equal-height horizontal row that paints and hit-tests cards ordered by their
+/// [tideFactors] so magnified Dock-tide cards always rise cleanly above neighbors.
+class _DockTideRow extends MultiChildRenderObjectWidget {
+  final double gap;
+  final List<double> tideFactors;
+
+  const _DockTideRow({
+    required this.gap,
+    required this.tideFactors,
+    required super.children,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderDockTideRow(gap, tideFactors);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderDockTideRow renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..tideFactors = tideFactors;
+  }
+}
+
+class _DockTideParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderDockTideRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _DockTideParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _DockTideParentData> {
+  double _gap;
+  List<double> _tideFactors;
+
+  _RenderDockTideRow(this._gap, this._tideFactors);
+
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  set tideFactors(List<double> value) {
+    _tideFactors = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _DockTideParentData) {
+      child.parentData = _DockTideParentData();
+    }
+  }
+
+  double _cardWidthFor(double totalWidth) {
+    if (childCount == 0) return 0.0;
+    return ((totalWidth - (_gap * (childCount - 1))) / childCount)
+        .floorToDouble()
+        .clamp(0.0, double.infinity);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    if (childCount == 0) return constraints.constrain(Size.zero);
+    final double cardWidth = _cardWidthFor(constraints.maxWidth);
+    final BoxConstraints childConstraints = BoxConstraints(
+      minWidth: cardWidth,
+      maxWidth: cardWidth,
+      minHeight: 0.0,
+      maxHeight: double.infinity,
+    );
+    double maxHeight = 0.0;
+    RenderBox? child = firstChild;
+    while (child != null) {
+      maxHeight = math.max(
+        maxHeight,
+        child.getDryLayout(childConstraints).height,
+      );
+      child = childAfter(child);
+    }
+    return Size(constraints.maxWidth, constraints.constrainHeight(maxHeight));
+  }
+
+  @override
+  void performLayout() {
+    if (childCount == 0) {
+      size = constraints.constrain(Size.zero);
+      return;
+    }
+
+    final double totalWidth = constraints.maxWidth;
+    final double cardWidth = _cardWidthFor(totalWidth);
+    final BoxConstraints naturalConstraints = BoxConstraints(
+      minWidth: cardWidth,
+      maxWidth: cardWidth,
+      minHeight: 0.0,
+      maxHeight: double.infinity,
+    );
+
+    double maxHeight = 0.0;
+    RenderBox? child = firstChild;
+    while (child != null) {
+      child.layout(naturalConstraints, parentUsesSize: true);
+      maxHeight = math.max(maxHeight, child.size.height);
+      child = childAfter(child);
+    }
+
+    final double finalHeight = constraints.constrainHeight(maxHeight);
+    final BoxConstraints stretchedConstraints = BoxConstraints.tightFor(
+      width: cardWidth,
+      height: finalHeight,
+    );
+
+    final double totalUsedWidth =
+        (cardWidth * childCount) + (_gap * (childCount - 1));
+    double dx = math.max(0.0, (totalWidth - totalUsedWidth) / 2.0);
+
+    child = firstChild;
+    while (child != null) {
+      if ((child.size.height - finalHeight).abs() > 0.01) {
+        child.layout(stretchedConstraints, parentUsesSize: true);
+      }
+      final _DockTideParentData childParentData =
+          child.parentData! as _DockTideParentData;
+      childParentData.offset = Offset(dx, 0.0);
+      dx += cardWidth + _gap;
+      child = childAfter(child);
+    }
+
+    size = Size(totalWidth, finalHeight);
+  }
+
+  List<({int index, RenderBox child, double tide})> _sortedChildren() {
+    final List<({int index, RenderBox child, double tide})> list = [];
+    int idx = 0;
+    RenderBox? child = firstChild;
+    while (child != null) {
+      final double tide = idx < _tideFactors.length ? _tideFactors[idx] : 0.0;
+      list.add((index: idx, child: child, tide: tide));
+      idx++;
+      child = childAfter(child);
+    }
+    list.sort((a, b) => a.tide.compareTo(b.tide));
+    return list;
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final sorted = _sortedChildren();
+    for (int i = sorted.length - 1; i >= 0; i--) {
+      final child = sorted[i].child;
+      final _DockTideParentData childParentData =
+          child.parentData! as _DockTideParentData;
+      final bool isHit = result.addWithPaintOffset(
+        offset: childParentData.offset,
+        position: position,
+        hitTest: (BoxHitTestResult result, Offset transformed) {
+          return child.hitTest(result, position: transformed);
+        },
+      );
+      if (isHit) return true;
+    }
+    return false;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (final entry in _sortedChildren()) {
+      final _DockTideParentData childParentData =
+          entry.child.parentData! as _DockTideParentData;
+      context.paintChild(entry.child, childParentData.offset + offset);
+    }
   }
 }

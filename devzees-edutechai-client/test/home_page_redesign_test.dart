@@ -423,6 +423,58 @@ void main() {
       },
     );
 
+    testWidgets(
+      'TrustMetricsStrip hover creates Dock bell-curve scale wave across cards',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40),
+                  child: TrustMetricsStrip(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final card0RestWidth = tester.getRect(find.byType(Interactive3DCard).at(0)).width;
+        final card1RestWidth = tester.getRect(find.byType(Interactive3DCard).at(1)).width;
+        final card3RestWidth = tester.getRect(find.byType(Interactive3DCard).at(3)).width;
+
+        final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await gesture.addPointer(location: Offset.zero);
+        addTearDown(gesture.removePointer);
+
+        // Hover over card 0: peak on card 0, mid-step on card 1, minimal on card 3
+        await gesture.moveTo(tester.getCenter(find.text('250M+')));
+        await tester.pumpAndSettle();
+
+        final card0HoverWidth = tester.getRect(find.byType(Interactive3DCard).at(0)).width;
+        final card1HoverWidth = tester.getRect(find.byType(Interactive3DCard).at(1)).width;
+        final card3HoverWidth = tester.getRect(find.byType(Interactive3DCard).at(3)).width;
+        expect(card0HoverWidth, greaterThan(card1HoverWidth));
+        expect(card1HoverWidth, greaterThan(card1RestWidth));
+        expect(card1HoverWidth, greaterThan(card3HoverWidth));
+        expect(card3HoverWidth, closeTo(card3RestWidth, 1.0));
+
+        // Exit strip and verify cards settle back cleanly
+        await gesture.moveTo(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byType(Interactive3DCard).at(0)).width,
+          closeTo(card0RestWidth, 0.5),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('HowItWorksSection renders all 3 learner workflow steps', (
       tester,
     ) async {
