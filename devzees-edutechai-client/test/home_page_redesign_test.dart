@@ -1055,7 +1055,7 @@ void main() {
         expect(find.text('+100% BOOST'), findsOneWidget);
         expect(find.text('10 base + 10 = +20 XP'), findsOneWidget);
 
-        // Slide 1: Switch to Quiz Feedback and tap Option A then Option B
+        // Slide 1: Switch to Quiz Feedback and tap Option D, Option A, then Option B
         await tester.ensureVisible(
           find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
         );
@@ -1064,6 +1064,15 @@ void main() {
           find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
         );
         await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey<String>('quiz_option_C')), findsOneWidget);
+        expect(find.byKey(const ValueKey<String>('quiz_option_D')), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const ValueKey<String>('quiz_option_D')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey<String>('quiz_option_D')));
+        await tester.pumpAndSettle();
+        expect(find.text('+40 XP EARNED'), findsOneWidget);
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('quiz_option_A')),
         );
@@ -1093,11 +1102,16 @@ void main() {
         expect(find.text('LVL 10 / 10'), findsOneWidget);
         expect(find.text('Grand Sage'), findsOneWidget);
 
-        // Slide 3: Switch to 6-Tier Prestige Trophy Vault and tap Diamond
+        // Slide 3: Switch to 6-Tier Prestige Trophy Vault -> Gold Trophy UNLOCKED spotlight is above cardless crests
         await tester.ensureVisible(find.text('6-Tier Prestige Trophy Vault'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('6-Tier Prestige Trophy Vault'));
         await tester.pumpAndSettle();
+        final goldCardY = tester.getCenter(find.text('Gold Trophy')).dy;
+        final bronzeTileY = tester
+            .getCenter(find.byKey(const ValueKey<String>('trophy_tile_bronze')))
+            .dy;
+        expect(goldCardY, lessThan(bronzeTileY));
         await tester.ensureVisible(
           find.byKey(const ValueKey<String>('trophy_tile_diamond')),
         );

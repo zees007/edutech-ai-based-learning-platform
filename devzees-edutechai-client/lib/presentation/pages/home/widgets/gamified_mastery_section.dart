@@ -929,21 +929,19 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: widget.isSelected
-                    ? widget.iconColor.withValues(alpha: 0.85)
+                    ? widget.iconColor.withValues(alpha: 0.50)
                     : (_isHovered
-                          ? widget.iconColor.withValues(alpha: 0.55)
+                          ? widget.iconColor.withValues(alpha: 0.45)
                           : Colors.white.withValues(alpha: 0.08)),
-                width: widget.isSelected ? 1.4 : 1.1,
+                width: 1.0,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: widget.isSelected
-                      ? widget.iconColor.withValues(alpha: 0.24)
-                      : (_isHovered
-                            ? widget.iconColor.withValues(alpha: 0.16)
-                            : Colors.black.withValues(alpha: 0.35)),
-                  blurRadius: highlighted ? 22 : 10,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(
+                    alpha: highlighted ? 0.42 : 0.30,
+                  ),
+                  blurRadius: highlighted ? 16 : 10,
+                  offset: Offset.zero,
                 ),
               ],
             ),
@@ -951,26 +949,24 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
               borderRadius: BorderRadius.circular(15),
               child: Stack(
                 children: [
-                  // Left Glowing Accent Rail on Selection
+                  // Wide Vertical Left Accent Border on Selection
                   Positioned(
-                    top: 10,
-                    bottom: 10,
+                    top: 0,
+                    bottom: 0,
                     left: 0,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 220),
-                      width: widget.isSelected ? 3.5 : 0.0,
+                      curve: Curves.easeOutCubic,
+                      width: widget.isSelected ? 4.5 : 0.0,
                       decoration: BoxDecoration(
                         color: widget.iconColor,
-                        borderRadius: const BorderRadius.horizontal(
-                          right: Radius.circular(4),
-                        ),
                         boxShadow: widget.isSelected
                             ? [
                                 BoxShadow(
                                   color: widget.iconColor.withValues(
-                                    alpha: 0.8,
+                                    alpha: 0.70,
                                   ),
-                                  blurRadius: 8,
+                                  blurRadius: 10,
                                 ),
                               ]
                             : null,

@@ -94,6 +94,7 @@ class GamificationMockupContent extends StatelessWidget {
           isMobile: isMobile,
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
+          isVisible: isVisible,
           onInteraction: onInteraction,
         );
       case 2:
@@ -973,6 +974,7 @@ class _QuizFeedbackMockup extends StatefulWidget {
   final bool isMobile;
   final bool isTablet;
   final bool isLargeDesktop;
+  final bool isVisible;
   final VoidCallback? onInteraction;
 
   const _QuizFeedbackMockup({
@@ -980,6 +982,7 @@ class _QuizFeedbackMockup extends StatefulWidget {
     required this.isMobile,
     required this.isTablet,
     required this.isLargeDesktop,
+    this.isVisible = true,
     this.onInteraction,
   });
 
@@ -987,9 +990,13 @@ class _QuizFeedbackMockup extends StatefulWidget {
   State<_QuizFeedbackMockup> createState() => _QuizFeedbackMockupState();
 }
 
-class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup> {
+class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
+    with SingleTickerProviderStateMixin {
   // Option B (index 1) is the correct answer; default selected so the +70 XP reward shines immediately.
   int _selectedOption = 1;
+  int? _hoveredOption;
+  late final AnimationController _revealController;
+  bool _hasStartedReveal = false;
 
   static const List<({String label, String text, bool isCorrect})> _options = [
     (
@@ -1007,7 +1014,50 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup> {
       text: 'Solar vacuum refracts all electromagnetic wavelengths equally',
       isCorrect: false,
     ),
+    (
+      label: 'D',
+      text: 'Stellar magnetic fields bend neutral light waves by Lorentz force',
+      isCorrect: false,
+    ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    if (widget.isVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuizFeedbackMockup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
+      _startReveal();
+    }
+  }
+
+  void _startReveal() {
+    if (_hasStartedReveal || !mounted) return;
+    _hasStartedReveal = true;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _revealController.value = 1.0;
+    } else {
+      _revealController.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
 
   void _selectOption(int index) {
     widget.onInteraction?.call();
@@ -1027,154 +1077,189 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup> {
         ? AppColors.emerald
         : AppColors.accentAmber;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _StaggeredEntrance(
-          order: 0,
-          child: _MockupWindowHeader(
-            accentColor: widget.accentColor,
-            icon: Icons.bolt_rounded,
-            eyebrow: isCorrect
-                ? 'STEP QUIZ · 3 / 3 CORRECT'
-                : 'STEP QUIZ · 2 / 3 CORRECT',
-            interactiveHint: 'Tap an option below to test instant feedback',
-            badgeText: '+$totalXp XP EARNED',
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 11 : 13),
+    return AnimatedBuilder(
+      animation: _revealController,
+      builder: (context, _) {
+        final double footerT = Interval(
+          0.56,
+          0.98,
+          curve: _SequentialPopItem._expoOut,
+        ).transform(_revealController.value);
 
-        // Interactive Question & Options Card
-        _StaggeredEntrance(
-          order: 1,
-          child: _ObsidianSubPanel(
-            borderColor: widget.accentColor.withValues(alpha: 0.34),
-            glowColor: widget.accentColor,
-            padding: EdgeInsets.all(widget.isMobile ? 12 : 13),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'Question 3 of 3',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: widget.accentColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _StaggeredEntrance(
+              order: 0,
+              child: _MockupWindowHeader(
+                accentColor: widget.accentColor,
+                icon: Icons.bolt_rounded,
+                eyebrow: isCorrect
+                    ? 'STEP QUIZ · 3 / 3 CORRECT'
+                    : 'STEP QUIZ · 2 / 3 CORRECT',
+                interactiveHint: 'Tap an option below to test instant feedback',
+                badgeText: '+$totalXp XP EARNED',
+              ),
+            ),
+            SizedBox(height: widget.isMobile ? 9 : 11),
+
+            // Interactive Question & 4-Option Wave Card
+            _ObsidianSubPanel(
+              borderColor: widget.accentColor.withValues(alpha: 0.34),
+              glowColor: widget.accentColor,
+              padding: EdgeInsets.all(widget.isMobile ? 11 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Question 3 of 3',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: widget.accentColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      _AccentBadgePill(
+                        text: isCorrect ? '100% Accuracy' : 'Try Option B',
+                        color: statusColor,
+                        icon: isCorrect
+                            ? Icons.verified_rounded
+                            : Icons.info_outline_rounded,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "According to Einstein's equivalence principle in general relativity, why does a beam of light bend when passing near a massive star?",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: widget.isMobile ? 12.0 : 12.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.30,
                     ),
-                    const SizedBox(width: 8),
-                    _AccentBadgePill(
-                      text: isCorrect ? '100% Accuracy' : 'Try Option B',
+                  ),
+                  const SizedBox(height: 8),
+                  for (int i = 0; i < _options.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 5),
+                    _SequentialPopItem(
+                      animation: _revealController,
+                      index: i,
+                      initialDelay: 0.18,
+                      stepOffset: 0.13,
+                      popDuration: 0.34,
+                      child: _QuizOptionRow(
+                        optionKey: ValueKey<String>(
+                          'quiz_option_${_options[i].label}',
+                        ),
+                        label: _options[i].label,
+                        text: _options[i].text,
+                        isSelected: _selectedOption == i,
+                        isHovered: _hoveredOption == i,
+                        isCorrectOption: _options[i].isCorrect,
+                        isRevealing: !_revealController.isCompleted,
+                        onHoverChange: (hovering) {
+                          setState(() {
+                            _hoveredOption = hovering
+                                ? i
+                                : (_hoveredOption == i ? null : _hoveredOption);
+                          });
+                        },
+                        onTap: () => _selectOption(i),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SizedBox(height: widget.isMobile ? 8 : 10),
+
+            // Instant Rationale Callout
+            Opacity(
+              opacity: footerT.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, 8.0 * (1.0 - footerT)),
+                child: _ObsidianSubPanel(
+                  borderColor: statusColor.withValues(alpha: 0.38),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8.5,
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    child: Row(
+                      key: ValueKey<bool>(isCorrect),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          isCorrect
+                              ? Icons.lightbulb_rounded
+                              : Icons.psychology_alt_rounded,
+                          color: statusColor,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isCorrect
+                                ? 'Rationale: By the equivalence principle, a freely falling frame is locally flat while an accelerating frame bends light—so spacetime curvature deflects null geodesics near massive stars.'
+                                : 'Hint: Photons are massless and vacuum has no optical refraction—spacetime curvature bends null geodesics. Select Option B for +10 XP!',
+                            style: const TextStyle(
+                              color: Color(0xFFCBD5E1),
+                              fontSize: 10.8,
+                              height: 1.32,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(height: widget.isMobile ? 8 : 10),
+
+            // Exact XP Breakdown Chips
+            Opacity(
+              opacity: footerT.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, 6.0 * (1.0 - footerT)),
+                child: Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _XpBreakdownChip(
+                      label: isCorrect ? '3 × 20 Base' : '2 × 20 Base',
+                      value: '+$baseXp XP',
+                      color: widget.accentColor,
+                    ),
+                    _XpBreakdownChip(
+                      label: '3/3 Bonus',
+                      value: '+$bonusXp XP',
+                      color: AppColors.accentAmber,
+                    ),
+                    _XpBreakdownChip(
+                      label: 'Total',
+                      value: '$totalXp XP',
                       color: statusColor,
-                      icon: isCorrect
-                          ? Icons.verified_rounded
-                          : Icons.info_outline_rounded,
+                      isHighlighted: true,
                     ),
                   ],
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  "According to Einstein's equivalence principle in general relativity, why does a beam of light bend when passing near a massive star?",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: widget.isMobile ? 12.2 : 12.8,
-                    fontWeight: FontWeight.w700,
-                    height: 1.32,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                for (int i = 0; i < _options.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 6),
-                  _QuizOptionRow(
-                    optionKey: ValueKey<String>('quiz_option_${_options[i].label}'),
-                    label: _options[i].label,
-                    text: _options[i].text,
-                    isSelected: _selectedOption == i,
-                    isCorrectOption: _options[i].isCorrect,
-                    onTap: () => _selectOption(i),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 9 : 11),
-
-        // Instant Rationale Callout
-        _StaggeredEntrance(
-          order: 2,
-          child: _ObsidianSubPanel(
-            borderColor: statusColor.withValues(alpha: 0.38),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              child: Row(
-                key: ValueKey<bool>(isCorrect),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    isCorrect
-                        ? Icons.lightbulb_rounded
-                        : Icons.psychology_alt_rounded,
-                    color: statusColor,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      isCorrect
-                          ? 'Rationale: By the equivalence principle, a freely falling frame is locally flat while an accelerating frame bends light—so spacetime curvature deflects null geodesics near massive stars.'
-                          : 'Hint: Photons are massless and vacuum has no optical refraction—spacetime curvature bends null geodesics. Select Option B for +10 XP!',
-                      style: const TextStyle(
-                        color: Color(0xFFCBD5E1),
-                        fontSize: 11,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
-          ),
-        ),
-        SizedBox(height: widget.isMobile ? 9 : 11),
-
-        // Exact XP Breakdown Chips
-        _StaggeredEntrance(
-          order: 3,
-          child: Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              _XpBreakdownChip(
-                label: isCorrect ? '3 × 20 Base' : '2 × 20 Base',
-                value: '+$baseXp XP',
-                color: widget.accentColor,
-              ),
-              _XpBreakdownChip(
-                label: '3/3 Bonus',
-                value: '+$bonusXp XP',
-                color: AppColors.accentAmber,
-              ),
-              _XpBreakdownChip(
-                label: 'Total',
-                value: '$totalXp XP',
-                color: statusColor,
-                isHighlighted: true,
-              ),
-            ],
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -1184,7 +1269,10 @@ class _QuizOptionRow extends StatelessWidget {
   final String label;
   final String text;
   final bool isSelected;
+  final bool isHovered;
   final bool isCorrectOption;
+  final bool isRevealing;
+  final ValueChanged<bool> onHoverChange;
   final VoidCallback onTap;
 
   const _QuizOptionRow({
@@ -1192,7 +1280,10 @@ class _QuizOptionRow extends StatelessWidget {
     required this.label,
     required this.text,
     required this.isSelected,
+    required this.isHovered,
     required this.isCorrectOption,
+    required this.isRevealing,
+    required this.onHoverChange,
     required this.onTap,
   });
 
@@ -1204,23 +1295,27 @@ class _QuizOptionRow extends StatelessWidget {
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => onHoverChange(true),
+      onExit: (_) => onHoverChange(false),
       child: GestureDetector(
         key: optionKey,
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: isRevealing
+              ? Duration.zero
+              : const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7.5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
           decoration: BoxDecoration(
             color: isSelected
                 ? activeColor.withValues(alpha: 0.14)
-                : Colors.white.withValues(alpha: 0.03),
+                : Colors.white.withValues(alpha: isHovered ? 0.065 : 0.03),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isSelected
                   ? activeColor.withValues(alpha: 0.78)
-                  : Colors.white.withValues(alpha: 0.08),
+                  : Colors.white.withValues(alpha: isHovered ? 0.22 : 0.08),
               width: isSelected ? 1.25 : 1.0,
             ),
           ),
@@ -1372,7 +1467,7 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
     super.initState();
     _revealController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1250),
+      duration: const Duration(milliseconds: 950),
     );
     if (widget.isVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
@@ -1446,26 +1541,26 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
       builder: (context, _) {
         final double revealValue = _revealController.value;
         final double heroT = const Interval(
-          0.06,
-          0.74,
-          curve: Curves.easeOutCubic,
+          0.04,
+          0.78,
+          curve: _SequentialPopItem._expoOut,
         ).transform(revealValue);
         final double chartOpacity = const Interval(
           0.0,
-          0.22,
-          curve: Curves.easeOutCubic,
+          0.20,
+          curve: Curves.easeOut,
         ).transform(revealValue);
         final double pathT = const Interval(
-          0.22,
-          0.95,
-          curve: Curves.easeInOutCubic,
+          0.14,
+          0.94,
+          curve: _SequentialPopItem._expoOut,
         ).transform(revealValue);
         final List<double> rungReveals = List.generate(levels.length, (i) {
-          final double start = 0.14 + i * 0.045;
+          final double start = 0.05 + i * 0.045;
           return Interval(
             start,
-            (start + 0.38).clamp(0.0, 1.0),
-            curve: Curves.easeOutCubic,
+            (start + 0.44).clamp(0.0, 1.0),
+            curve: _SequentialPopItem._expoOut,
           ).transform(revealValue);
         });
         final int animatedLevelNum = _revealController.isCompleted
@@ -2375,34 +2470,19 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
             accentColor: widget.accentColor,
             icon: Icons.emoji_events_rounded,
             eyebrow: '6-TIER PRESTIGE TROPHY VAULT',
-            interactiveHint: 'Tap any crest to inspect unlock milestones',
+            interactiveHint: 'Tap any crest below to inspect unlock milestones',
             badgeText: '3 / 6 UNLOCKED',
           ),
         ),
         SizedBox(height: widget.isMobile ? 10 : 12),
 
-        // 3x2 Interactive Trophy Pedestal Grid (sequential one-by-one pop-up)
-        AnimatedBuilder(
-          animation: _revealController,
-          builder: (context, _) {
-            return Column(
-              children: [
-                _buildTrophyRow(0, 3),
-                SizedBox(height: widget.isMobile ? 6 : 8),
-                _buildTrophyRow(3, 6),
-              ],
-            );
-          },
-        ),
-        SizedBox(height: widget.isMobile ? 10 : 12),
-
-        // Selected Trophy Spotlight Detail Panel
+        // 1. Selected Trophy Spotlight Card (Gold Trophy UNLOCKED on Top)
         _StaggeredEntrance(
-          order: 2,
+          order: 1,
           child: _ObsidianSubPanel(
             borderColor: activeStyle.color.withValues(alpha: 0.45),
             glowColor: activeStyle.color,
-            padding: EdgeInsets.all(widget.isMobile ? 11 : 13),
+            padding: EdgeInsets.all(widget.isMobile ? 12 : 14),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 260),
               child: Row(
@@ -2410,8 +2490,8 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: widget.isMobile ? 50 : 58,
-                    height: widget.isMobile ? 50 : 58,
+                    width: widget.isMobile ? 54 : 64,
+                    height: widget.isMobile ? 54 : 64,
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
@@ -2423,7 +2503,7 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
                     child: _TrophyArtwork(
                       style: activeStyle,
                       unlocked: activeTier.sampleUnlocked,
-                      size: widget.isMobile ? 34 : 40,
+                      size: widget.isMobile ? 38 : 46,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2507,12 +2587,35 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
             ),
           ),
         ),
+        SizedBox(height: widget.isMobile ? 14 : 18),
+
+        // 2. Cardless Showcase of All 6 Larger Trophy Crests
+        AnimatedBuilder(
+          animation: _revealController,
+          builder: (context, _) {
+            if (widget.isMobile) {
+              return Column(
+                children: [
+                  _buildTrophyRow(0, 3),
+                  const SizedBox(height: 12),
+                  _buildTrophyRow(3, 6),
+                ],
+              );
+            }
+            return _buildTrophyRow(0, 6);
+          },
+        ),
       ],
     );
   }
 
   Widget _buildTrophyRow(int start, int end) {
     final int count = end - start;
+    final double artworkSize = widget.isMobile
+        ? 44.0
+        : (widget.isLargeDesktop ? 54.0 : 48.0);
+    final double haloSize = artworkSize + 18.0;
+
     return Row(
       children: List.generate(count, (idx) {
         final int tierIdx = start + idx;
@@ -2520,10 +2623,15 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
         final TrophyStyle style = getTrophyStyle(tier.id);
         final bool isSelected = tierIdx == _selectedTierIndex;
         final bool isHovered = _hoveredTierIndex == tierIdx;
+        final double interactiveScale = isSelected
+            ? 1.10
+            : (isHovered ? 1.05 : 1.0);
 
         return Expanded(
           child: Padding(
-            padding: EdgeInsets.only(right: idx == count - 1 ? 0 : 8),
+            padding: EdgeInsets.only(
+              right: idx == count - 1 ? 0 : (widget.isMobile ? 6 : 6),
+            ),
             child: _SequentialPopItem(
               animation: _revealController,
               index: tierIdx,
@@ -2542,134 +2650,161 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
                   key: ValueKey<String>('trophy_tile_${tier.id}'),
                   onTap: () => _selectTier(tierIdx),
                   behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: _revealController.isCompleted
-                        ? const Duration(milliseconds: 200)
-                        : Duration.zero,
-                    curve: Curves.easeOutCubic,
-                    transform: Matrix4.translationValues(
-                      0,
-                      isSelected ? -2.0 : (isHovered ? -1.5 : 0.0),
-                      0,
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.isMobile ? 6 : 10,
-                      vertical: widget.isMobile ? 8 : 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Color.alphaBlend(
-                              style.color.withValues(alpha: 0.14),
-                              const Color(0xFF0E101E),
-                            )
-                          : Colors.white.withValues(
-                              alpha: isHovered
-                                  ? 0.075
-                                  : (tier.sampleUnlocked ? 0.045 : 0.02),
-                            ),
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: isSelected
-                            ? style.color
-                            : (isHovered
-                                  ? style.color.withValues(alpha: 0.60)
-                                  : (tier.sampleUnlocked
-                                        ? style.color.withValues(alpha: 0.35)
-                                        : Colors.white.withValues(alpha: 0.08))),
-                        width: isSelected ? 1.4 : 1.0,
-                      ),
-                      boxShadow: isSelected || isHovered
-                          ? [
-                              BoxShadow(
-                                color: style.color.withValues(
-                                  alpha: isSelected ? 0.26 : 0.16,
-                                ),
-                                blurRadius: 12,
-                              ),
-                            ]
-                          : null,
-                    ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          _TrophyArtwork(
-                            style: style,
-                            unlocked: tier.sampleUnlocked,
-                            size: widget.isMobile ? 28 : 34,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedContainer(
+                          duration: _revealController.isCompleted
+                              ? const Duration(milliseconds: 220)
+                              : Duration.zero,
+                          curve: Curves.easeOutCubic,
+                          transform: Matrix4.translationValues(
+                            0,
+                            isSelected ? -4.0 : (isHovered ? -2.0 : 0.0),
+                            0,
                           ),
-                          Positioned(
-                            right: -4,
-                            bottom: -2,
-                            child: tier.sampleUnlocked
-                                ? Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0xFF1C1917),
-                                      border: Border.all(
-                                        color: const Color(0xFFFFD700),
-                                        width: 1.1,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: const Color(
-                                            0xFFF59E0B,
-                                          ).withValues(alpha: 0.40),
-                                          blurRadius: 4,
+                          child: AnimatedScale(
+                            duration: _revealController.isCompleted
+                                ? const Duration(milliseconds: 220)
+                                : Duration.zero,
+                            curve: Curves.easeOutCubic,
+                            scale: interactiveScale,
+                            child: SizedBox(
+                              width: haloSize,
+                              height: haloSize,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  if (isSelected ||
+                                      isHovered ||
+                                      tier.sampleUnlocked)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: DecoratedBox(
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: RadialGradient(
+                                              colors: [
+                                                style.color.withValues(
+                                                  alpha: isSelected
+                                                      ? 0.34
+                                                      : (isHovered
+                                                            ? 0.22
+                                                            : 0.12),
+                                                ),
+                                                style.color.withValues(
+                                                  alpha: 0.0,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ],
-                                    ),
-                                    child: const Icon(
-                                      Icons.verified_rounded,
-                                      color: Color(0xFFF59E0B),
-                                      size: 11,
-                                    ),
-                                  )
-                                : Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0xFF0F111D),
-                                      border: Border.all(
-                                        color: const Color(0xFF475569),
-                                        width: 1.1,
                                       ),
                                     ),
-                                    child: const Icon(
-                                      Icons.lock_rounded,
-                                      color: Color(0xFF94A3B8),
-                                      size: 10,
-                                    ),
+                                  _TrophyArtwork(
+                                    style: style,
+                                    unlocked: tier.sampleUnlocked,
+                                    size: artworkSize,
                                   ),
+                                  Positioned(
+                                    right: 2,
+                                    bottom: 2,
+                                    child: tier.sampleUnlocked
+                                        ? Container(
+                                            padding: const EdgeInsets.all(2.5),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: const Color(0xFF1C1917),
+                                              border: Border.all(
+                                                color: const Color(0xFFFFD700),
+                                                width: 1.1,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: const Color(
+                                                    0xFFF59E0B,
+                                                  ).withValues(alpha: 0.45),
+                                                  blurRadius: 5,
+                                                ),
+                                              ],
+                                            ),
+                                            child: const Icon(
+                                              Icons.verified_rounded,
+                                              color: Color(0xFFF59E0B),
+                                              size: 11,
+                                            ),
+                                          )
+                                        : Container(
+                                            padding: const EdgeInsets.all(2.5),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: const Color(0xFF0F111D),
+                                              border: Border.all(
+                                                color: const Color(0xFF475569),
+                                                width: 1.1,
+                                              ),
+                                            ),
+                                            child: const Icon(
+                                              Icons.lock_rounded,
+                                              color: Color(0xFF94A3B8),
+                                              size: 10,
+                                            ),
+                                          ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        tier.title.replaceAll(' Trophy', ''),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isSelected || tier.sampleUnlocked
-                              ? Colors.white
-                              : const Color(0xFF94A3B8),
-                          fontSize: widget.isMobile ? 10.5 : 11.5,
-                          fontWeight: isSelected
-                              ? FontWeight.w800
-                              : FontWeight.w700,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Text(
+                          tier.title.replaceAll(' Trophy', ''),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : (tier.sampleUnlocked
+                                      ? const Color(0xFFE2E8F0)
+                                      : const Color(0xFF94A3B8)),
+                            fontSize: widget.isMobile ? 11.0 : 11.5,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          width: isSelected ? 22 : (isHovered ? 12 : 0),
+                          height: 2.5,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? style.color
+                                : style.color.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(9999),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: style.color.withValues(alpha: 0.65),
+                                      blurRadius: 6,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
       }),
     );
   }
