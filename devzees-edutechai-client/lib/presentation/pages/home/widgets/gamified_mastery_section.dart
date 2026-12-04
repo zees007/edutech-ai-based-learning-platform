@@ -125,6 +125,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
 
   late final AnimationController _entranceController;
   int _currentIndex = 0;
+  int _slideReplayToken = 0;
   Timer? _sliderTimer;
   bool _isSliderHovered = false;
   bool _isCardsHovered = false;
@@ -141,7 +142,6 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
       vsync: this,
       duration: const Duration(milliseconds: 850),
     )..forward();
-    _startSliderTimer();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
   }
 
@@ -166,10 +166,13 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
     if (renderBox == null || !renderBox.hasSize) return;
     final position = renderBox.localToGlobal(Offset.zero);
     final double sectionBottom = position.dy + renderBox.size.height;
-    if (sectionBottom > 40.0 && position.dy < _screenHeight * 0.96) {
+    // Trigger once the showcase is clearly inside the viewport (after
+    // ScrollFadeIn has revealed the section, not at the bottom edge).
+    if (sectionBottom > 40.0 && position.dy < _screenHeight * 0.68) {
       setState(() {
         _hasEnteredViewport = true;
       });
+      _startSliderTimer();
       _scrollPosition?.removeListener(_checkVisibility);
     }
   }
@@ -182,7 +185,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
 
   void _startSliderTimer() {
     _sliderTimer?.cancel();
-    _sliderTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+    _sliderTimer = Timer.periodic(const Duration(seconds: 7), (timer) {
       if (!mounted || _shouldPauseRotation) return;
       setState(() {
         _currentIndex = (_currentIndex + 1) % _tiles.length;
@@ -191,18 +194,20 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
   }
 
   void _onTileSelected(int index) {
-    if (_currentIndex == index) {
-      _startSliderTimer();
-      return;
-    }
     setState(() {
-      _currentIndex = index;
+      _hasEnteredViewport = true;
+      if (_currentIndex == index) {
+        _slideReplayToken++;
+      } else {
+        _currentIndex = index;
+      }
     });
     _startSliderTimer();
   }
 
   void _navigateSlide(int direction) {
     setState(() {
+      _hasEnteredViewport = true;
       _currentIndex =
           (_currentIndex + direction + _tiles.length) % _tiles.length;
     });
@@ -486,6 +491,7 @@ class _GamifiedMasterySectionState extends State<GamifiedMasterySection>
       accentColor: activeTile.accentColor,
       isCompact: isMobile,
       isVisible: _hasEnteredViewport,
+      replayToken: _slideReplayToken,
       onInteraction: _onMockupInteraction,
     );
 
@@ -909,17 +915,25 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            transform: Matrix4.translationValues(
-              widget.isSelected ? 4.0 : (_isHovered ? 2.0 : 0.0),
-              0.0,
-              0.0,
-            ),
             decoration: BoxDecoration(
-              color: widget.isSelected
-                  ? Color.alphaBlend(
-                      widget.iconColor.withValues(alpha: 0.11),
-                      const Color(0xE0090A14),
+              gradient: widget.isSelected
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.alphaBlend(
+                          widget.iconColor.withValues(alpha: 0.16),
+                          const Color(0xEB0B0D18),
+                        ),
+                        Color.alphaBlend(
+                          widget.iconColor.withValues(alpha: 0.05),
+                          const Color(0xE6090A14),
+                        ),
+                      ],
                     )
+                  : null,
+              color: widget.isSelected
+                  ? null
                   : (_isHovered
                         ? Color.alphaBlend(
                             widget.iconColor.withValues(alpha: 0.06),
@@ -929,94 +943,113 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: widget.isSelected
-                    ? widget.iconColor.withValues(alpha: 0.50)
+                    ? widget.iconColor.withValues(alpha: 0.72)
                     : (_isHovered
-                          ? widget.iconColor.withValues(alpha: 0.45)
+                          ? widget.iconColor.withValues(alpha: 0.40)
                           : Colors.white.withValues(alpha: 0.08)),
-                width: 1.0,
+                width: widget.isSelected ? 1.5 : 1.0,
               ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(
-                    alpha: highlighted ? 0.42 : 0.30,
+                    alpha: highlighted ? 0.48 : 0.30,
                   ),
-                  blurRadius: highlighted ? 16 : 10,
-                  offset: Offset.zero,
+                  blurRadius: highlighted ? 22 : 12,
+                  offset: const Offset(0, 6),
                 ),
+                if (widget.isSelected)
+                  BoxShadow(
+                    color: widget.iconColor.withValues(alpha: 0.18),
+                    blurRadius: 22,
+                    spreadRadius: -4,
+                  )
+                else if (_isHovered)
+                  BoxShadow(
+                    color: widget.iconColor.withValues(alpha: 0.09),
+                    blurRadius: 16,
+                    spreadRadius: -4,
+                  ),
               ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
               child: Stack(
                 children: [
-                  // Wide Vertical Left Accent Border on Selection
-                  Positioned(
-                    top: 0,
-                    bottom: 0,
-                    left: 0,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      width: widget.isSelected ? 4.5 : 0.0,
-                      decoration: BoxDecoration(
-                        color: widget.iconColor,
-                        boxShadow: widget.isSelected
-                            ? [
-                                BoxShadow(
-                                  color: widget.iconColor.withValues(
-                                    alpha: 0.70,
-                                  ),
-                                  blurRadius: 10,
-                                ),
-                              ]
-                            : null,
+                  // Top Specular Highlight Hairline on Selection
+                  if (widget.isSelected)
+                    Positioned(
+                      top: 0,
+                      left: 24,
+                      right: 24,
+                      child: Container(
+                        height: 1.5,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              widget.iconColor.withValues(alpha: 0.0),
+                              widget.iconColor.withValues(alpha: 0.85),
+                              Colors.white.withValues(alpha: 0.70),
+                              widget.iconColor.withValues(alpha: 0.85),
+                              widget.iconColor.withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
 
                   // Card Content
                   Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: isMobile ? 14 : 18,
-                      vertical: isMobile ? 11 : 13,
+                      vertical: isMobile ? 12 : 14,
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Clean Solid-Tinted Icon Badge
+                        // Illuminated Obsidian Icon Badge
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           curve: Curves.easeOutCubic,
-                          width: isMobile ? 36 : 40,
-                          height: isMobile ? 36 : 40,
+                          width: isMobile ? 38 : 42,
+                          height: isMobile ? 38 : 42,
                           decoration: BoxDecoration(
+                            gradient: widget.isSelected
+                                ? LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      widget.iconColor.withValues(alpha: 0.34),
+                                      widget.iconColor.withValues(alpha: 0.16),
+                                    ],
+                                  )
+                                : null,
                             color: widget.isSelected
-                                ? widget.iconColor.withValues(alpha: 0.22)
+                                ? null
                                 : (_isHovered
                                       ? widget.iconColor.withValues(alpha: 0.16)
                                       : widget.iconColor.withValues(
                                           alpha: 0.10,
                                         )),
-                            borderRadius: BorderRadius.circular(11),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: widget.isSelected
-                                  ? widget.iconColor
+                                  ? widget.iconColor.withValues(alpha: 0.85)
                                   : (_isHovered
                                         ? widget.iconColor.withValues(
-                                            alpha: 0.60,
+                                            alpha: 0.55,
                                           )
                                         : widget.iconColor.withValues(
-                                            alpha: 0.26,
+                                            alpha: 0.24,
                                           )),
-                              width: 1.15,
+                              width: widget.isSelected ? 1.35 : 1.0,
                             ),
                             boxShadow: widget.isSelected
                                 ? [
                                     BoxShadow(
                                       color: widget.iconColor.withValues(
-                                        alpha: 0.30,
+                                        alpha: 0.32,
                                       ),
-                                      blurRadius: 10,
+                                      blurRadius: 12,
                                     ),
                                   ]
                                 : null,
@@ -1024,9 +1057,13 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                           child: Icon(
                             widget.icon,
                             color: widget.isSelected
-                                ? Colors.white
+                                ? Color.lerp(
+                                    widget.iconColor,
+                                    Colors.white,
+                                    0.45,
+                                  )
                                 : widget.iconColor,
-                            size: isMobile ? 18 : 20,
+                            size: isMobile ? 19 : 21,
                           ),
                         ),
                         SizedBox(width: isMobile ? 12 : 15),
@@ -1037,33 +1074,63 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Container(
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 9,
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
                                   color: widget.iconColor.withValues(
-                                    alpha: 0.10,
+                                    alpha: widget.isSelected ? 0.18 : 0.10,
                                   ),
                                   borderRadius: BorderRadius.circular(9999),
                                   border: Border.all(
                                     color: widget.iconColor.withValues(
-                                      alpha: widget.isSelected ? 0.50 : 0.30,
+                                      alpha: widget.isSelected ? 0.62 : 0.28,
                                     ),
                                   ),
                                 ),
-                                child: Text(
-                                  widget.eyebrowBadge,
-                                  style: TextStyle(
-                                    color: widget.iconColor,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.8,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (widget.isSelected) ...[
+                                      Container(
+                                        width: 5.5,
+                                        height: 5.5,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: widget.iconColor,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: widget.iconColor
+                                                  .withValues(alpha: 0.80),
+                                              blurRadius: 5,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                    ],
+                                    Text(
+                                      widget.eyebrowBadge,
+                                      style: TextStyle(
+                                        color: widget.isSelected
+                                            ? Color.lerp(
+                                                widget.iconColor,
+                                                Colors.white,
+                                                0.30,
+                                              )
+                                            : widget.iconColor,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.8,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 5.5),
                               Text(
                                 widget.title,
                                 style: TextStyle(
@@ -1075,12 +1142,12 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                                   letterSpacing: -0.2,
                                 ),
                               ),
-                              const SizedBox(height: 3),
+                              const SizedBox(height: 3.5),
                               Text(
                                 widget.description,
                                 style: TextStyle(
                                   color: widget.isSelected
-                                      ? const Color(0xFFCBD5E1)
+                                      ? const Color(0xFFE2E8F0)
                                       : const Color(0xFF94A3B8),
                                   fontSize: isMobile ? 11.8 : 12.4,
                                   height: 1.4,
@@ -1089,51 +1156,56 @@ class _HighlightableFeatureCardState extends State<_HighlightableFeatureCard> {
                             ],
                           ),
                         ),
+                        const SizedBox(width: 8),
 
-                        // Reserved Active Right Chevron Slot
-                        SizedBox(
-                          width: isMobile ? 20 : 24,
-                          height: isMobile ? 20 : 24,
-                          child: Center(
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              opacity: widget.isSelected ? 1.0 : 0.0,
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                color: widget.iconColor,
-                                size: isMobile ? 20 : 22,
-                              ),
+                        // Tactile Right Indicator Pill
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          width: isMobile ? 26 : 28,
+                          height: isMobile ? 26 : 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: widget.isSelected
+                                ? widget.iconColor.withValues(alpha: 0.20)
+                                : (_isHovered
+                                      ? Colors.white.withValues(alpha: 0.06)
+                                      : Colors.white.withValues(alpha: 0.03)),
+                            border: Border.all(
+                              color: widget.isSelected
+                                  ? widget.iconColor.withValues(alpha: 0.65)
+                                  : Colors.white.withValues(
+                                      alpha: _isHovered ? 0.18 : 0.08,
+                                    ),
                             ),
+                            boxShadow: widget.isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: widget.iconColor.withValues(
+                                        alpha: 0.28,
+                                      ),
+                                      blurRadius: 8,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Icon(
+                            Icons.chevron_right_rounded,
+                            color: widget.isSelected
+                                ? Color.lerp(
+                                    widget.iconColor,
+                                    Colors.white,
+                                    0.40,
+                                  )
+                                : Colors.white.withValues(
+                                    alpha: _isHovered ? 0.65 : 0.28,
+                                  ),
+                            size: isMobile ? 17 : 18,
                           ),
                         ),
                       ],
                     ),
                   ),
-
-                  // Bottom Active Accent Sweep Bar
-                  if (widget.isSelected)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: TweenAnimationBuilder<double>(
-                        key: ValueKey<int>(widget.index),
-                        tween: Tween<double>(begin: 0.0, end: 1.0),
-                        duration: const Duration(milliseconds: 550),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, progress, _) {
-                          return FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: progress,
-                            child: Container(
-                              height: 2,
-                              color: widget.iconColor,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
                 ],
               ),
             ),

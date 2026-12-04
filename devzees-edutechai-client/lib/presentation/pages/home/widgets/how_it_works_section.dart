@@ -7,6 +7,7 @@ import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section
 import 'package:devzees_edutechai_client/presentation/widgets/dock_tide_row.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 class _StepInfo {
   final String number;
@@ -119,103 +120,157 @@ class _HowItWorksSectionState extends State<HowItWorksSection> {
         LayoutBuilder(
           builder: (context, constraints) {
             final bool isCompact = !Responsive.isDesktop(context);
-            if (isCompact) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 680),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: List.generate(_steps.length, (i) {
-                      return [
-                        _HowItWorksCard(step: _steps[i]),
-                        if (i < _steps.length - 1)
-                          _VerticalStepConnector(
-                            fromColor: _steps[i].color,
-                            toColor: _steps[i + 1].color,
-                          ),
-                      ];
-                    }).expand((e) => e).toList(),
-                  ),
-                ),
-              );
-            }
+            const double totalMs = 720.0;
+            const double initialDelay = 100.0 / totalMs;
+            const double stepOffset = 48.0 / totalMs;
+            const double itemDuration = 460.0 / totalMs;
 
-            const double connectorGap = 56.0;
-            final double desktopCardWidth =
-                ((constraints.maxWidth - ((_steps.length - 1) * connectorGap)) /
-                        _steps.length)
-                    .floorToDouble();
-            final List<double> tideFactors = List.generate(
-              _steps.length,
-              _tideFactorForIndex,
-            );
-
-            return MouseRegion(
-              onHover: (event) {
-                if (constraints.maxWidth <= 0) return;
-                final double norm =
-                    (event.localPosition.dx / constraints.maxWidth).clamp(
-                      0.0,
-                      1.0,
-                    );
-                setState(() => _cursorNormalizedX = norm);
-              },
-              onExit: (_) {
-                setState(() {
-                  _cursorNormalizedX = null;
-                  _hoveredStepIndex = null;
-                });
-              },
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  DockTideRow(
-                    gap: connectorGap,
-                    tideFactors: tideFactors,
-                    children: List.generate(_steps.length, (i) {
-                      return _HowItWorksCard(
-                        step: _steps[i],
-                        tideFactor: tideFactors[i],
-                        onHoverChanged: (hovering) {
-                          setState(() {
-                            if (hovering) {
-                              _hoveredStepIndex = i;
-                            } else if (_hoveredStepIndex == i) {
-                              _hoveredStepIndex = null;
-                            }
-                          });
-                        },
-                      );
-                    }),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(width: desktopCardWidth),
-                          _StepConnector(
-                            width: connectorGap,
-                            fromColor: _steps[0].color,
-                            toColor: _steps[1].color,
-                            isHighlighted:
-                                tideFactors[0] > 0.35 || tideFactors[1] > 0.35,
-                          ),
-                          SizedBox(width: desktopCardWidth),
-                          _StepConnector(
-                            width: connectorGap,
-                            fromColor: _steps[1].color,
-                            toColor: _steps[2].color,
-                            isHighlighted:
-                                tideFactors[1] > 0.35 || tideFactors[2] > 0.35,
-                          ),
-                          SizedBox(width: desktopCardWidth),
-                        ],
+            return ViewportWaveBuilder(
+              duration: Duration(milliseconds: totalMs.round()),
+              builder: (context, animation) {
+                if (isCompact) {
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 680),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: List.generate(_steps.length, (i) {
+                          return [
+                            StaggeredSpringWaveItem(
+                              animation: animation,
+                              index: i,
+                              initialDelay: initialDelay,
+                              stepOffset: stepOffset,
+                              itemDuration: itemDuration,
+                              child: _HowItWorksCard(step: _steps[i]),
+                            ),
+                            if (i < _steps.length - 1)
+                              Opacity(
+                                opacity: SpringWaveFrame.compute(
+                                  progress: animation.value,
+                                  index: i + 1,
+                                  initialDelay: initialDelay,
+                                  stepOffset: stepOffset,
+                                  itemDuration: itemDuration,
+                                ).opacity,
+                                child: _VerticalStepConnector(
+                                  fromColor: _steps[i].color,
+                                  toColor: _steps[i + 1].color,
+                                ),
+                              ),
+                          ];
+                        }).expand((e) => e).toList(),
                       ),
                     ),
+                  );
+                }
+
+                const double connectorGap = 56.0;
+                final double desktopCardWidth =
+                    ((constraints.maxWidth -
+                                ((_steps.length - 1) * connectorGap)) /
+                            _steps.length)
+                        .floorToDouble();
+                final List<double> tideFactors = List.generate(
+                  _steps.length,
+                  _tideFactorForIndex,
+                );
+
+                return MouseRegion(
+                  onHover: (event) {
+                    if (constraints.maxWidth <= 0) return;
+                    final double norm =
+                        (event.localPosition.dx / constraints.maxWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                    setState(() => _cursorNormalizedX = norm);
+                  },
+                  onExit: (_) {
+                    setState(() {
+                      _cursorNormalizedX = null;
+                      _hoveredStepIndex = null;
+                    });
+                  },
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      DockTideRow(
+                        gap: connectorGap,
+                        tideFactors: tideFactors,
+                        children: List.generate(_steps.length, (i) {
+                          return StaggeredSpringWaveItem(
+                            animation: animation,
+                            index: i,
+                            initialDelay: initialDelay,
+                            stepOffset: stepOffset,
+                            itemDuration: itemDuration,
+                            child: _HowItWorksCard(
+                              step: _steps[i],
+                              tideFactor: tideFactors[i],
+                              onHoverChanged: (hovering) {
+                                setState(() {
+                                  if (hovering) {
+                                    _hoveredStepIndex = i;
+                                  } else if (_hoveredStepIndex == i) {
+                                    _hoveredStepIndex = null;
+                                  }
+                                });
+                              },
+                            ),
+                          );
+                        }),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(width: desktopCardWidth),
+                              Opacity(
+                                opacity: SpringWaveFrame.compute(
+                                  progress: animation.value,
+                                  index: 1,
+                                  initialDelay: initialDelay,
+                                  stepOffset: stepOffset,
+                                  itemDuration: itemDuration,
+                                ).opacity,
+                                child: _StepConnector(
+                                  width: connectorGap,
+                                  fromColor: _steps[0].color,
+                                  toColor: _steps[1].color,
+                                  isHighlighted:
+                                      tideFactors[0] > 0.35 ||
+                                      tideFactors[1] > 0.35,
+                                ),
+                              ),
+                              SizedBox(width: desktopCardWidth),
+                              Opacity(
+                                opacity: SpringWaveFrame.compute(
+                                  progress: animation.value,
+                                  index: 2,
+                                  initialDelay: initialDelay,
+                                  stepOffset: stepOffset,
+                                  itemDuration: itemDuration,
+                                ).opacity,
+                                child: _StepConnector(
+                                  width: connectorGap,
+                                  fromColor: _steps[1].color,
+                                  toColor: _steps[2].color,
+                                  isHighlighted:
+                                      tideFactors[1] > 0.35 ||
+                                      tideFactors[2] > 0.35,
+                                ),
+                              ),
+                              SizedBox(width: desktopCardWidth),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                );
+              },
             );
           },
         ),

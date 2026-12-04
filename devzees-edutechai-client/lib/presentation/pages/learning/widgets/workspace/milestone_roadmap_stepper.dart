@@ -3,6 +3,7 @@ import '../../../../../data/models/learning/milestone_step.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/core/theme/theme_palette.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 /// An ultra-premium, modern Chevron Pipeline Stepper.
 /// Displays milestone roadmap steps as an interlocking, continuous chevron ribbon
@@ -178,22 +179,13 @@ class _MilestoneRoadmapStepperState extends State<MilestoneRoadmapStepper> {
                   : AnimatedBuilder(
                       animation: entrance,
                       builder: (context, child) {
-                        final double start = (index * 0.10).clamp(0.0, 0.50);
-                        final double end = (start + 0.45).clamp(0.0, 1.0);
-                        final double rawT =
-                            ((entrance.value - start) / (end - start)).clamp(
-                              0.0,
-                              1.0,
-                            );
-                        final double curvedT = Curves.easeOutCubic.transform(
-                          rawT,
-                        );
-                        return Opacity(
-                          opacity: curvedT,
-                          child: Transform.translate(
-                            offset: Offset((1.0 - curvedT) * -14.0, 0),
-                            child: child,
-                          ),
+                        return StaggeredSpringWaveItem(
+                          animation: entrance,
+                          index: index,
+                          initialDelay: 60.0 / 760.0,
+                          stepOffset: 45.0 / 760.0,
+                          itemDuration: 440.0 / 760.0,
+                          child: child!,
                         );
                       },
                       child: chevronItem,

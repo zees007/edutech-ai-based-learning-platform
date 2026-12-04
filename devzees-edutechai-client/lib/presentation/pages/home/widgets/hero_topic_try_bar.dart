@@ -66,7 +66,7 @@ class _HeroTopicTryBarState extends ConsumerState<HeroTopicTryBar>
     super.initState();
     _revealController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 580),
+      duration: const Duration(milliseconds: 760),
     );
   }
 

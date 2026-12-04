@@ -8,6 +8,7 @@ import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 class _LearningModeSpec {
   final String label;
@@ -365,22 +366,35 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
 
   Widget _buildDesktopComparisonStage({required bool isLargeDesktop}) {
     final double gap = isLargeDesktop ? 22.0 : 18.0;
+    const double totalMs = 740.0;
 
-    return _EqualHeightDesktopRow(
-      gap: gap,
-      children: List.generate(_modes.length, (i) {
-        return _ModeComparisonCard(
-          mode: _modes[i],
-          isSelected: _selectedMode == i,
-          isHovered: _hoveredMode == i,
-          isCompact: false,
-          stretchFooter: true,
-          onHoverChanged: (hovering) {
-            setState(() => _hoveredMode = hovering ? i : null);
-          },
-          onTap: () => _onModeSelected(i),
+    return ViewportWaveBuilder(
+      duration: Duration(milliseconds: totalMs.round()),
+      builder: (context, animation) {
+        return _EqualHeightDesktopRow(
+          gap: gap,
+          children: List.generate(_modes.length, (i) {
+            return StaggeredSpringWaveItem(
+              animation: animation,
+              index: i,
+              initialDelay: 100.0 / totalMs,
+              stepOffset: 48.0 / totalMs,
+              itemDuration: 460.0 / totalMs,
+              child: _ModeComparisonCard(
+                mode: _modes[i],
+                isSelected: _selectedMode == i,
+                isHovered: _hoveredMode == i,
+                isCompact: false,
+                stretchFooter: true,
+                onHoverChanged: (hovering) {
+                  setState(() => _hoveredMode = hovering ? i : null);
+                },
+                onTap: () => _onModeSelected(i),
+              ),
+            );
+          }),
         );
-      }),
+      },
     );
   }
 
@@ -682,7 +696,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 160),
               child: Container(
                 key: ValueKey<int>(_selectedLevel),
                 width: double.infinity,
@@ -742,9 +756,15 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildCalibrationDialsGrid(
-                      level: activeLevel,
-                      isMobile: isMobile,
+                    ViewportWaveBuilder(
+                      key: ValueKey<int>(_selectedLevel),
+                      duration: const Duration(milliseconds: 780),
+                      builder: (context, animation) =>
+                          _buildCalibrationDialsGrid(
+                        level: activeLevel,
+                        isMobile: isMobile,
+                        animation: animation,
+                      ),
                     ),
                   ],
                 ),
@@ -876,6 +896,7 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
   Widget _buildCalibrationDialsGrid({
     required _EducationLevelConfig level,
     required bool isMobile,
+    required Animation<double> animation,
   }) {
     final List<({IconData icon, String title, String value})> dials = [
       (
@@ -899,6 +920,27 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
         value: level.quizCalibration,
       ),
     ];
+    const double totalMs = 780.0;
+    const double initialDelay = 120.0 / totalMs;
+    const double stepOffset = 48.0 / totalMs;
+    const double itemDuration = 460.0 / totalMs;
+
+    Widget buildDialItem(int i) {
+      final d = dials[i];
+      return StaggeredSpringWaveItem(
+        animation: animation,
+        index: i,
+        initialDelay: initialDelay,
+        stepOffset: stepOffset,
+        itemDuration: itemDuration,
+        child: _CalibrationDialCell(
+          icon: d.icon,
+          title: d.title,
+          value: d.value,
+          accent: level.color,
+        ),
+      );
+    }
 
     if (isMobile) {
       return Column(
@@ -907,23 +949,9 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: _CalibrationDialCell(
-                    icon: dials[0].icon,
-                    title: dials[0].title,
-                    value: dials[0].value,
-                    accent: level.color,
-                  ),
-                ),
+                Expanded(child: buildDialItem(0)),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: _CalibrationDialCell(
-                    icon: dials[1].icon,
-                    title: dials[1].title,
-                    value: dials[1].value,
-                    accent: level.color,
-                  ),
-                ),
+                Expanded(child: buildDialItem(1)),
               ],
             ),
           ),
@@ -932,23 +960,9 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: _CalibrationDialCell(
-                    icon: dials[2].icon,
-                    title: dials[2].title,
-                    value: dials[2].value,
-                    accent: level.color,
-                  ),
-                ),
+                Expanded(child: buildDialItem(2)),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: _CalibrationDialCell(
-                    icon: dials[3].icon,
-                    title: dials[3].title,
-                    value: dials[3].value,
-                    accent: level.color,
-                  ),
-                ),
+                Expanded(child: buildDialItem(3)),
               ],
             ),
           ),
@@ -960,16 +974,10 @@ class _ModesAndLevelsSectionState extends State<ModesAndLevelsSection> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: List.generate(dials.length, (i) {
-          final d = dials[i];
           return Expanded(
             child: Padding(
               padding: EdgeInsets.only(right: i < dials.length - 1 ? 10 : 0),
-              child: _CalibrationDialCell(
-                icon: d.icon,
-                title: d.title,
-                value: d.value,
-                accent: level.color,
-              ),
+              child: buildDialItem(i),
             ),
           );
         }),

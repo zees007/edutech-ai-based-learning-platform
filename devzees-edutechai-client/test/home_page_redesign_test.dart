@@ -764,6 +764,56 @@ void main() {
             reason: 'Overflow at width $width',
           );
         }
+
+        for (final width in [1024.0, 1100.0, 1200.0, 1440.0]) {
+          tester.view.physicalSize = Size(width, 900);
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            ProviderScope(
+              child: MaterialApp(
+                theme: AppTheme.darkTheme,
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1200),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24),
+                          child: AnalyticsShowcaseSection(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final curveCardRect = tester.getRect(
+            find.ancestor(
+              of: find.text('Quiz Comprehension & Accuracy Curve'),
+              matching: find.byType(Container),
+            ).first,
+          );
+          final weakConceptsCardRect = tester.getRect(
+            find.ancestor(
+              of: find.text('Concepts to Review'),
+              matching: find.byType(Container),
+            ).first,
+          );
+          expect(
+            curveCardRect.height,
+            equals(weakConceptsCardRect.height),
+            reason: 'Equal height mismatch at desktop width $width',
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Overflow at desktop width $width',
+          );
+        }
       },
     );
 
@@ -1402,6 +1452,195 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'tapping the currently active tile replays its slide reveal animation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: GamifiedMasterySection()),
+            ),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(find.text('7-Day Study Streak'), findsOneWidget);
+
+        // Tap the already-active Slide 1 tile -> resets and replays from Day 1
+        await tester.tap(
+          find.text('Streak Multipliers (+10% Daily XP Boost)'),
+        );
+        await tester.pump();
+        expect(find.text('1-Day Study Streak'), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(find.text('7-Day Study Streak'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'all 4 slides execute tight staggered wave when switching tiles',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: GamifiedMasterySection()),
+            ),
+          ),
+        );
+
+        // Slide 1 (Tile 1): at 240ms, Day 1 has snapped in while Day 10 has not started
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 240));
+        final day1Opacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('streak_day_1')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        final day10Opacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('streak_day_10')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        expect(day1Opacity, greaterThan(0.5));
+        expect(day10Opacity, equals(0.0));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<Opacity>(
+                find
+                    .ancestor(
+                      of: find.byKey(const ValueKey<String>('streak_day_10')),
+                      matching: find.byType(Opacity),
+                    )
+                    .first,
+              )
+              .opacity,
+          equals(1.0),
+        );
+
+        // Slide 2 (Tile 2): at 180ms after switch, Option A leads Option D
+        await tester.ensureVisible(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text('Instant Quiz Feedback (+10 XP Accuracy Bonus)'),
+        );
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 180));
+        final optAOpacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('quiz_option_A')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        final optDOpacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('quiz_option_D')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        expect(optAOpacity, greaterThan(optDOpacity));
+        await tester.pumpAndSettle();
+
+        // Slide 3 (Tile 3): at 240ms after switch, L1 ladder bar leads L10
+        await tester.ensureVisible(find.text('10-Level Mastery Ladder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('10-Level Mastery Ladder'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 240));
+        final l1BarOpacity = tester
+            .widget<Opacity>(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey<String>('ladder_level_1')),
+                    matching: find.byType(Opacity),
+                  )
+                  .last,
+            )
+            .opacity;
+        final l10BarOpacity = tester
+            .widget<Opacity>(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey<String>('ladder_level_10')),
+                    matching: find.byType(Opacity),
+                  )
+                  .last,
+            )
+            .opacity;
+        expect(l1BarOpacity, greaterThan(l10BarOpacity));
+        await tester.pumpAndSettle();
+
+        // Slide 4 (Tile 4): at 180ms after switch, Bronze leads Diamond
+        await tester.ensureVisible(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('6-Tier Prestige Trophy Vault'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 180));
+        final bronzeOpacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(
+                      const ValueKey<String>('trophy_tile_bronze'),
+                    ),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        final diamondOpacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(
+                      const ValueKey<String>('trophy_tile_diamond'),
+                    ),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        expect(bronzeOpacity, greaterThan(diamondOpacity));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('ComparisonSection Widget Tests', () {
@@ -1929,6 +2168,67 @@ void main() {
       expect(tapped, isTrue);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'INSTANT ACCESS rows execute staggered spring wave on viewport entry',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(body: SingleChildScrollView(child: CtaFooter())),
+          ),
+        );
+
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 240));
+
+        final row0Opacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('instant_access_row_0')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+        final row4Opacity = tester
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const ValueKey<String>('instant_access_row_4')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity;
+
+        expect(row0Opacity, greaterThan(0.5));
+        expect(row4Opacity, equals(0.0));
+
+        await tester.pumpAndSettle();
+
+        expect(
+          tester
+              .widget<Opacity>(
+                find
+                    .ancestor(
+                      of: find.byKey(
+                        const ValueKey<String>('instant_access_row_4'),
+                      ),
+                      matching: find.byType(Opacity),
+                    )
+                    .first,
+              )
+              .opacity,
+          equals(1.0),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Homepage Dark Theme Isolation Tests', () {

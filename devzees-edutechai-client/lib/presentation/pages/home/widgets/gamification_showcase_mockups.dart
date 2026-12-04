@@ -4,6 +4,7 @@ import 'package:devzees_edutechai_client/core/providers/gamification_provider.da
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/utils/trophy_utils.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_circular_progress.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 /// Interactive code-rendered Flutter UI studio mockups for the homepage
 /// `GAMIFICATION & REWARDS` showcase section.
@@ -16,6 +17,7 @@ class GamificationMockupContent extends StatelessWidget {
   final Color accentColor;
   final bool isCompact;
   final bool isVisible;
+  final int replayToken;
   final VoidCallback? onInteraction;
 
   const GamificationMockupContent({
@@ -24,6 +26,7 @@ class GamificationMockupContent extends StatelessWidget {
     required this.accentColor,
     this.isCompact = false,
     this.isVisible = true,
+    this.replayToken = 0,
     this.onInteraction,
   });
 
@@ -34,7 +37,7 @@ class GamificationMockupContent extends StatelessWidget {
     final bool isLargeDesktop = Responsive.isLargeDesktop(context);
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 420),
+      duration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -44,19 +47,16 @@ class GamificationMockupContent extends StatelessWidget {
       transitionBuilder: (child, animation) {
         final curved = CurvedAnimation(
           parent: animation,
-          curve: Curves.easeOutCubic,
+          curve: SpringWaveFrame.expoOut,
         );
         return FadeTransition(
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0.035, 0),
+              begin: const Offset(0.015, 0),
               end: Offset.zero,
             ).animate(curved),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.965, end: 1.0).animate(curved),
-              child: child,
-            ),
+            child: child,
           ),
         );
       },
@@ -86,6 +86,7 @@ class GamificationMockupContent extends StatelessWidget {
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
           isVisible: isVisible,
+          replayToken: replayToken,
           onInteraction: onInteraction,
         );
       case 1:
@@ -95,6 +96,7 @@ class GamificationMockupContent extends StatelessWidget {
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
           isVisible: isVisible,
+          replayToken: replayToken,
           onInteraction: onInteraction,
         );
       case 2:
@@ -104,6 +106,7 @@ class GamificationMockupContent extends StatelessWidget {
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
           isVisible: isVisible,
+          replayToken: replayToken,
           onInteraction: onInteraction,
         );
       case 3:
@@ -114,6 +117,7 @@ class GamificationMockupContent extends StatelessWidget {
           isTablet: isTablet,
           isLargeDesktop: isLargeDesktop,
           isVisible: isVisible,
+          replayToken: replayToken,
           onInteraction: onInteraction,
         );
     }
@@ -124,12 +128,32 @@ class GamificationMockupContent extends StatelessWidget {
 // SHARED STUDIO PRIMITIVES & ENTRANCE HELPERS
 // ═════════════════════════════════════════════════════════════════════════════
 
+/// Starts or replays a slide entrance [controller], respecting reduced-motion.
+void _runSlideReveal(
+  BuildContext context,
+  AnimationController controller, {
+  bool reset = false,
+}) {
+  final disableAnimations =
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  if (disableAnimations) {
+    controller.value = 1.0;
+  } else {
+    if (reset) controller.reset();
+    controller.forward(from: 0.0);
+  }
+}
+
 class _StaggeredEntrance extends StatefulWidget {
   final int order;
+  final bool isVisible;
+  final int replayToken;
   final Widget child;
 
   const _StaggeredEntrance({
     required this.order,
+    this.isVisible = true,
+    this.replayToken = 0,
     required this.child,
   });
 
@@ -142,12 +166,13 @@ class _StaggeredEntranceState extends State<_StaggeredEntrance>
   late final AnimationController _controller;
   late final Animation<double> _opacity;
   late final Animation<Offset> _slide;
+  bool _hasStarted = false;
 
   @override
   void initState() {
     super.initState();
-    const int baseMs = 340;
-    final int delayMs = (widget.order * 65).clamp(0, 320);
+    const int baseMs = 320;
+    final int delayMs = (widget.order * 65).clamp(0, 260);
     _controller = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: baseMs + delayMs),
@@ -155,14 +180,34 @@ class _StaggeredEntranceState extends State<_StaggeredEntrance>
     final double startFraction = delayMs / (baseMs + delayMs);
     final curve = CurvedAnimation(
       parent: _controller,
-      curve: Interval(startFraction, 1.0, curve: Curves.easeOutCubic),
+      curve: Interval(startFraction, 1.0, curve: SpringWaveFrame.expoOut),
     );
     _opacity = curve;
     _slide = Tween<Offset>(
-      begin: const Offset(0, 12),
+      begin: const Offset(0, 10),
       end: Offset.zero,
     ).animate(curve);
-    _controller.forward();
+    if (widget.isVisible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _StaggeredEntrance oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isVisible && widget.isVisible && !_hasStarted) {
+      _start();
+    } else if (oldWidget.replayToken != widget.replayToken &&
+        widget.isVisible) {
+      _hasStarted = false;
+      _start(reset: true);
+    }
+  }
+
+  void _start({bool reset = false}) {
+    if (_hasStarted || !mounted) return;
+    _hasStarted = true;
+    _runSlideReveal(context, _controller, reset: reset);
   }
 
   @override
@@ -185,51 +230,6 @@ class _StaggeredEntranceState extends State<_StaggeredEntrance>
         );
       },
       child: widget.child,
-    );
-  }
-}
-
-/// Animates an item's smooth SaaS entrance wave (0.92 → 1.00 scale + gentle lift).
-class _SequentialPopItem extends StatelessWidget {
-  final Animation<double> animation;
-  final int index;
-  final double initialDelay;
-  final double stepOffset;
-  final double popDuration;
-  final Widget child;
-
-  static const Cubic _expoOut = Cubic(0.16, 1.0, 0.3, 1.0);
-
-  const _SequentialPopItem({
-    required this.animation,
-    required this.index,
-    this.initialDelay = 0.05,
-    this.stepOffset = 0.05,
-    this.popDuration = 0.44,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final double start = (initialDelay + index * stepOffset).clamp(0.0, 0.90);
-    final double end = (start + popDuration).clamp(start + 0.01, 1.0);
-    final double localT = ((animation.value - start) / (end - start)).clamp(
-      0.0,
-      1.0,
-    );
-    final double eased = _expoOut.transform(localT);
-    final double opacity = Curves.easeOut.transform(
-      (localT / 0.65).clamp(0.0, 1.0),
-    );
-    final double scale = 0.92 + 0.08 * eased;
-    final double dy = 8.0 * (1.0 - eased);
-
-    return Opacity(
-      opacity: opacity,
-      child: Transform.translate(
-        offset: Offset(0, dy),
-        child: Transform.scale(scale: scale, child: child),
-      ),
     );
   }
 }
@@ -489,6 +489,7 @@ class _StreakMultiplierMockup extends StatefulWidget {
   final bool isTablet;
   final bool isLargeDesktop;
   final bool isVisible;
+  final int replayToken;
   final VoidCallback? onInteraction;
 
   const _StreakMultiplierMockup({
@@ -497,6 +498,7 @@ class _StreakMultiplierMockup extends StatefulWidget {
     required this.isTablet,
     required this.isLargeDesktop,
     this.isVisible = true,
+    this.replayToken = 0,
     this.onInteraction,
   });
 
@@ -517,7 +519,7 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
     super.initState();
     _revealController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 1100),
     );
     if (widget.isVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
@@ -529,19 +531,17 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
       _startReveal();
+    } else if (oldWidget.replayToken != widget.replayToken &&
+        widget.isVisible) {
+      _hasStartedReveal = false;
+      _startReveal(reset: true);
     }
   }
 
-  void _startReveal() {
+  void _startReveal({bool reset = false}) {
     if (_hasStartedReveal || !mounted) return;
     _hasStartedReveal = true;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disableAnimations) {
-      _revealController.value = 1.0;
-    } else {
-      _revealController.forward(from: 0.0);
-    }
+    _runSlideReveal(context, _revealController, reset: reset);
   }
 
   @override
@@ -567,14 +567,14 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
       builder: (context, _) {
         final double revealValue = _revealController.value;
         final double heroT = const Interval(
-          0.06,
-          0.74,
-          curve: Curves.easeOutCubic,
+          0.12,
+          0.90,
+          curve: SpringWaveFrame.expoOut,
         ).transform(revealValue);
         final double trackT = const Interval(
-          0.16,
-          0.88,
-          curve: Curves.easeOutCubic,
+          0.22,
+          0.98,
+          curve: SpringWaveFrame.expoOut,
         ).transform(revealValue);
 
         final int displayedDay = _selectedDay <= 1
@@ -582,7 +582,7 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
             : (1 + ((_selectedDay - 1) * heroT)).round();
         final int displayedBonusPct = displayedDay * 10;
         final int totalStepXp = 10 + _selectedDay;
-        final int displayedStepXp = (10 + displayedDay * heroT).round().clamp(
+        final int displayedStepXp = (10 + _selectedDay * heroT).round().clamp(
           10,
           totalStepXp,
         );
@@ -593,6 +593,8 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
           children: [
             _StaggeredEntrance(
               order: 0,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _MockupWindowHeader(
                 accentColor: accent,
                 icon: Icons.local_fire_department_rounded,
@@ -606,6 +608,8 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
             // Hero Streak Summary Banner
             _StaggeredEntrance(
               order: 1,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _ObsidianSubPanel(
                 borderColor: accent.withValues(alpha: 0.38),
                 glowColor: accent,
@@ -728,6 +732,8 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
             // Live Step XP Calculation Breakdown
             _StaggeredEntrance(
               order: 3,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _ObsidianSubPanel(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -805,19 +811,20 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
         final bool isActive = day <= _selectedDay;
         final bool isHovered = _hoveredDay == day;
 
-        const double initialDelay = 0.05;
-        const double stepOffset = 0.048;
-        const double popDuration = 0.44;
+        const double initialDelay = 150.0 / 1100.0;
+        const double stepOffset = 48.0 / 1100.0;
+        const double popDuration = 460.0 / 1100.0;
         final double start = (initialDelay + (day - 1) * stepOffset).clamp(
           0.0,
-          0.90,
+          0.92,
         );
+        final double end = (start + popDuration).clamp(start + 0.01, 1.0);
         final double litT = isActive
             ? Interval(
-                (start + 0.10).clamp(0.0, 0.95),
-                (start + popDuration).clamp(0.0, 1.0),
-                curve: Curves.easeOutCubic,
-              ).transform(revealValue)
+                (start + 0.04).clamp(0.0, 0.96),
+                end,
+                curve: SpringWaveFrame.expoOut,
+              ).transform(revealValue).clamp(0.0, 1.0)
             : 0.0;
 
         final Color targetBg = isSelected
@@ -836,12 +843,12 @@ class _StreakMultiplierMockupState extends State<_StreakMultiplierMockup>
             padding: EdgeInsets.only(
               right: idx == count - 1 ? 0 : (widget.isMobile ? 5 : 7),
             ),
-            child: _SequentialPopItem(
+            child: StaggeredSpringWaveItem(
               animation: _revealController,
               index: day - 1,
               initialDelay: initialDelay,
               stepOffset: stepOffset,
-              popDuration: popDuration,
+              itemDuration: popDuration,
               child: Transform.translate(
                 offset: Offset(0, isHovered && !isSelected ? -2.0 : 0.0),
                 child: MouseRegion(
@@ -975,6 +982,7 @@ class _QuizFeedbackMockup extends StatefulWidget {
   final bool isTablet;
   final bool isLargeDesktop;
   final bool isVisible;
+  final int replayToken;
   final VoidCallback? onInteraction;
 
   const _QuizFeedbackMockup({
@@ -983,6 +991,7 @@ class _QuizFeedbackMockup extends StatefulWidget {
     required this.isTablet,
     required this.isLargeDesktop,
     this.isVisible = true,
+    this.replayToken = 0,
     this.onInteraction,
   });
 
@@ -1026,7 +1035,7 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
     super.initState();
     _revealController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 820),
     );
     if (widget.isVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
@@ -1038,19 +1047,17 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
       _startReveal();
+    } else if (oldWidget.replayToken != widget.replayToken &&
+        widget.isVisible) {
+      _hasStartedReveal = false;
+      _startReveal(reset: true);
     }
   }
 
-  void _startReveal() {
+  void _startReveal({bool reset = false}) {
     if (_hasStartedReveal || !mounted) return;
     _hasStartedReveal = true;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disableAnimations) {
-      _revealController.value = 1.0;
-    } else {
-      _revealController.forward(from: 0.0);
-    }
+    _runSlideReveal(context, _revealController, reset: reset);
   }
 
   @override
@@ -1080,10 +1087,10 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
     return AnimatedBuilder(
       animation: _revealController,
       builder: (context, _) {
-        final double footerT = Interval(
-          0.56,
+        final double footerT = const Interval(
+          0.42,
           0.98,
-          curve: _SequentialPopItem._expoOut,
+          curve: SpringWaveFrame.expoOut,
         ).transform(_revealController.value);
 
         return Column(
@@ -1092,6 +1099,8 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
           children: [
             _StaggeredEntrance(
               order: 0,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _MockupWindowHeader(
                 accentColor: widget.accentColor,
                 icon: Icons.bolt_rounded,
@@ -1149,12 +1158,12 @@ class _QuizFeedbackMockupState extends State<_QuizFeedbackMockup>
                   const SizedBox(height: 8),
                   for (int i = 0; i < _options.length; i++) ...[
                     if (i > 0) const SizedBox(height: 5),
-                    _SequentialPopItem(
+                    StaggeredSpringWaveItem(
                       animation: _revealController,
                       index: i,
-                      initialDelay: 0.18,
-                      stepOffset: 0.13,
-                      popDuration: 0.34,
+                      initialDelay: 150.0 / 820.0,
+                      stepOffset: 48.0 / 820.0,
+                      itemDuration: 460.0 / 820.0,
                       child: _QuizOptionRow(
                         optionKey: ValueKey<String>(
                           'quiz_option_${_options[i].label}',
@@ -1439,6 +1448,7 @@ class _MasteryLadderMockup extends StatefulWidget {
   final bool isTablet;
   final bool isLargeDesktop;
   final bool isVisible;
+  final int replayToken;
   final VoidCallback? onInteraction;
 
   const _MasteryLadderMockup({
@@ -1447,6 +1457,7 @@ class _MasteryLadderMockup extends StatefulWidget {
     required this.isTablet,
     required this.isLargeDesktop,
     this.isVisible = true,
+    this.replayToken = 0,
     this.onInteraction,
   });
 
@@ -1467,7 +1478,7 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
     super.initState();
     _revealController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 1100),
     );
     if (widget.isVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startReveal());
@@ -1479,19 +1490,17 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
       _startReveal();
+    } else if (oldWidget.replayToken != widget.replayToken &&
+        widget.isVisible) {
+      _hasStartedReveal = false;
+      _startReveal(reset: true);
     }
   }
 
-  void _startReveal() {
+  void _startReveal({bool reset = false}) {
     if (_hasStartedReveal || !mounted) return;
     _hasStartedReveal = true;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disableAnimations) {
-      _revealController.value = 1.0;
-    } else {
-      _revealController.forward(from: 0.0);
-    }
+    _runSlideReveal(context, _revealController, reset: reset);
   }
 
   @override
@@ -1541,28 +1550,33 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
       builder: (context, _) {
         final double revealValue = _revealController.value;
         final double heroT = const Interval(
-          0.04,
-          0.78,
-          curve: _SequentialPopItem._expoOut,
+          0.12,
+          0.90,
+          curve: SpringWaveFrame.expoOut,
         ).transform(revealValue);
         final double chartOpacity = const Interval(
           0.0,
-          0.20,
+          0.14,
           curve: Curves.easeOut,
         ).transform(revealValue);
         final double pathT = const Interval(
-          0.14,
-          0.94,
-          curve: _SequentialPopItem._expoOut,
+          0.16,
+          0.96,
+          curve: SpringWaveFrame.expoOut,
         ).transform(revealValue);
-        final List<double> rungReveals = List.generate(levels.length, (i) {
-          final double start = 0.05 + i * 0.045;
-          return Interval(
-            start,
-            (start + 0.44).clamp(0.0, 1.0),
-            curve: _SequentialPopItem._expoOut,
-          ).transform(revealValue);
-        });
+        final List<SpringWaveFrame> rungFrames = List.generate(
+          levels.length,
+          (i) => SpringWaveFrame.compute(
+            progress: revealValue,
+            index: i,
+            initialDelay: 150.0 / 1100.0,
+            stepOffset: 48.0 / 1100.0,
+            itemDuration: 460.0 / 1100.0,
+          ),
+        );
+        final List<double> rungReveals = rungFrames
+            .map((f) => f.easeT)
+            .toList(growable: false);
         final int animatedLevelNum = _revealController.isCompleted
             ? currentLevel
             : (1 + ((currentLevel - 1) * heroT)).round().clamp(1, currentLevel);
@@ -1573,6 +1587,8 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
           children: [
             _StaggeredEntrance(
               order: 0,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _MockupWindowHeader(
                 accentColor: widget.accentColor,
                 icon: Icons.military_tech_rounded,
@@ -1586,6 +1602,8 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
             // Hero Active Rank Summary Card (App Theme Green)
             _StaggeredEntrance(
               order: 1,
+              isVisible: widget.isVisible,
+              replayToken: widget.replayToken,
               child: _ObsidianSubPanel(
                 borderColor: widget.accentColor.withValues(alpha: 0.44),
                 glowColor: widget.accentColor,
@@ -1866,16 +1884,20 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
                                             i < _selectedIndex;
                                         final bool isHovered =
                                             _hoveredIndex == i;
+                                        final SpringWaveFrame rungFrame =
+                                            rungFrames[i];
                                         final double rungReveal =
-                                            rungReveals[i];
+                                            rungFrame.easeT;
                                         final double normH =
                                             _normalizedRungHeight(xpReq) *
                                             rungReveal;
                                         final double barHeight =
-                                            (plotHeight * normH).clamp(
-                                              6.0,
-                                              plotHeight,
-                                            );
+                                            rungReveal <= 0.01
+                                            ? 0.0
+                                            : (plotHeight * normH).clamp(
+                                                2.0,
+                                                plotHeight,
+                                              );
 
                                         return Expanded(
                                           child: MouseRegion(
@@ -1972,17 +1994,37 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
                                                                   ? 2.5
                                                                   : 4.5,
                                                             ),
-                                                        child: SizedBox(
-                                                          width: double.infinity,
-                                                          height: barHeight,
-                                                          child: AnimatedContainer(
-                                                            duration:
-                                                                const Duration(
-                                                                  milliseconds:
-                                                                      180,
-                                                                ),
-                                                            curve: Curves
-                                                                .easeOutCubic,
+                                                        child: Opacity(
+                                                          opacity:
+                                                              rungFrame.opacity,
+                                                          child: Transform.translate(
+                                                            offset: Offset(
+                                                              0,
+                                                              rungFrame
+                                                                  .translateY,
+                                                            ),
+                                                            child: Transform.scale(
+                                                              scale: rungFrame
+                                                                  .scale,
+                                                              alignment: Alignment
+                                                                  .bottomCenter,
+                                                              child: SizedBox(
+                                                                width: double
+                                                                    .infinity,
+                                                                height:
+                                                                    barHeight,
+                                                                child: AnimatedContainer(
+                                                                  duration:
+                                                                      _revealController
+                                                                          .isCompleted
+                                                                      ? const Duration(
+                                                                          milliseconds:
+                                                                              180,
+                                                                        )
+                                                                      : Duration
+                                                                            .zero,
+                                                                  curve: Curves
+                                                                      .easeOutCubic,
                                                             transform:
                                                                 Matrix4.translationValues(
                                                                   0,
@@ -2061,6 +2103,9 @@ class _MasteryLadderMockupState extends State<_MasteryLadderMockup>
                                                                 : null,
                                                             ),
                                                           ),
+                                                          ),
+                                                        ),
+                                                        ),
                                                         ),
                                                       ),
                                                     ),
@@ -2177,7 +2222,9 @@ class _MasteryLadderChartPainter extends CustomPainter {
       final double rungFactor = i < rungReveals.length ? rungReveals[i] : 1.0;
       final double normH =
           _MasteryLadderMockupState._normalizedRungHeight(xp) * rungFactor;
-      final double barH = (plotHeight * normH).clamp(6.0, plotHeight);
+      final double barH = rungFactor <= 0.01
+          ? 0.0
+          : (plotHeight * normH).clamp(2.0, plotHeight);
       final double x = (i + 0.5) * colWidth;
       final double y = bottomY - barH;
       return Offset(x, y);
@@ -2340,6 +2387,7 @@ class _PrestigeTrophyVaultMockup extends StatefulWidget {
   final bool isTablet;
   final bool isLargeDesktop;
   final bool isVisible;
+  final int replayToken;
   final VoidCallback? onInteraction;
 
   const _PrestigeTrophyVaultMockup({
@@ -2348,6 +2396,7 @@ class _PrestigeTrophyVaultMockup extends StatefulWidget {
     required this.isTablet,
     required this.isLargeDesktop,
     this.isVisible = true,
+    this.replayToken = 0,
     this.onInteraction,
   });
 
@@ -2381,19 +2430,17 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.isVisible && widget.isVisible && !_hasStartedReveal) {
       _startReveal();
+    } else if (oldWidget.replayToken != widget.replayToken &&
+        widget.isVisible) {
+      _hasStartedReveal = false;
+      _startReveal(reset: true);
     }
   }
 
-  void _startReveal() {
+  void _startReveal({bool reset = false}) {
     if (_hasStartedReveal || !mounted) return;
     _hasStartedReveal = true;
-    final disableAnimations =
-        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (disableAnimations) {
-      _revealController.value = 1.0;
-    } else {
-      _revealController.forward(from: 0.0);
-    }
+    _runSlideReveal(context, _revealController, reset: reset);
   }
 
   @override
@@ -2466,6 +2513,8 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
       children: [
         _StaggeredEntrance(
           order: 0,
+          isVisible: widget.isVisible,
+          replayToken: widget.replayToken,
           child: _MockupWindowHeader(
             accentColor: widget.accentColor,
             icon: Icons.emoji_events_rounded,
@@ -2479,6 +2528,8 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
         // 1. Selected Trophy Spotlight Card (Gold Trophy UNLOCKED on Top)
         _StaggeredEntrance(
           order: 1,
+          isVisible: widget.isVisible,
+          replayToken: widget.replayToken,
           child: _ObsidianSubPanel(
             borderColor: activeStyle.color.withValues(alpha: 0.45),
             glowColor: activeStyle.color,
@@ -2632,12 +2683,12 @@ class _PrestigeTrophyVaultMockupState extends State<_PrestigeTrophyVaultMockup>
             padding: EdgeInsets.only(
               right: idx == count - 1 ? 0 : (widget.isMobile ? 6 : 6),
             ),
-            child: _SequentialPopItem(
+            child: StaggeredSpringWaveItem(
               animation: _revealController,
               index: tierIdx,
-              initialDelay: 0.05,
-              stepOffset: 0.075,
-              popDuration: 0.48,
+              initialDelay: 150.0 / 900.0,
+              stepOffset: 48.0 / 900.0,
+              itemDuration: 460.0 / 900.0,
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
                 onEnter: (_) => setState(() => _hoveredTierIndex = tierIdx),

@@ -4,6 +4,7 @@ import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 import 'package:go_router/go_router.dart';
 
 class _FreeAccessRowData {
@@ -457,6 +458,11 @@ class _InstantAccessRowsPanel extends StatelessWidget {
     required this.isLargeDesktop,
   });
 
+  static const double _totalMs = 860.0;
+  static const double _initialDelay = 150.0 / _totalMs;
+  static const double _stepOffset = 48.0 / _totalMs;
+  static const double _itemDuration = 460.0 / _totalMs;
+
   @override
   Widget build(BuildContext context) {
     final double panelPadding = isMobile
@@ -489,153 +495,190 @@ class _InstantAccessRowsPanel extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // Header Row
-          Column(
+      child: ViewportWaveBuilder(
+        duration: Duration(milliseconds: _totalMs.round()),
+        builder: (context, animation) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              // Header Row
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.emerald,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.emerald.withValues(alpha: 0.40),
-                          blurRadius: 12,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.emerald,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.emerald.withValues(alpha: 0.40),
+                              blurRadius: 12,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.bolt_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 11),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Free Starter Workspace',
-                          overflow: TextOverflow.ellipsis,
+                        child: const Icon(
+                          Icons.bolt_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Free Starter Workspace',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Unlocked immediately upon sign-up • \$0 / mo',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Color(0xFF94A3B8),
+                                fontSize: 11.2,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.emerald,
+                          borderRadius: BorderRadius.circular(9999),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.emerald.withValues(alpha: 0.35),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: const Text(
+                          'INSTANT ACCESS',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
+                            fontSize: 9.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
+                            letterSpacing: 0.8,
                           ),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Unlocked immediately upon sign-up • \$0 / mo',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 11.2,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Container(
+                  const SizedBox(height: 16),
+                  Divider(
+                    height: 1,
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Clean Row-by-Row Entitlement List (Staggered Spring Wave)
+                  for (int i = 0; i < rows.length; i++) ...[
+                    if (i > 0)
+                      Opacity(
+                        opacity: SpringWaveFrame.compute(
+                          progress: animation.value,
+                          index: i,
+                          initialDelay: _initialDelay,
+                          stepOffset: _stepOffset,
+                          itemDuration: _itemDuration,
+                        ).opacity,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: isMobile ? 9 : 10,
+                          ),
+                          child: Divider(
+                            height: 1,
+                            color: Colors.white.withValues(alpha: 0.06),
+                          ),
+                        ),
+                      ),
+                    StaggeredSpringWaveItem(
+                      animation: animation,
+                      index: i,
+                      initialDelay: _initialDelay,
+                      stepOffset: _stepOffset,
+                      itemDuration: _itemDuration,
+                      child: _FreeAccessRowTile(
+                        key: ValueKey<String>('instant_access_row_$i'),
+                        row: rows[i],
+                        isMobile: isMobile,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+
+              // Footer Readiness Line
+              StaggeredSpringWaveItem(
+                animation: animation,
+                index: rows.length,
+                initialDelay: _initialDelay,
+                stepOffset: _stepOffset,
+                itemDuration: _itemDuration,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                      horizontal: 12,
+                      vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.emerald,
-                      borderRadius: BorderRadius.circular(9999),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.emerald.withValues(alpha: 0.35),
-                          blurRadius: 10,
+                      color: AppColors.darkPalette.chipBackground,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.emerald.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.emerald,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                    child: const Text(
-                      'INSTANT ACCESS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Divider(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.08),
-              ),
-              const SizedBox(height: 12),
-
-              // Clean Row-by-Row Entitlement List (Heading + Subheading + Right Pill)
-              for (int i = 0; i < rows.length; i++) ...[
-                if (i > 0)
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: isMobile ? 9 : 10),
-                    child: Divider(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.06),
-                    ),
-                  ),
-                _FreeAccessRowTile(row: rows[i], isMobile: isMobile),
-              ],
-            ],
-          ),
-
-          // Footer Readiness Line
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.darkPalette.chipBackground,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.emerald.withValues(alpha: 0.18),
                 ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.emerald,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -645,7 +688,11 @@ class _FreeAccessRowTile extends StatelessWidget {
   final _FreeAccessRowData row;
   final bool isMobile;
 
-  const _FreeAccessRowTile({required this.row, required this.isMobile});
+  const _FreeAccessRowTile({
+    super.key,
+    required this.row,
+    required this.isMobile,
+  });
 
   @override
   Widget build(BuildContext context) {

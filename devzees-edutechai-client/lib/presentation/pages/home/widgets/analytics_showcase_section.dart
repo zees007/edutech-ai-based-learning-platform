@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
@@ -9,6 +11,7 @@ import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/da
 import 'package:devzees_edutechai_client/presentation/pages/dashboard/widgets/learner_standing_hud.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 class _WeakConceptPreview {
   final String topic;
@@ -297,32 +300,12 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
                 const SizedBox(height: 16),
                 _buildWeakConceptsPanel(context),
               ] else
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final double available =
-                        (constraints.maxWidth - 18.0).clamp(0.0, double.infinity);
-                    final double leftWidth =
-                        (available * (6 / 11)).floorToDouble();
-                    final double rightWidth =
-                        (available - leftWidth).floorToDouble();
-
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(
-                            width: leftWidth,
-                            child: _buildAccuracyTrendCard(_trendPoints),
-                          ),
-                          const SizedBox(width: 18),
-                          SizedBox(
-                            width: rightWidth,
-                            child: _buildWeakConceptsPanel(context),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                _EqualHeightAnalyticsRow(
+                  gap: 18.0,
+                  leftFlex: 6,
+                  rightFlex: 5,
+                  leftChild: _buildAccuracyTrendCard(_trendPoints),
+                  rightChild: _buildWeakConceptsPanel(context),
                 ),
             ],
           ),
@@ -340,7 +323,8 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
         border: Border.all(color: AppColors.emerald.withValues(alpha: 0.22)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Wrap(
             spacing: 8,
@@ -395,14 +379,17 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
               ).transform(_revealController.value);
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    height: 130,
-                    width: double.infinity,
-                    child: CustomPaint(
-                      painter: _AccuracyCurvePainter(
-                        points,
-                        progress: curveProgress,
+                  ClipRect(
+                    child: SizedBox(
+                      height: 130,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _AccuracyCurvePainter(
+                          points,
+                          progress: curveProgress,
+                        ),
                       ),
                     ),
                   ),
@@ -568,11 +555,6 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
                 children: List.generate(_weakConcepts.length, (i) {
                   final item = _weakConcepts[i];
                   final double start = 0.22 + i * 0.16;
-                  final double itemT = Interval(
-                    start,
-                    (start + 0.45).clamp(0.0, 1.0),
-                    curve: Curves.easeOutCubic,
-                  ).transform(_revealController.value);
                   final double scoreT = Interval(
                     start + 0.05,
                     (start + 0.55).clamp(0.0, 1.0),
@@ -582,11 +564,13 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
 
                   return Padding(
                     padding: EdgeInsets.only(bottom: i == 0 ? 10 : 0),
-                    child: Opacity(
-                      opacity: itemT.clamp(0.0, 1.0),
-                      child: Transform.translate(
-                        offset: Offset(14 * (1.0 - itemT), 0),
-                        child: Container(
+                    child: StaggeredSpringWaveItem(
+                      animation: _revealController,
+                      index: i,
+                      initialDelay: 220.0 / 1400.0,
+                      stepOffset: 48.0 / 1400.0,
+                      itemDuration: 460.0 / 1400.0,
+                      child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: AppColors.darkPalette.chipBackground,
@@ -686,9 +670,8 @@ class _AnalyticsShowcaseSectionState extends State<AnalyticsShowcaseSection>
                           ),
                         ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
               );
             },
           ),
@@ -706,13 +689,23 @@ class _AccuracyCurvePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
+    if (points.length < 2 || size.width <= 0 || size.height <= 0) return;
+
+    const double padX = 4.0;
+    const double padTop = 6.0;
+    const double padBottom = 6.0;
+    final double plotWidth = (size.width - padX * 2).clamp(1.0, size.width);
+    final double plotHeight = (size.height - padTop - padBottom).clamp(
+      1.0,
+      size.height,
+    );
+    final double bottomY = padTop + plotHeight;
 
     final gridPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.06)
       ..strokeWidth = 1.0;
     for (int i = 0; i <= 3; i++) {
-      final y = (size.height / 3) * i;
+      final y = padTop + (plotHeight / 3) * i;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
@@ -721,17 +714,17 @@ class _AccuracyCurvePainter extends CustomPainter {
 
     final path = Path();
     final fillPath = Path();
-    final stepX = size.width / (points.length - 1);
+    final stepX = plotWidth / (points.length - 1);
 
     final offsets = <Offset>[];
     for (int i = 0; i < points.length; i++) {
-      final x = i * stepX;
-      final y = size.height * (1.0 - points[i].clamp(0.1, 1.0));
+      final x = padX + i * stepX;
+      final y = padTop + plotHeight * (1.0 - points[i].clamp(0.1, 1.0));
       offsets.add(Offset(x, y));
     }
 
     path.moveTo(offsets.first.dx, offsets.first.dy);
-    fillPath.moveTo(offsets.first.dx, size.height);
+    fillPath.moveTo(offsets.first.dx, bottomY);
     fillPath.lineTo(offsets.first.dx, offsets.first.dy);
 
     for (int i = 1; i < offsets.length; i++) {
@@ -742,7 +735,7 @@ class _AccuracyCurvePainter extends CustomPainter {
       fillPath.cubicTo(midX, prev.dy, midX, curr.dy, curr.dx, curr.dy);
     }
 
-    fillPath.lineTo(offsets.last.dx, size.height);
+    fillPath.lineTo(offsets.last.dx, bottomY);
     fillPath.close();
 
     final metrics = path.computeMetrics().toList();
@@ -765,10 +758,10 @@ class _AccuracyCurvePainter extends CustomPainter {
           const Color(0xFF10B981).withValues(alpha: 0.28),
           const Color(0xFF10B981).withValues(alpha: 0.0),
         ],
-      ).createShader(Offset.zero & size);
+      ).createShader(Rect.fromLTWH(0, padTop, size.width, plotHeight));
 
     canvas.save();
-    canvas.clipRect(Rect.fromLTWH(0, -8, tipX, size.height + 16));
+    canvas.clipRect(Rect.fromLTWH(0, 0, tipX, size.height));
     canvas.drawPath(fillPath, fillPaint);
     canvas.restore();
 
@@ -781,7 +774,7 @@ class _AccuracyCurvePainter extends CustomPainter {
 
     final dotPaint = Paint()..color = const Color(0xFF00F5D4);
     for (int i = 0; i < offsets.length; i++) {
-      final double threshold = (offsets[i].dx / size.width) * 0.90;
+      final double threshold = ((offsets[i].dx - padX) / plotWidth) * 0.90;
       final double localT =
           ((clampedProgress - threshold) / 0.10).clamp(0.0, 1.0);
       if (localT > 0.0) {
@@ -794,12 +787,12 @@ class _AccuracyCurvePainter extends CustomPainter {
     if (tangent != null && clampedProgress > 0.01 && clampedProgress < 0.99) {
       canvas.drawCircle(
         tangent.position,
-        7.5,
+        6.5,
         Paint()..color = const Color(0xFF00F5D4).withValues(alpha: 0.28),
       );
       canvas.drawCircle(
         tangent.position,
-        3.4,
+        3.2,
         Paint()..color = const Color(0xFF00F5D4),
       );
     }
@@ -808,4 +801,144 @@ class _AccuracyCurvePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AccuracyCurvePainter oldDelegate) =>
       oldDelegate.points != points || oldDelegate.progress != progress;
+}
+
+/// Equal-height two-column row measured via real layout (avoiding
+/// `IntrinsicHeight` + nested `Wrap` mismatches on web fonts & text scaling).
+class _EqualHeightAnalyticsRow extends MultiChildRenderObjectWidget {
+  final double gap;
+  final int leftFlex;
+  final int rightFlex;
+
+  _EqualHeightAnalyticsRow({
+    required this.gap,
+    required this.leftFlex,
+    required this.rightFlex,
+    required Widget leftChild,
+    required Widget rightChild,
+  }) : super(children: [leftChild, rightChild]);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderEqualHeightAnalyticsRow(gap, leftFlex, rightFlex);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderEqualHeightAnalyticsRow renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..leftFlex = leftFlex
+      ..rightFlex = rightFlex;
+  }
+}
+
+class _AnalyticsRowParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderEqualHeightAnalyticsRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _AnalyticsRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _AnalyticsRowParentData> {
+  double _gap;
+  int _leftFlex;
+  int _rightFlex;
+
+  _RenderEqualHeightAnalyticsRow(this._gap, this._leftFlex, this._rightFlex);
+
+  set gap(double value) {
+    if (_gap == value) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  set leftFlex(int value) {
+    if (_leftFlex == value) return;
+    _leftFlex = value;
+    markNeedsLayout();
+  }
+
+  set rightFlex(int value) {
+    if (_rightFlex == value) return;
+    _rightFlex = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _AnalyticsRowParentData) {
+      child.parentData = _AnalyticsRowParentData();
+    }
+  }
+
+  (double, double) _widthsFor(double totalWidth) {
+    final double available = (totalWidth - _gap).clamp(0.0, double.infinity);
+    final int totalFlex = math.max(1, _leftFlex + _rightFlex);
+    final double leftW = (available * (_leftFlex / totalFlex)).floorToDouble();
+    final double rightW = (available - leftW).clamp(0.0, double.infinity);
+    return (leftW, rightW);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final RenderBox? left = firstChild;
+    final RenderBox? right = left != null ? childAfter(left) : null;
+    if (left == null || right == null) return constraints.constrain(Size.zero);
+
+    final (leftW, rightW) = _widthsFor(constraints.maxWidth);
+    final double leftH = left
+        .getDryLayout(BoxConstraints.tightFor(width: leftW))
+        .height;
+    final double rightH = right
+        .getDryLayout(BoxConstraints.tightFor(width: rightW))
+        .height;
+    final double maxH = math.max(leftH, rightH);
+    return Size(constraints.maxWidth, constraints.constrainHeight(maxH));
+  }
+
+  @override
+  void performLayout() {
+    final RenderBox? left = firstChild;
+    final RenderBox? right = left != null ? childAfter(left) : null;
+    if (left == null || right == null) {
+      size = constraints.constrain(Size.zero);
+      return;
+    }
+
+    final (leftW, rightW) = _widthsFor(constraints.maxWidth);
+    left.layout(BoxConstraints.tightFor(width: leftW), parentUsesSize: true);
+    right.layout(BoxConstraints.tightFor(width: rightW), parentUsesSize: true);
+
+    final double maxH = math.max(left.size.height, right.size.height);
+    if (left.size.height < maxH) {
+      left.layout(
+        BoxConstraints.tightFor(width: leftW, height: maxH),
+        parentUsesSize: true,
+      );
+    }
+    if (right.size.height < maxH) {
+      right.layout(
+        BoxConstraints.tightFor(width: rightW, height: maxH),
+        parentUsesSize: true,
+      );
+    }
+
+    (left.parentData! as _AnalyticsRowParentData).offset = Offset.zero;
+    (right.parentData! as _AnalyticsRowParentData).offset = Offset(
+      leftW + _gap,
+      0,
+    );
+    size = Size(constraints.maxWidth, constraints.constrainHeight(maxH));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return defaultHitTestChildren(result, position: position);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    defaultPaint(context, offset);
+  }
 }

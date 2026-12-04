@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 import '../../../../data/models/dashboard/dashboard_response.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/text_styles.dart';
@@ -774,7 +775,13 @@ class _DashboardKpiCardsState extends State<DashboardKpiCards>
     final isSelected = _focusedIndex == index;
     final isOtherSelected = _focusedIndex != null && !isSelected;
 
-    return MouseRegion(
+    return StaggeredSpringWaveItem(
+      animation: _animController,
+      index: index,
+      initialDelay: 80.0 / 1200.0,
+      stepOffset: 48.0 / 1200.0,
+      itemDuration: 460.0 / 1200.0,
+      child: MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _focusedIndex = index),
       onExit: (_) => setState(() => _focusedIndex = null),
@@ -909,6 +916,7 @@ class _DashboardKpiCardsState extends State<DashboardKpiCards>
           ),
         ),
       ),
+    ),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/dock_tide_row.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/interactive_3d_card.dart';
+import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
 
 class _TrustMetric {
   final String number;
@@ -87,132 +88,177 @@ class _TrustMetricsStripState extends State<TrustMetricsStrip> {
         LayoutBuilder(
           builder: (context, constraints) {
             final bool isCompact = !Responsive.isDesktop(context);
-            if (isCompact) {
-              return Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xE0090A14),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.09),
-                    width: 1.2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
+            const double totalMs = 760.0;
+            const double initialDelay = 100.0 / totalMs;
+            const double stepOffset = 48.0 / totalMs;
+            const double itemDuration = 460.0 / totalMs;
+
+            return ViewportWaveBuilder(
+              duration: Duration(milliseconds: totalMs.round()),
+              builder: (context, animation) {
+                if (isCompact) {
+                  return Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xE0090A14),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.09),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.45),
+                          blurRadius: 24,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(21),
-                  child: Column(
-                    children: [
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _UnifiedMobileMetricCell(
-                                metric: _metrics[0],
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(21),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(21),
+                      child: Column(
+                        children: [
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: StaggeredSpringWaveItem(
+                                    animation: animation,
+                                    index: 0,
+                                    initialDelay: initialDelay,
+                                    stepOffset: stepOffset,
+                                    itemDuration: itemDuration,
+                                    child: _UnifiedMobileMetricCell(
+                                      metric: _metrics[0],
+                                      borderRadius: const BorderRadius.only(
+                                        topLeft: Radius.circular(21),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            Container(
-                              width: 1,
-                              color: Colors.white.withValues(alpha: 0.08),
-                            ),
-                            Expanded(
-                              child: _UnifiedMobileMetricCell(
-                                metric: _metrics[1],
-                                borderRadius: const BorderRadius.only(
-                                  topRight: Radius.circular(21),
+                                Container(
+                                  width: 1,
+                                  color: Colors.white.withValues(alpha: 0.08),
                                 ),
-                              ),
+                                Expanded(
+                                  child: StaggeredSpringWaveItem(
+                                    animation: animation,
+                                    index: 1,
+                                    initialDelay: initialDelay,
+                                    stepOffset: stepOffset,
+                                    itemDuration: itemDuration,
+                                    child: _UnifiedMobileMetricCell(
+                                      metric: _metrics[1],
+                                      borderRadius: const BorderRadius.only(
+                                        topRight: Radius.circular(21),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                          Container(
+                            height: 1,
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: StaggeredSpringWaveItem(
+                                    animation: animation,
+                                    index: 2,
+                                    initialDelay: initialDelay,
+                                    stepOffset: stepOffset,
+                                    itemDuration: itemDuration,
+                                    child: _UnifiedMobileMetricCell(
+                                      metric: _metrics[2],
+                                      borderRadius: const BorderRadius.only(
+                                        bottomLeft: Radius.circular(21),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  width: 1,
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                ),
+                                Expanded(
+                                  child: StaggeredSpringWaveItem(
+                                    animation: animation,
+                                    index: 3,
+                                    initialDelay: initialDelay,
+                                    stepOffset: stepOffset,
+                                    itemDuration: itemDuration,
+                                    child: _UnifiedMobileMetricCell(
+                                      metric: _metrics[3],
+                                      borderRadius: const BorderRadius.only(
+                                        bottomRight: Radius.circular(21),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      Container(
-                        height: 1,
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _UnifiedMobileMetricCell(
-                                metric: _metrics[2],
-                                borderRadius: const BorderRadius.only(
-                                  bottomLeft: Radius.circular(21),
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 1,
-                              color: Colors.white.withValues(alpha: 0.08),
-                            ),
-                            Expanded(
-                              child: _UnifiedMobileMetricCell(
-                                metric: _metrics[3],
-                                borderRadius: const BorderRadius.only(
-                                  bottomRight: Radius.circular(21),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            final List<double> tideFactors = List.generate(
-              _metrics.length,
-              _tideFactorForIndex,
-            );
-
-            return MouseRegion(
-              onHover: (event) {
-                if (constraints.maxWidth <= 0) return;
-                final double norm =
-                    (event.localPosition.dx / constraints.maxWidth).clamp(
-                      0.0,
-                      1.0,
-                    );
-                setState(() => _cursorNormalizedX = norm);
-              },
-              onExit: (_) {
-                setState(() {
-                  _cursorNormalizedX = null;
-                  _hoveredCardIndex = null;
-                });
-              },
-              child: DockTideRow(
-                gap: 16.0,
-                tideFactors: tideFactors,
-                children: List.generate(_metrics.length, (i) {
-                  return _TrustMetricCard(
-                    metric: _metrics[i],
-                    tideFactor: tideFactors[i],
-                    onHoverChanged: (hovering) {
-                      setState(() {
-                        if (hovering) {
-                          _hoveredCardIndex = i;
-                        } else if (_hoveredCardIndex == i) {
-                          _hoveredCardIndex = null;
-                        }
-                      });
-                    },
+                    ),
                   );
-                }),
-              ),
+                }
+
+                final List<double> tideFactors = List.generate(
+                  _metrics.length,
+                  _tideFactorForIndex,
+                );
+
+                return MouseRegion(
+                  onHover: (event) {
+                    if (constraints.maxWidth <= 0) return;
+                    final double norm =
+                        (event.localPosition.dx / constraints.maxWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                    setState(() => _cursorNormalizedX = norm);
+                  },
+                  onExit: (_) {
+                    setState(() {
+                      _cursorNormalizedX = null;
+                      _hoveredCardIndex = null;
+                    });
+                  },
+                  child: DockTideRow(
+                    gap: 16.0,
+                    tideFactors: tideFactors,
+                    children: List.generate(_metrics.length, (i) {
+                      return StaggeredSpringWaveItem(
+                        animation: animation,
+                        index: i,
+                        initialDelay: initialDelay,
+                        stepOffset: stepOffset,
+                        itemDuration: itemDuration,
+                        child: _TrustMetricCard(
+                          metric: _metrics[i],
+                          tideFactor: tideFactors[i],
+                          onHoverChanged: (hovering) {
+                            setState(() {
+                              if (hovering) {
+                                _hoveredCardIndex = i;
+                              } else if (_hoveredCardIndex == i) {
+                                _hoveredCardIndex = null;
+                              }
+                            });
+                          },
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              },
             );
           },
         ),
