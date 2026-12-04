@@ -2040,9 +2040,14 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
+      String? tappedTarget;
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: Scaffold(body: HomeNavbar())),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: HomeNavbar(onNavTap: (target) => tappedTarget = target),
+            ),
+          ),
         ),
       );
 
@@ -2053,11 +2058,16 @@ void main() {
       expect(find.text('AI'), findsOneWidget);
       expect(find.text('How It Works'), findsOneWidget);
       expect(find.text('Why Us'), findsOneWidget);
+      expect(find.text('Learning Modes'), findsOneWidget);
       expect(find.text('Analytics'), findsOneWidget);
       expect(find.text('Pricing'), findsOneWidget);
       expect(find.text('FAQ'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
       expect(find.text('Get Started'), findsOneWidget);
+
+      await tester.tap(find.text('Learning Modes'));
+      await tester.pump();
+      expect(tappedTarget, equals('modes'));
 
       // Verify mouse hover interaction on Sign In button
       final signInFinder = find.text('Sign In');

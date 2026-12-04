@@ -24,6 +24,7 @@ class HomeNavbar extends ConsumerWidget {
   static const List<({String title, String target})> _navItems = [
     (title: 'How It Works', target: 'how-it-works'),
     (title: 'Why Us', target: 'comparison'),
+    (title: 'Learning Modes', target: 'modes'),
     (title: 'Analytics', target: 'analytics'),
     (title: 'Pricing', target: 'pricing'),
     (title: 'FAQ', target: 'faq'),
