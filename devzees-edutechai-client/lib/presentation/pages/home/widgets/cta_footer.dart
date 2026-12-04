@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:devzees_edutechai_client/core/constants/app_store_links.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/theme/text_styles.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/mobile_store_badges.dart';
 import 'package:devzees_edutechai_client/presentation/pages/home/widgets/section_badge_pill.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/staggered_spring_wave.dart';
@@ -197,6 +199,8 @@ class CtaFooter extends StatelessWidget {
                       runSpacing: 12,
                       alignment: WrapAlignment.center,
                       children: const [
+                        _FooterLink('iOS App'),
+                        _FooterLink('Android App'),
                         _FooterLink('Terms of Service'),
                         _FooterLink('Privacy Policy'),
                         _FooterLink('Contact Support'),
@@ -233,6 +237,8 @@ class CtaFooter extends StatelessWidget {
                         runSpacing: 14,
                         alignment: WrapAlignment.end,
                         children: const [
+                          _FooterLink('iOS App'),
+                          _FooterLink('Android App'),
                           _FooterLink('Terms of Service'),
                           _FooterLink('Privacy Policy'),
                           _FooterLink('Contact Support'),
@@ -436,6 +442,12 @@ class _ConversionCtaPanel extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 22),
+                MobileStoreBadges(
+                  centered: centered,
+                  isCompact: true,
+                  label: 'Sync your workspace across Web, iOS & Android',
                 ),
               ],
             ),
@@ -662,7 +674,7 @@ class _InstantAccessRowsPanel extends StatelessWidget {
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
-                            'Ready in < 15 seconds • Upgrade to Pro or Ultra anytime',
+                            'Ready in < 15 seconds • Synced on Web, iOS & Android',
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Color(0xFF94A3B8),
@@ -1131,7 +1143,17 @@ class _FooterLinkState extends State<_FooterLink> {
         opaque: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => _openInfoModal(context),
+          onTap: () {
+            if (widget.text == 'iOS App') {
+              AppStoreLinks.openStoreUrl(AppStoreLinks.iosAppStoreUrl);
+              return;
+            }
+            if (widget.text == 'Android App') {
+              AppStoreLinks.openStoreUrl(AppStoreLinks.androidPlayStoreUrl);
+              return;
+            }
+            _openInfoModal(context);
+          },
           child: Text(
             widget.text,
             style: TextStyle(

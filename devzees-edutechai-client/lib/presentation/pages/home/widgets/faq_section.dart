@@ -61,6 +61,12 @@ class _FaqSectionState extends State<FaqSection> {
           'Yes! Once you complete a learning journey, Pro subscribers can export sessions as clean Markdown (.md) with visual diagrams and math formulas or standalone Interactive HTML documents, and Ultra subscribers unlock professionally styled PDF (.pdf) study guides—yours to keep forever.',
     },
     {
+      'category': 'MOBILE & SYNC',
+      'question': 'Can I learn on my phone with iOS and Android apps?',
+      'answer':
+          'Yes! EduTech AI is available on Web, iOS, and Android. Your study journeys, quiz progress, XP, daily streaks, trophies, and active subscription sync automatically across all your devices under one account.',
+    },
+    {
       'category': 'PRICING & ACCESS',
       'question':
           'What is included in the Free plan, and can I cancel paid plans anytime?',

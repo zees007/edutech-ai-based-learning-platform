@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:devzees_edutechai_client/core/theme/app_colors.dart';
 import 'package:devzees_edutechai_client/core/constants/responsive.dart';
+import 'package:devzees_edutechai_client/presentation/pages/home/widgets/mobile_store_badges.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/word_by_word_reveal.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_text.dart';
 import 'package:devzees_edutechai_client/presentation/widgets/gradient_button.dart';
@@ -95,7 +96,7 @@ class _HeroSectionState extends State<HeroSection> {
 
     // Symmetrical vertical spacing above and below the hero text & action button block,
     // balancing the content within the full-height slider (860 desktop / 660 tablet / 520 mobile)
-    final double verticalMargin = isMobile ? 32.0 : (isTablet ? 96.0 : 180.0);
+    final double verticalMargin = isMobile ? 32.0 : (isTablet ? 96.0 : 156.0);
 
     final heroContent = Container(
       width: double.infinity,
@@ -380,6 +381,19 @@ class _HeroSectionState extends State<HeroSection> {
                                   isMobile: isMobile,
                                 ),
                               ],
+                            ),
+                          ),
+                          SizedBox(height: isMobile ? 22 : 26),
+
+                          // Mobile App Store & Google Play Availability
+                          SpringEntranceBlock(
+                            delayMs: 780,
+                            durationMs: 700,
+                            fromOffset: const Offset(0, 14),
+                            child: MobileStoreBadges(
+                              centered: isMobile,
+                              isCompact: isMobile,
+                              label: 'Available on Web, iOS & Android',
                             ),
                           ),
                         ],

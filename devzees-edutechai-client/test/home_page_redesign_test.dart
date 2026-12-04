@@ -86,6 +86,9 @@ void main() {
       expect(find.text('Team of AI Agents'), findsOneWidget);
       expect(find.text('Start Learning for Free'), findsOneWidget);
       expect(find.text('Watch a Demo'), findsOneWidget);
+      expect(find.text('Available on Web, iOS & Android'), findsOneWidget);
+      expect(find.text('App Store'), findsOneWidget);
+      expect(find.text('Google Play'), findsOneWidget);
       // Confirm the 3-image background slider remains intact
       expect(
         find.byKey(const ValueKey<String>('assets/images/home/hero-pic.jpg')),
@@ -2009,6 +2012,12 @@ void main() {
       expect(find.text('FREQUENTLY ASKED QUESTIONS'), findsOneWidget);
       expect(find.text('01'), findsOneWidget);
       expect(find.text('09'), findsOneWidget);
+      expect(find.text('10'), findsOneWidget);
+      expect(find.text('MOBILE & SYNC'), findsOneWidget);
+      expect(
+        find.text('Can I learn on my phone with iOS and Android apps?'),
+        findsOneWidget,
+      );
       expect(find.text('ACCURACY & GROUNDING'), findsOneWidget);
       expect(find.text('AI TUTOR & FOLLOW-UPS'), findsOneWidget);
       expect(find.text('QUIZZES, XP & STREAKS'), findsOneWidget);
@@ -2129,6 +2138,14 @@ void main() {
       expect(find.text('INCLUDED'), findsOneWidget);
       expect(find.text('Get Started Free →'), findsOneWidget);
       expect(find.text('Compare Plans'), findsOneWidget);
+      expect(find.text('App Store'), findsOneWidget);
+      expect(find.text('Google Play'), findsOneWidget);
+      expect(find.text('iOS App'), findsOneWidget);
+      expect(find.text('Android App'), findsOneWidget);
+      expect(
+        find.text('Ready in < 15 seconds • Synced on Web, iOS & Android'),
+        findsOneWidget,
+      );
       expect(find.text('Privacy Policy'), findsOneWidget);
       expect(find.text('Terms of Service'), findsOneWidget);
 
