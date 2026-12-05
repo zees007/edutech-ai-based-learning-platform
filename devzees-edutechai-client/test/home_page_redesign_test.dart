@@ -66,7 +66,7 @@ void main() {
   });
 
   group('HeroSection Widget Tests', () {
-    testWidgets('renders hero badge, headline, and action buttons', (
+    testWidgets('renders initial slide copy, CTAs, store badges, and 5 renamed slide images', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(1200, 1000);
@@ -82,6 +82,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2000));
 
+      expect(find.text('YOUR AI LEARNING TEAM'), findsOneWidget);
       expect(find.text('Master Any Subject with a'), findsOneWidget);
       expect(find.text('Team of AI Agents'), findsOneWidget);
       expect(find.text('Start Learning for Free'), findsOneWidget);
@@ -89,19 +90,157 @@ void main() {
       expect(find.text('Available on Web, iOS & Android'), findsOneWidget);
       expect(find.text('App Store'), findsOneWidget);
       expect(find.text('Google Play'), findsOneWidget);
-      // Confirm the 3-image background slider remains intact
+
+      // Confirm all 5 sequentially named hero background images are mounted
       expect(
-        find.byKey(const ValueKey<String>('assets/images/home/hero-pic.jpg')),
+        find.byKey(
+          const ValueKey<String>(
+            'assets/images/home/hero_01_ai_learning_workspace.jpg',
+          ),
+        ),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('assets/images/home/hero-pic2.jpg')),
+        find.byKey(
+          const ValueKey<String>(
+            'assets/images/home/hero_02_milestone_tutor_workspace.jpg',
+          ),
+        ),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('assets/images/home/hero-pic3.jpg')),
+        find.byKey(
+          const ValueKey<String>(
+            'assets/images/home/hero_03_dashboard_analytics_preview.jpg',
+          ),
+        ),
         findsOneWidget,
       );
+      expect(
+        find.byKey(
+          const ValueKey<String>(
+            'assets/images/home/hero_04_gamification_rewards.jpg',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const ValueKey<String>(
+            'assets/images/home/hero_05_mobile_app_preview.jpg',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('updates heading and subheading dynamically when navigating all 5 slides', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: HeroSection())),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1600));
+
+      // Slide 2 via pill tap
+      final pill1 = find.byKey(const ValueKey<String>('hero_slide_pill_1'));
+      await tester.ensureVisible(pill1);
+      await tester.tap(pill1);
+      await tester.pumpAndSettle();
+      expect(find.text('GUIDED LEARNING WORKSPACE'), findsOneWidget);
+      expect(find.text('Step-by-Step Roadmaps &'), findsOneWidget);
+      expect(find.text('Personal AI Tutoring'), findsOneWidget);
+
+      // Slide 3 via next arrow tap
+      final nextBtn = find.byKey(const ValueKey<String>('hero_slide_next'));
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('UNIFIED PROGRESS HUB'), findsOneWidget);
+      expect(find.text('One Unified Dashboard to'), findsOneWidget);
+      expect(find.text('Track Every Milestone'), findsOneWidget);
+
+      // Slide 4 via pill tap
+      final pill3 = find.byKey(const ValueKey<String>('hero_slide_pill_3'));
+      await tester.ensureVisible(pill3);
+      await tester.tap(pill3);
+      await tester.pumpAndSettle();
+      expect(find.text('FUN & MOTIVATING'), findsOneWidget);
+      expect(find.text('Level Up Every Day with'), findsOneWidget);
+      expect(find.text('Streaks, XP & Trophies'), findsOneWidget);
+
+      // Slide 5 via pill tap
+      final pill4 = find.byKey(const ValueKey<String>('hero_slide_pill_4'));
+      await tester.ensureVisible(pill4);
+      await tester.tap(pill4);
+      await tester.pumpAndSettle();
+      expect(find.text('LEARN ANYWHERE'), findsOneWidget);
+      expect(find.text('Your AI Study Companion'), findsOneWidget);
+      expect(find.text('Across Every Device'), findsOneWidget);
+
+      // Wrap around to Slide 1 via next arrow tap
+      await tester.ensureVisible(nextBtn);
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('YOUR AI LEARNING TEAM'), findsOneWidget);
+      expect(find.text('Master Any Subject with a'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('renders mobile indicator pills and switches slides cleanly on 390px viewport', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: HeroSection())),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1600));
+
+      // Desktop arrow buttons are hidden on mobile, while indicator pills are shown
+      expect(find.byKey(const ValueKey<String>('hero_slide_prev')), findsNothing);
+      final mobilePill2 = find.byKey(const ValueKey<String>('hero_slide_pill_2'));
+      expect(mobilePill2, findsOneWidget);
+
+      await tester.ensureVisible(mobilePill2);
+      await tester.tap(mobilePill2);
+      await tester.pumpAndSettle();
+      expect(find.text('One Unified Dashboard to'), findsOneWidget);
+      expect(find.text('Track Every Milestone'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps copy strictly in left half on 14-inch desktop (1366x768) without overflow', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1366, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: HeroSection(header: SizedBox(height: 72)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1600));
+
+      final headingRect = tester.getRect(find.text('Master Any Subject with a'));
+      expect(headingRect.right, lessThanOrEqualTo(1366 * 0.5));
       expect(tester.takeException(), isNull);
     });
   });

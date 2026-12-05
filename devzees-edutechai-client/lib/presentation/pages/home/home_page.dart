@@ -169,7 +169,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  // ─── 1. Hero with Top 3-Image Background Slider Preserved ───
+                  // ─── 1. Hero with 5-Slide Dynamic Product Storytelling Slider ───
                   SliverToBoxAdapter(
                     child: HeroSection(
                       header: const _HeroHeaderSpacer(),
